@@ -92,7 +92,11 @@ AppState、保存キー／Codec／形式、既存の学習・在庫・お世話�
 
 ## GitHub記録
 
-実装コミットとDraft PR URLは作成後に追記します。ここでは検証した実装コミットを記録し、後続の文書記録だけのコミットと区別します。
+- 実装コミット：[1680556688dc10c1fcdaf72cc6cde19174b590a4](https://github.com/leo4312-code/manabi_pet/commit/1680556688dc10c1fcdaf72cc6cde19174b590a4)
+- Draft PR：[#10](https://github.com/leo4312-code/manabi_pet/pull/10)
+- マージ先：`refactor/app-controller`
+
+ここでは検証した実装コミットを記録し、後続の文書記録だけのコミットと区別します。最新headはPRの履歴で確認できます。
 mainと既存PR #2〜#9のマージ・クローズ・説明変更は行いません。
 
 ## 残課題と第5段階
