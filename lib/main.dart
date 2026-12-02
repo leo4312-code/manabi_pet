@@ -12,6 +12,7 @@ import 'services/fuwamaru_expressions.dart';
 import 'services/learning_report.dart';
 import 'services/question_rotation.dart';
 import 'widgets/fuwamaru.dart';
+import 'widgets/bathing_dialog.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -63,6 +64,8 @@ class _HomeScreenState extends State<HomeScreen> {
   String petHeldItem = '';
   int _reactionSerial = 0;
   final PetAnimationGate _animationGate = PetAnimationGate();
+  bool _bathingActive = false;
+  bool _bathRewarded = false;
   int _tapExpressionCount = 0;
   bool loading = true;
   String message = 'ふわまるを タップしてね！';
@@ -335,6 +338,7 @@ class _HomeScreenState extends State<HomeScreen> {
     String heldItem = '',
     bool isCare = false,
   }) {
+    if (_bathingActive) return;
     if (!_animationGate.canStart(isCare: isCare)) {
       return;
     }
@@ -1153,6 +1157,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void playBall() => _playToy('ball');
 
   void _playToy(String toy) {
+    if (_bathingActive) return;
     if (!_owned(toy)) {
       setState(() => message = 'おもちゃは おみせで かえるよ！');
       return;
@@ -1254,12 +1259,54 @@ class _HomeScreenState extends State<HomeScreen> {
                           : '$title  ${placed ? '✓ かざってる' : 'かざる'}',
                       style: const TextStyle(fontSize: 17)))));
 
+  Future<void> openBath() async {
+    if (_bathingActive || _animationGate.isCareActive) return;
+    _animationGate.startCare();
+    // Invalidate an older reaction timer so it cannot unlock an active bath.
+    _reactionSerial++;
+    setState(() {
+      _bathingActive = true;
+      _bathRewarded = false;
+      petMood = 'normal';
+      petEffect = '';
+      petHeldItem = '';
+      jumping = false;
+      message = 'おふろで きれいにしよう！';
+    });
+    try {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => BathingDialog(onCompleted: _completeBath),
+      );
+    } finally {
+      _animationGate.finishCare();
+      if (mounted) {
+        setState(() {
+          _bathingActive = false;
+          message =
+              _bathRewarded ? 'ぴかぴか！ おふろ きもちよかったよ！' : 'また いっしょに おふろに はいろうね！';
+        });
+        if (_bathRewarded) _react('happy', '✨');
+      }
+    }
+  }
+
+  void _completeBath() {
+    if (!mounted || !_bathingActive || _bathRewarded) return;
+    setState(() {
+      _bathRewarded = true;
+      friendship = (friendship + 3).clamp(0, 100).toInt();
+    });
+    _save();
+  }
+
   void openCare() {
     showDialog<void>(
         context: context,
         builder: (dialogContext) => StatefulBuilder(
               builder: (context, refresh) => AlertDialog(
-                title: const Text('🍽️ ごはんを あげよう'),
+                title: const Text('🍽️ ふわまるの おせわ'),
                 content: SizedBox(
                     width: 360,
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1267,6 +1314,21 @@ class _HomeScreenState extends State<HomeScreen> {
                       _careRow(
                           '🍓 いちご', strawberries, 'strawberry', dialogContext),
                       _careRow('🍰 ケーキ', cakes, 'cake', dialogContext),
+                      const Divider(height: 24),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 62,
+                        child: FilledButton.tonal(
+                          onPressed: _animationGate.isCareActive
+                              ? null
+                              : () {
+                                  Navigator.pop(dialogContext);
+                                  openBath();
+                                },
+                          child: const Text('🛁 おふろ（むりょう）',
+                              style: TextStyle(fontSize: 20)),
+                        ),
+                      ),
                     ])),
                 actions: [
                   TextButton(
@@ -1295,6 +1357,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: const TextStyle(fontSize: 20)))));
 
   void _feedItem(String id) {
+    if (_bathingActive) return;
     if ((id == 'apple' && apples <= 0) ||
         (id == 'strawberry' && strawberries <= 0) ||
         (id == 'cake' && cakes <= 0)) {
