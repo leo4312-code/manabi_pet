@@ -1,3 +1,5 @@
+import '../../../core/audio/audio_service.dart';
+import '../../audio/audio_scope.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/care/care_coordinator.dart';
@@ -30,7 +32,10 @@ class DressingFeature implements CareFeature {
         prepare: (lease) => (_) => _DressingDialog(
               outfit: _care.controller.state.outfit,
               select: (slot, item) {
-                if (lease.isCurrent) _care.controller.setAccessory(slot, item);
+                if (lease.isCurrent &&
+                    _care.controller.setAccessory(slot, item)) {
+                  AudioScope.cue(_care.context(), SoundCue.dress);
+                }
               },
             ),
       );

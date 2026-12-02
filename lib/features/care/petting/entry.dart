@@ -1,3 +1,5 @@
+import '../../../core/audio/audio_service.dart';
+import '../../audio/audio_scope.dart';
 import '../../../core/care/care_coordinator.dart';
 import '../../../services/fuwamaru_expressions.dart';
 import '../../../services/pet_reaction.dart';
@@ -31,6 +33,7 @@ class PettingFeature implements CareFeature {
       'surprised' => '✨',
       _ => '💖',
     };
+    AudioScope.cue(_care.context(), SoundCue.tap);
     _care.react(expression, effect, lease: lease);
     _care.jump();
   }
@@ -44,6 +47,7 @@ class PettingFeature implements CareFeature {
     }
     final reaction = _reactions.next();
     _care.setMessage(reaction.message);
+    AudioScope.cue(_care.context(), SoundCue.petting);
     _care.react(reaction.mood, '💕',
         lease: lease, durationMs: PettingReaction.duration.inMilliseconds);
   }

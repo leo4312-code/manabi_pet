@@ -18,6 +18,7 @@ class SharedPreferencesAppStore implements AppStore {
     return _codec.decode({
       for (final key in SaveKeys.all) key: prefs.get(key),
       SaveKeys.outfit: prefs.get(SaveKeys.outfit),
+      SaveKeys.audio: prefs.get(SaveKeys.audio),
     });
   }
 
@@ -28,6 +29,10 @@ class SharedPreferencesAppStore implements AppStore {
     // Keep old snapshots byte-compatible and still persist removing the last item.
     if (data.outfit.isEmpty && prefs.containsKey(SaveKeys.outfit)) {
       await prefs.setStringList(SaveKeys.outfit, const []);
+    }
+    if (!values.containsKey(SaveKeys.audio) &&
+        prefs.containsKey(SaveKeys.audio)) {
+      await prefs.setStringList(SaveKeys.audio, const []);
     }
     for (final entry in values.entries) {
       final value = entry.value;

@@ -54,6 +54,12 @@ class HomeRoom extends StatelessWidget {
             end: Alignment.bottomCenter,
             colors: [Color(0xFFDEF1F7), Color(0xFFF7EFE3)],
           ),
+          image: const DecorationImage(
+            image: AssetImage('assets/backgrounds/home_room.jpg'),
+            fit: BoxFit.cover,
+            alignment: Alignment.bottomCenter,
+            opacity: .78,
+          ),
           borderRadius: BorderRadius.circular(30),
           border: Border.all(color: const Color(0xFFC7E2E8), width: 3),
         ),

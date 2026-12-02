@@ -1,3 +1,5 @@
+import '../../../core/audio/audio_service.dart';
+import '../../audio/audio_scope.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/care/care_coordinator.dart';
@@ -37,6 +39,7 @@ class NappingFeature implements CareFeature {
         ),
         onClosed: (completed) {
           if (completed) {
+            AudioScope.cue(_care.context(), SoundCue.nap);
             _care.react('happy', '✨');
           } else {
             _care.setMessage('また のんびり おひるねしようね！');

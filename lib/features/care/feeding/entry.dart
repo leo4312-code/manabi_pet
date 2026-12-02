@@ -1,3 +1,5 @@
+import '../../../core/audio/audio_service.dart';
+import '../../audio/audio_scope.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/care/care_coordinator.dart';
@@ -58,6 +60,7 @@ class FeedingFeature implements CareFeature {
     }
     _care.setMessage(
         PetReaction.foodMessage(id, _care.controller.state.friendship));
+    AudioScope.cue(_care.context(), SoundCue.eat);
     _care.react('eating', PetReaction.foodEffect(id),
         lease: lease, heldItem: id, durationMs: 2400);
     _care.jump();

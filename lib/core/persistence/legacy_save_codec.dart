@@ -1,5 +1,6 @@
 import 'dart:convert';
 import '../model/outfit.dart';
+import '../audio/audio_settings.dart';
 import 'app_save_data.dart';
 import 'save_keys.dart';
 
@@ -8,6 +9,7 @@ class LegacySaveCodec {
   const LegacySaveCodec();
 
   AppSaveData decode(Map<String, Object?> raw) => AppSaveData(
+        audio: _audio(raw[SaveKeys.audio]),
         outfit: _outfit(raw[SaveKeys.outfit]),
         coins: (raw[SaveKeys.coins] as int?) ?? 20,
         friendship: (raw[SaveKeys.friendship] as int?) ?? 0,
@@ -62,6 +64,8 @@ class LegacySaveCodec {
   /// Only values the old _save wrote are emitted. Absence is not deletion.
   Map<String, Object> encode(AppSaveData data) {
     final values = <String, Object>{
+      if (data.audio != defaultAudioSettings)
+        SaveKeys.audio: encodeAudio(data.audio),
       if (data.outfit.isNotEmpty)
         SaveKeys.outfit: [for (final item in data.outfit.values) item.name],
       SaveKeys.coins: data.coins,
@@ -115,6 +119,15 @@ class LegacySaveCodec {
     };
     return Map<String, Object>.unmodifiable(values);
   }
+
+  List<String> encodeAudio(AudioSettings settings) => [
+        if (settings.music) 'music',
+        if (settings.effects) 'effects',
+      ];
+
+  AudioSettings _audio(Object? value) => value is List
+      ? (music: value.contains('music'), effects: value.contains('effects'))
+      : defaultAudioSettings;
 
   Map<OutfitSlot, Accessory> _outfit(Object? value) {
     if (value is! List) return {};

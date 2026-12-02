@@ -1,3 +1,5 @@
+import '../../../core/audio/audio_service.dart';
+import '../../audio/audio_scope.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -54,6 +56,8 @@ class _ToiletDialogState extends State<ToiletDialog> {
   void _animate(ToiletStep expected, ToiletStep active, ToiletStep next,
       Duration duration) {
     if (_step != expected) return;
+    AudioScope.cue(
+        context, expected == ToiletStep.flush ? SoundCue.flush : SoundCue.wash);
     setState(() => _step = active);
     _timer = Timer(duration, () {
       if (!mounted ||
