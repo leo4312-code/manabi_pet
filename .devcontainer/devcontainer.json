@@ -1,0 +1,16 @@
+{
+  "name": "Manabi Pet · Flutter Web",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": "."
+  },
+  "remoteUser": "vscode",
+  "postCreateCommand": "flutter pub get --enforce-lockfile",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": {
+      "label": "Manabi Pet Web",
+      "onAutoForward": "notify"
+    }
+  }
+}
