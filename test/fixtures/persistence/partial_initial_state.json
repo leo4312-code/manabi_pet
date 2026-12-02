@@ -1,0 +1,67 @@
+{
+  "coins": 0,
+  "friendship": 103,
+  "apples": 0,
+  "strawberries": 0,
+  "cakes": 0,
+  "hasBall": false,
+  "hasPlant": true,
+  "hasTeddy": false,
+  "hasRug": false,
+  "hasLamp": false,
+  "plantPlaced": true,
+  "rugPlaced": false,
+  "lampPlaced": false,
+  "latestTopic": "旧分野",
+  "latestActivity": null,
+  "clearedLevels": [
+    2,
+    1,
+    -1,
+    9
+  ],
+  "shapeClearedLevels": [],
+  "sortingClearedLevels": [],
+  "patternClearedLevels": [],
+  "kanaClearedLevels": [],
+  "kanaClearedRows": [
+    1,
+    0,
+    9
+  ],
+  "sessionCompletions": {
+    "かず": 0,
+    "かたち": 0,
+    "なかまわけ": 0,
+    "ならびかた": 0,
+    "もじ": 0
+  },
+  "v11Mistakes": {
+    "かず": 0,
+    "かたち": 0,
+    "なかまわけ": 0,
+    "ならびかた": 0,
+    "もじ": 0
+  },
+  "v11Hints": {
+    "かず": 0,
+    "かたち": 0,
+    "なかまわけ": 0,
+    "ならびかた": 0,
+    "もじ": 0
+  },
+  "kanaAttempts": {
+    "あ": 3,
+    "custom": -2
+  },
+  "kanaFirstTryCorrect": {},
+  "kanaHintUses": {},
+  "lastCleared": {},
+  "shapeLastCleared": {
+    "2": "2026-11-20T03:10:11.123Z"
+  },
+  "sortingLastCleared": {},
+  "patternLastCleared": {},
+  "kanaLastCleared": {},
+  "kanaRowLastCleared": {}
+}

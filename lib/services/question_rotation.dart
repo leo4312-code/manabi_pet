@@ -1,5 +1,3 @@
-import 'dart:math';
-
 /// Avoids repeating a question signature during a short learning session.
 /// Exhaustion falls back to a valid question rather than looping forever.
 class QuestionRotation {

@@ -1,5 +1,6 @@
 import 'dart:math';
 import 'package:material_ui/material_ui.dart';
+import 'sleeping_face.dart';
 
 // Food-specific illustrations keep the hands, snack and character aligned.
 // All illustrations share a 724x724 transparent canvas.
@@ -23,13 +24,29 @@ class _FuwamaruState extends State<Fuwamaru>
     with SingleTickerProviderStateMixin {
   late final AnimationController _idle;
 
+  Duration get _idleDuration => Duration(
+      milliseconds: widget.mood == 'sleeping'
+          ? 5200
+          : widget.mood == 'sleepy'
+              ? 3600
+              : 2800);
+
   @override
   void initState() {
     super.initState();
     _idle = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2800),
+      duration: _idleDuration,
     )..repeat();
+  }
+
+  @override
+  void didUpdateWidget(covariant Fuwamaru oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_idle.duration != _idleDuration) {
+      _idle.duration = _idleDuration;
+      _idle.repeat();
+    }
   }
 
   @override
@@ -68,10 +85,12 @@ class _FuwamaruState extends State<Fuwamaru>
 
   @override
   Widget build(BuildContext context) {
+    final sleeping = widget.mood == 'sleeping';
+    final displayEffect = sleeping ? 'Zzz' : widget.effect;
     return AnimatedBuilder(
       animation: _idle,
       builder: (context, child) {
-        final bob = sin(_idle.value * 2 * pi) * 3.0;
+        final bob = sin(_idle.value * 2 * pi) * (sleeping ? 2.0 : 3.0);
         return Transform.translate(
           offset: Offset(0, bob),
           child: SizedBox(
@@ -89,6 +108,15 @@ class _FuwamaruState extends State<Fuwamaru>
                   child: Text('ふわまるの がぞうが みつからないよ'),
                 ),
               ),
+              if (sleeping)
+                const Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(
+                      key: ValueKey('sleeping-eyelids'),
+                      painter: SleepingFacePainter(),
+                    ),
+                  ),
+                ),
               Positioned(
                 top: 5,
                 right: 3,
@@ -98,15 +126,18 @@ class _FuwamaruState extends State<Fuwamaru>
                     scale: animation,
                     child: child,
                   ),
-                  child: widget.effect.isEmpty
+                  child: displayEffect.isEmpty
                       ? const SizedBox(
                           key: ValueKey('none'), width: 48, height: 48)
-                      : Text(widget.effect,
-                          key: ValueKey(widget.effect),
-                          style: const TextStyle(fontSize: 38)),
+                      : Text(displayEffect,
+                          key: ValueKey(displayEffect),
+                          style: TextStyle(
+                              fontSize: sleeping ? 28 : 38,
+                              color:
+                                  sleeping ? const Color(0xFF8072A3) : null)),
                 ),
               ),
-              if (widget.friendship >= 80 && widget.effect.isEmpty)
+              if (!sleeping && widget.friendship >= 80 && widget.effect.isEmpty)
                 const Positioned(
                     top: 12,
                     left: 4,

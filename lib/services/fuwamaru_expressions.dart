@@ -17,5 +17,7 @@ class FuwamaruExpressions {
         'surprised',
         'thinking',
         'eating',
+        'sleepy',
+        'sleeping',
       }.contains(mood);
 }

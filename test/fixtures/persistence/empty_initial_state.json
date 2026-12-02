@@ -1,0 +1,53 @@
+{
+  "coins": 20,
+  "friendship": 0,
+  "apples": 1,
+  "strawberries": 0,
+  "cakes": 0,
+  "hasBall": false,
+  "hasPlant": false,
+  "hasTeddy": false,
+  "hasRug": false,
+  "hasLamp": false,
+  "plantPlaced": false,
+  "rugPlaced": false,
+  "lampPlaced": false,
+  "latestTopic": null,
+  "latestActivity": null,
+  "clearedLevels": [],
+  "shapeClearedLevels": [],
+  "sortingClearedLevels": [],
+  "patternClearedLevels": [],
+  "kanaClearedLevels": [],
+  "kanaClearedRows": [],
+  "sessionCompletions": {
+    "かず": 0,
+    "かたち": 0,
+    "なかまわけ": 0,
+    "ならびかた": 0,
+    "もじ": 0
+  },
+  "v11Mistakes": {
+    "かず": 0,
+    "かたち": 0,
+    "なかまわけ": 0,
+    "ならびかた": 0,
+    "もじ": 0
+  },
+  "v11Hints": {
+    "かず": 0,
+    "かたち": 0,
+    "なかまわけ": 0,
+    "ならびかた": 0,
+    "もじ": 0
+  },
+  "kanaAttempts": {},
+  "kanaFirstTryCorrect": {},
+  "kanaHintUses": {},
+  "lastCleared": {},
+  "shapeLastCleared": {},
+  "sortingLastCleared": {},
+  "patternLastCleared": {},
+  "kanaLastCleared": {},
+  "kanaRowLastCleared": {}
+}
