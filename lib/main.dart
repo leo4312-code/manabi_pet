@@ -11,7 +11,9 @@ import 'services/pet_animation_gate.dart';
 import 'services/fuwamaru_expressions.dart';
 import 'services/learning_report.dart';
 import 'services/question_rotation.dart';
+import 'services/nap_session.dart';
 import 'widgets/fuwamaru.dart';
+import 'widgets/nap_dialog.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -63,6 +65,9 @@ class _HomeScreenState extends State<HomeScreen> {
   String petHeldItem = '';
   int _reactionSerial = 0;
   final PetAnimationGate _animationGate = PetAnimationGate();
+  final NapWakeReactions _napWakeReactions = NapWakeReactions();
+  bool _nappingActive = false;
+  bool _napRewarded = false;
   int _tapExpressionCount = 0;
   bool loading = true;
   String message = 'ふわまるを タップしてね！';
@@ -335,6 +340,7 @@ class _HomeScreenState extends State<HomeScreen> {
     String heldItem = '',
     bool isCare = false,
   }) {
+    if (_nappingActive) return;
     if (!_animationGate.canStart(isCare: isCare)) {
       return;
     }
@@ -1153,6 +1159,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void playBall() => _playToy('ball');
 
   void _playToy(String toy) {
+    if (_nappingActive) return;
     if (!_owned(toy)) {
       setState(() => message = 'おもちゃは おみせで かえるよ！');
       return;
@@ -1254,6 +1261,51 @@ class _HomeScreenState extends State<HomeScreen> {
                           : '$title  ${placed ? '✓ かざってる' : 'かざる'}',
                       style: const TextStyle(fontSize: 17)))));
 
+  Future<void> openNap() async {
+    if (_nappingActive || _animationGate.isCareActive) return;
+    _animationGate.startCare();
+    // A previous reaction must not unlock the nap when its timer finishes.
+    _reactionSerial++;
+    setState(() {
+      _nappingActive = true;
+      _napRewarded = false;
+      petMood = 'normal';
+      petEffect = '';
+      petHeldItem = '';
+      jumping = false;
+      message = 'ふわまると のんびり おひるねしよう！';
+    });
+    try {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => NapDialog(
+          reactions: _napWakeReactions,
+          onCompleted: _completeNap,
+        ),
+      );
+    } finally {
+      _animationGate.finishCare();
+      if (mounted) {
+        setState(() {
+          _nappingActive = false;
+          if (!_napRewarded) message = 'また のんびり おひるねしようね！';
+        });
+        if (_napRewarded) _react('happy', '✨');
+      }
+    }
+  }
+
+  void _completeNap(String wakeMessage) {
+    if (!mounted || !_nappingActive || _napRewarded) return;
+    setState(() {
+      _napRewarded = true;
+      friendship = (friendship + 2).clamp(0, 100).toInt();
+      message = wakeMessage;
+    });
+    _save();
+  }
+
   void openCare() {
     showDialog<void>(
         context: context,
@@ -1295,6 +1347,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: const TextStyle(fontSize: 20)))));
 
   void _feedItem(String id) {
+    if (_nappingActive) return;
     if ((id == 'apple' && apples <= 0) ||
         (id == 'strawberry' && strawberries <= 0) ||
         (id == 'cake' && cakes <= 0)) {
@@ -1377,6 +1430,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                     const Color(0xFFFFD5A2)),
                                 _menuButton(
                                     '🍎', 'おせわ', feed, const Color(0xFFFFCFCF)),
+                                _menuButton('🌙', 'おひるね', openNap,
+                                    const Color(0xFFE6DDF5),
+                                    enabled: !_animationGate.isCareActive),
                                 _menuButton('🛍️', 'おみせ', openShop,
                                     const Color(0xFFCEE9CF)),
                                 _menuButton('⚽', 'あそぶ', openToys,
@@ -1478,7 +1534,8 @@ class _HomeScreenState extends State<HomeScreen> {
       );
 
   Widget _menuButton(
-          String emoji, String label, VoidCallback onPressed, Color color) =>
+          String emoji, String label, VoidCallback onPressed, Color color,
+          {bool enabled = true}) =>
       SizedBox(
         width: 170,
         height: 94,
@@ -1489,7 +1546,7 @@ class _HomeScreenState extends State<HomeScreen> {
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
           ),
-          onPressed: onPressed,
+          onPressed: enabled ? onPressed : null,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
