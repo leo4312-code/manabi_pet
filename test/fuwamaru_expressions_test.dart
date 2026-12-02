@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import '../lib/services/fuwamaru_expressions.dart';
+import 'package:manabi_pet/services/fuwamaru_expressions.dart';
 
 void main() {
   test('tap reactions are varied and wrap around', () {
