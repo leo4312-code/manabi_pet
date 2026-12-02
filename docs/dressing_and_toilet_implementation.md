@@ -60,3 +60,8 @@ Flutter 3.50.0 / Dart 3.14.0で確認。
 追加テストは既存保存の読み込み・着せ替えの復元と全解除、全15枚のバンドル、狭い画面での切替・重ね描画・食事時の非表示、トイレの順序制御・連打・中断・再実行・他のお世話との排他を確認した。既存テストで学習、コイン、親密度、食事、なでなで、お風呂、お昼寝、ショップ、保存・復元も合格。
 
 Cloudのブラウザー確認にはCanvasKitを同梱したビルドを使用。外部フォントの通信制限があるため、Cloud内の文字・絵文字の見た目はSafari実機で再確認する。
+
+## GitHub
+
+- 実装・検証コミット [3a65bafd9c4abfe3f8478b5f11a2872555a2e9dd](https://github.com/leo4312-code/manabi_pet/commit/3a65bafd9c4abfe3f8478b5f11a2872555a2e9dd)
+- [Draft PR #16](https://github.com/leo4312-code/manabi_pet/pull/16) のベースは `integration/ipad-test-v1`
