@@ -1,0 +1,30 @@
+{
+  "coins": 0,
+  "friendship": 103,
+  "apples": 0,
+  "has_plant": true,
+  "cleared_levels": [
+    "2",
+    "bogus",
+    "01",
+    "2",
+    "-1",
+    "9"
+  ],
+  "kana_lv1_cleared_rows": [
+    "1",
+    "0",
+    "bad",
+    "9",
+    "1"
+  ],
+  "last_clear_1": "not-a-date",
+  "shape_last_clear_2": "2026-11-20T12:10:11.123+09:00",
+  "kana_lv1_row_last_clear_1": "invalid",
+  "v10_latest_topic": "旧分野",
+  "v10_latest_activity": "invalid",
+  "kana_letter_attempts_v1": "{\"あ\":3,\"い\":1.5,\"う\":\"4\",\"custom\":-2}",
+  "kana_letter_first_try_v1": "[]",
+  "kana_letter_hints_v1": "invalid json",
+  "legacy_custom_key": "do not delete"
+}
