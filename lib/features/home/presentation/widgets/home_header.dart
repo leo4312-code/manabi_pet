@@ -19,44 +19,53 @@ class HomeHeader extends StatelessWidget {
   final VoidCallback onParentReport;
 
   @override
-  Widget build(BuildContext context) => Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text('まなびペット',
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 560;
+          final title = Text('まなびペット',
               style: TextStyle(
-                  fontSize: 26, fontWeight: FontWeight.bold, color: ink)),
-          Flexible(
-              child: Wrap(
-            alignment: WrapAlignment.end,
+                  fontSize: 26, fontWeight: FontWeight.bold, color: ink));
+          final stats = Wrap(
+            alignment: compact ? WrapAlignment.center : WrapAlignment.end,
             spacing: 8,
             runSpacing: 6,
             children: [
-              HomeStatPill('🪙 $coins'),
-              HomeStatPill('🍎 $apples'),
-              HomeStatPill('❤️ $friendshipLabel  $friendship'),
+              HomeStatPill('🪙 $coins', compact: compact),
+              HomeStatPill('🍎 $apples', compact: compact),
+              HomeStatPill('❤️ $friendshipLabel  $friendship',
+                  compact: compact),
               Tooltip(
                 message: '保護者向け：長押しして開く',
                 child: GestureDetector(
                   onLongPress: onParentReport,
-                  child: const HomeStatPill('🔒 おとな'),
+                  child: HomeStatPill('🔒 おとな', compact: compact),
                 ),
               ),
             ],
-          )),
-        ],
+          );
+          return compact
+              ? Column(children: [title, const SizedBox(height: 6), stats])
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [title, Flexible(child: stats)],
+                );
+        },
       );
 }
 
 class HomeStatPill extends StatelessWidget {
-  const HomeStatPill(this.text, {super.key});
+  const HomeStatPill(this.text, {super.key, this.compact = false});
+  final bool compact;
   final String text;
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: EdgeInsets.symmetric(
+            horizontal: compact ? 8 : 14, vertical: compact ? 6 : 10),
         decoration: BoxDecoration(
             color: Colors.white, borderRadius: BorderRadius.circular(20)),
         child: Text(text,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            style: TextStyle(
+                fontSize: compact ? 14 : 18, fontWeight: FontWeight.w600)),
       );
 }
