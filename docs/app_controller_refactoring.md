@@ -113,7 +113,10 @@ pubspec.yaml、pubspec.lock、既存ゲーム／お世話モデル、保存キ�
 ## GitHub記録
 
 マージ先は `refactor/home-screen-extraction`、Draft PRとして提出します。
-実装コミットとPR URLは作成後に追記します。この記録のコミットIDは実装を含むコミットを示し、文書記録のみの後続コミットとは区別します。
+- 実装コミット：[708b5dc0f114a30f10db387dab82f784fec9fdec](https://github.com/leo4312-code/manabi_pet/commit/708b5dc0f114a30f10db387dab82f784fec9fdec)
+- Draft PR：[#9](https://github.com/leo4312-code/manabi_pet/pull/9)
+
+この記録のコミットIDは検証した実装を含むコミットを示し、文書記録のみの後続コミットとは区別します。最新のブランチheadはPRの履歴で確認できます。
 mainと既存PRのマージ・クローズは行いません。
 
 ## 残課題
