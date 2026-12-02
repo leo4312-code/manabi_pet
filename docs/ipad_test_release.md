@@ -69,3 +69,8 @@ Codex Cloudの既存SDK **Flutter 3.50.0 stable / Dart 3.14.0** を使用した�
 | 旧保存互換性 | 空・一部・全項目の旧保存Fixture、33項目の読み書き、従来の64キー、未知キーと欠落値の扱いを含む既存テストが合格 |
 
 標準ビルドはCloud内Chromiumから `www.gstatic.com` のCanvasKitを取得できず起動が止まった。CanvasKit同梱版は起動したが、`fonts.gstatic.com` もCloudの通信制限で遮断されるため、一部の日本語と絵文字が代替記号になった。画面遷移とラベルはブラウザーのアクセシビリティツリーで確認した。Safariでの文字表示、実際に聞こえる音声、向き変更時の操作性は実機未確認。HTTPS URLの発行と実機確認が残っている。
+
+## GitHub
+
+- 統合・検証記録コミット [b6630b8b170955119d382ae9c7b079ffa89cb2f4](https://github.com/leo4312-code/manabi_pet/commit/b6630b8b170955119d382ae9c7b079ffa89cb2f4)
+- [Draft PR #14](https://github.com/leo4312-code/manabi_pet/pull/14) のベースは `main`
