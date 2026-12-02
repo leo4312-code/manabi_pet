@@ -42,3 +42,8 @@ Flutter 3.50.0 / Dart 3.14.0。
 | Cloud Chromium | 最初のタップ後にBGM再生、学習メニューで停止、タップ音再生、ホームへ戻ってBGM再開をブラウザーのメディア状態で確認。背景の読み込みも確認 |
 
 追加テストで旧保存との互換性、設定の独立切り替えと復元、BGMの開始・停止・前面復帰、素材のバンドル、幅390 pxでの部屋と音設定の操作を確認。狭い画面で学習メニューの長いラベルが折り返せるよう、ボタンの固定高を最小高に変更した。CloudのChromiumでは配信制限に合わせて同じSDKの同梱CanvasKitを使用した。日本語・絵文字の実表示、聴感、iPad Safariは実機確認が必要。
+
+## GitHub
+
+- 実装・検証コミット [5acb8294329bcfacb3363e1b8f90f14db73d0fe7](https://github.com/leo4312-code/manabi_pet/commit/5acb8294329bcfacb3363e1b8f90f14db73d0fe7)
+- [Draft PR #17](https://github.com/leo4312-code/manabi_pet/pull/17) のベースは `feature/dressing-and-toilet`
