@@ -11,7 +11,12 @@ import 'services/pet_animation_gate.dart';
 import 'services/fuwamaru_expressions.dart';
 import 'services/learning_report.dart';
 import 'services/question_rotation.dart';
+import 'services/petting_service.dart';
+import 'services/nap_session.dart';
 import 'widgets/fuwamaru.dart';
+import 'widgets/pet_interaction.dart';
+import 'widgets/bathing_dialog.dart';
+import 'widgets/nap_dialog.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -43,6 +48,7 @@ class _HomeScreenState extends State<HomeScreen> {
   static const _ink = Color(0xFF514E4B);
   final _random = Random();
   final QuestionRotation _countRotation = QuestionRotation();
+  final PettingReactions _pettingReactions = PettingReactions();
 
   int coins = 20;
   int friendship = 0;
@@ -62,10 +68,16 @@ class _HomeScreenState extends State<HomeScreen> {
   String petEffect = '';
   String petHeldItem = '';
   int _reactionSerial = 0;
+  int _jumpSerial = 0;
   final PetAnimationGate _animationGate = PetAnimationGate();
+  bool _bathingActive = false;
+  bool _bathRewarded = false;
+  final NapWakeReactions _napWakeReactions = NapWakeReactions();
+  bool _nappingActive = false;
+  bool _napRewarded = false;
   int _tapExpressionCount = 0;
   bool loading = true;
-  String message = 'ふわまるを タップしてね！';
+  String message = 'ふわまるを タップしたり なでたりしてね！';
   // Completion counts are collected from Prototype 10 onward only.
   final Map<String, int> sessionCompletions = {};
   // From Prototype 11 onward: completed sessions only, not historical inference.
@@ -317,9 +329,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _jump() {
+    final sequence = ++_jumpSerial;
     setState(() => jumping = true);
     Future.delayed(const Duration(milliseconds: 420), () {
-      if (mounted) {
+      if (mounted && sequence == _jumpSerial) {
         setState(() => jumping = false);
       }
     });
@@ -335,6 +348,7 @@ class _HomeScreenState extends State<HomeScreen> {
     String heldItem = '',
     bool isCare = false,
   }) {
+    if (_bathingActive || _nappingActive) return;
     if (!_animationGate.canStart(isCare: isCare)) {
       return;
     }
@@ -379,6 +393,19 @@ class _HomeScreenState extends State<HomeScreen> {
     };
     _react(expression, effect);
     _jump();
+    _save();
+  }
+
+  void reactToPetting() {
+    if (_animationGate.isCareActive) return;
+    final reaction = _pettingReactions.next();
+    setState(() {
+      friendship = (friendship + 1).clamp(0, 100).toInt();
+      message = reaction.message;
+    });
+    // Keep the existing idle motion; repeated strokes should not restart jumps.
+    _react(reaction.mood, '💕',
+        durationMs: PettingReaction.duration.inMilliseconds);
     _save();
   }
 
@@ -1153,6 +1180,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void playBall() => _playToy('ball');
 
   void _playToy(String toy) {
+    if (_animationGate.isCareActive) return;
     if (!_owned(toy)) {
       setState(() => message = 'おもちゃは おみせで かえるよ！');
       return;
@@ -1168,6 +1196,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void openToys() {
+    if (_animationGate.isCareActive) return;
     showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
@@ -1254,12 +1283,102 @@ class _HomeScreenState extends State<HomeScreen> {
                           : '$title  ${placed ? '✓ かざってる' : 'かざる'}',
                       style: const TextStyle(fontSize: 17)))));
 
+  Future<void> openBath() async {
+    if (_bathingActive || _nappingActive || _animationGate.isCareActive) return;
+    _animationGate.startCare();
+    // Invalidate an older reaction timer so it cannot unlock an active bath.
+    _reactionSerial++;
+    _jumpSerial++;
+    setState(() {
+      _bathingActive = true;
+      _bathRewarded = false;
+      petMood = 'normal';
+      petEffect = '';
+      petHeldItem = '';
+      jumping = false;
+      message = 'おふろで きれいにしよう！';
+    });
+    try {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => BathingDialog(onCompleted: _completeBath),
+      );
+    } finally {
+      _animationGate.finishCare();
+      if (mounted) {
+        setState(() {
+          _bathingActive = false;
+          message =
+              _bathRewarded ? 'ぴかぴか！ おふろ きもちよかったよ！' : 'また いっしょに おふろに はいろうね！';
+        });
+        if (_bathRewarded) _react('happy', '✨');
+      }
+    }
+  }
+
+  void _completeBath() {
+    if (!mounted || !_bathingActive || _bathRewarded) return;
+    setState(() {
+      _bathRewarded = true;
+      friendship = (friendship + 3).clamp(0, 100).toInt();
+    });
+    _save();
+  }
+
+  Future<void> openNap() async {
+    if (_bathingActive || _nappingActive || _animationGate.isCareActive) return;
+    _animationGate.startCare();
+    // A previous reaction must not unlock the nap when its timer finishes.
+    _reactionSerial++;
+    _jumpSerial++;
+    setState(() {
+      _nappingActive = true;
+      _napRewarded = false;
+      petMood = 'normal';
+      petEffect = '';
+      petHeldItem = '';
+      jumping = false;
+      message = 'ふわまると のんびり おひるねしよう！';
+    });
+    try {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => NapDialog(
+          reactions: _napWakeReactions,
+          onCompleted: _completeNap,
+        ),
+      );
+    } finally {
+      _animationGate.finishCare();
+      if (mounted) {
+        setState(() {
+          _nappingActive = false;
+          if (!_napRewarded) message = 'また のんびり おひるねしようね！';
+        });
+        if (_napRewarded) _react('happy', '✨');
+      }
+    }
+  }
+
+  void _completeNap(String wakeMessage) {
+    if (!mounted || !_nappingActive || _napRewarded) return;
+    setState(() {
+      _napRewarded = true;
+      friendship = (friendship + 2).clamp(0, 100).toInt();
+      message = wakeMessage;
+    });
+    _save();
+  }
+
   void openCare() {
+    if (_bathingActive || _nappingActive) return;
     showDialog<void>(
         context: context,
         builder: (dialogContext) => StatefulBuilder(
               builder: (context, refresh) => AlertDialog(
-                title: const Text('🍽️ ごはんを あげよう'),
+                title: const Text('🍽️ ふわまるの おせわ'),
                 content: SizedBox(
                     width: 360,
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1267,6 +1386,21 @@ class _HomeScreenState extends State<HomeScreen> {
                       _careRow(
                           '🍓 いちご', strawberries, 'strawberry', dialogContext),
                       _careRow('🍰 ケーキ', cakes, 'cake', dialogContext),
+                      const Divider(height: 24),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 62,
+                        child: FilledButton.tonal(
+                          onPressed: _animationGate.isCareActive
+                              ? null
+                              : () {
+                                  Navigator.pop(dialogContext);
+                                  openBath();
+                                },
+                          child: const Text('🛁 おふろ（むりょう）',
+                              style: TextStyle(fontSize: 20)),
+                        ),
+                      ),
                     ])),
                 actions: [
                   TextButton(
@@ -1295,6 +1429,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: const TextStyle(fontSize: 20)))));
 
   void _feedItem(String id) {
+    if (_bathingActive || _nappingActive) return;
     if ((id == 'apple' && apples <= 0) ||
         (id == 'strawberry' && strawberries <= 0) ||
         (id == 'cake' && cakes <= 0)) {
@@ -1377,6 +1512,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                     const Color(0xFFFFD5A2)),
                                 _menuButton(
                                     '🍎', 'おせわ', feed, const Color(0xFFFFCFCF)),
+                                _menuButton('🌙', 'おひるね', openNap,
+                                    const Color(0xFFE6DDF5),
+                                    enabled: !_animationGate.isCareActive),
                                 _menuButton('🛍️', 'おみせ', openShop,
                                     const Color(0xFFCEE9CF)),
                                 _menuButton('⚽', 'あそぶ', openToys,
@@ -1445,9 +1583,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             color: const Color(0xFFD5ACD1), width: 2),
                       ),
                     )),
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
+              PetInteraction(
                 onTap: reactToTap,
+                onPet: reactToPetting,
+                pettingEnabled: !_animationGate.isCareActive,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 250),
                   curve: Curves.easeOutBack,
@@ -1478,7 +1617,8 @@ class _HomeScreenState extends State<HomeScreen> {
       );
 
   Widget _menuButton(
-          String emoji, String label, VoidCallback onPressed, Color color) =>
+          String emoji, String label, VoidCallback onPressed, Color color,
+          {bool enabled = true}) =>
       SizedBox(
         width: 170,
         height: 94,
@@ -1489,7 +1629,7 @@ class _HomeScreenState extends State<HomeScreen> {
             shape:
                 RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
           ),
-          onPressed: onPressed,
+          onPressed: enabled ? onPressed : null,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
