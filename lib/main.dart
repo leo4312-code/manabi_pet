@@ -68,6 +68,7 @@ class _HomeScreenState extends State<HomeScreen> {
   String petEffect = '';
   String petHeldItem = '';
   int _reactionSerial = 0;
+  int _jumpSerial = 0;
   final PetAnimationGate _animationGate = PetAnimationGate();
   bool _bathingActive = false;
   bool _bathRewarded = false;
@@ -328,9 +329,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _jump() {
+    final sequence = ++_jumpSerial;
     setState(() => jumping = true);
     Future.delayed(const Duration(milliseconds: 420), () {
-      if (mounted) {
+      if (mounted && sequence == _jumpSerial) {
         setState(() => jumping = false);
       }
     });
@@ -1286,6 +1288,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _animationGate.startCare();
     // Invalidate an older reaction timer so it cannot unlock an active bath.
     _reactionSerial++;
+    _jumpSerial++;
     setState(() {
       _bathingActive = true;
       _bathRewarded = false;
@@ -1328,6 +1331,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _animationGate.startCare();
     // A previous reaction must not unlock the nap when its timer finishes.
     _reactionSerial++;
+    _jumpSerial++;
     setState(() {
       _nappingActive = true;
       _napRewarded = false;

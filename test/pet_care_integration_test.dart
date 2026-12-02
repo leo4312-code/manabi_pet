@@ -208,6 +208,22 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('latest jump survives an earlier tap animation timer',
+      (tester) async {
+    await showApp(tester, {'friendship': 10});
+    final dynamic home = tester.state(find.byType(HomeScreen));
+    home.reactToTap();
+    await tester.pump(const Duration(milliseconds: 100));
+    home.reactToTap();
+    await tester.pump(const Duration(milliseconds: 330));
+    expect(home.jumping, isTrue);
+    expect(homePet(tester).friendship, 12);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(home.jumping, isFalse);
+    await tester.pump(const Duration(milliseconds: 1500));
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   for (final nap in [false, true]) {
     testWidgets(
         'active ${nap ? 'nap' : 'bath'} excludes other care, including after completion',
