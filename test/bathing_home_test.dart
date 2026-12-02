@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:manabi_pet/features/home/presentation/home_screen.dart'
+    show HomeScreenState;
 import 'package:material_ui/material_ui.dart';
 import 'package:manabi_pet/main.dart';
 import 'package:manabi_pet/services/bathing_session.dart';
@@ -55,9 +57,9 @@ void main() {
       tester.widget<BathingDialog>(find.byType(BathingDialog)).onCompleted();
       await rubBath(tester);
       await tester.pump(const Duration(seconds: 3));
-      final dynamic home = tester.state(find.byType(HomeScreen));
-      home.reactToTap();
-      home.playBall();
+      final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
+      home.careFeatures.petting.tap();
+      home.careFeatures.playing.play('ball');
       await tester.pump();
       final expected = (initialFriendship + 3).clamp(0, 100);
       expect(homePet(tester).friendship, expected);
@@ -105,18 +107,18 @@ void main() {
     await tester.tap(find.byType(Fuwamaru));
     await tester.pump();
     // Start before the tap reaction timer finishes.
-    final dynamic home = tester.state(find.byType(HomeScreen));
-    home.openBath();
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
+    home.careFeatures.bathing.open();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1800));
-    home.reactToTap();
+    home.careFeatures.petting.tap();
     await tester.pump();
     expect(homePet(tester).friendship, 11);
     expect(find.byType(BathingDialog), findsOneWidget);
     await tester.tap(find.text('やめて おへやへ'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    home.reactToTap();
+    home.careFeatures.petting.tap();
     await tester.pump();
     expect(homePet(tester).friendship, 12);
     await tester.pump(const Duration(milliseconds: 1500));
@@ -133,8 +135,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('🍎 りんご　× 1'));
     await tester.pump();
-    final dynamic home = tester.state(find.byType(HomeScreen));
-    home.openBath();
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
+    home.careFeatures.bathing.open();
     await tester.pump();
     expect(find.byType(BathingDialog), findsNothing);
     expect(homePet(tester).mood, 'eating');

@@ -1,26 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Menu callbacks are owned by HomeScreen, not by this rendering widget.
+import '../../../care/care_feature.dart';
+
+/// Presents home navigation and registered care shortcuts in the existing slots.
 class HomeMenu extends StatelessWidget {
   const HomeMenu({
     super.key,
     required this.ink,
     required this.onLearning,
     required this.onCare,
-    required this.onNap,
+    required this.nap,
     required this.onShop,
-    required this.onToys,
+    required this.toys,
     required this.onRoom,
-    required this.napEnabled,
   });
   final Color ink;
   final VoidCallback onLearning;
   final VoidCallback onCare;
-  final VoidCallback onNap;
+  final CareShortcut nap;
   final VoidCallback onShop;
-  final VoidCallback onToys;
+  final CareShortcut toys;
   final VoidCallback onRoom;
-  final bool napEnabled;
 
   @override
   Widget build(BuildContext context) => Wrap(
@@ -41,12 +41,12 @@ class HomeMenu extends StatelessWidget {
               color: const Color(0xFFFFCFCF),
               ink: ink),
           _HomeMenuButton(
-              emoji: '🌙',
-              label: 'おひるね',
-              action: onNap,
-              color: const Color(0xFFE6DDF5),
+              emoji: nap.emoji,
+              label: nap.label,
+              action: nap.open,
+              color: nap.color,
               ink: ink,
-              enabled: napEnabled),
+              enabled: nap.enabled),
           _HomeMenuButton(
               emoji: '🛍️',
               label: 'おみせ',
@@ -54,11 +54,12 @@ class HomeMenu extends StatelessWidget {
               color: const Color(0xFFCEE9CF),
               ink: ink),
           _HomeMenuButton(
-              emoji: '⚽',
-              label: 'あそぶ',
-              action: onToys,
-              color: const Color(0xFFDCD4FF),
-              ink: ink),
+              emoji: toys.emoji,
+              label: toys.label,
+              action: toys.open,
+              color: toys.color,
+              ink: ink,
+              enabled: toys.enabled),
           _HomeMenuButton(
               emoji: '🏡',
               label: 'おへや',

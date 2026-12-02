@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:manabi_pet/widgets/fuwamaru.dart';
-import 'package:manabi_pet/widgets/pet_interaction.dart';
+import 'package:manabi_pet/features/care/petting/pet_interaction.dart';
 
 /// Room rendering. Gesture and character State objects stay in stable positions.
 class HomeRoom extends StatelessWidget {

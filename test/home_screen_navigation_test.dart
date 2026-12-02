@@ -127,10 +127,10 @@ void main() {
         FakeAppStore(AppSaveData(coins: 200, apples: 3, friendship: 20));
     await tester.pumpWidget(ManabiPetApp(store: store));
     await tester.pump();
-    final dynamic home = tester.state(find.byType(HomeScreen));
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
     final gesture = tester.state(find.byType(PetInteraction));
     final character = tester.state(find.byType(Fuwamaru));
-    home.reactToTap();
+    home.careFeatures.petting.tap();
     await tester.pump();
     expect(home.controller.purchase('plant'), isTrue);
     expect(home.controller.purchase('rug'), isTrue);
@@ -154,7 +154,7 @@ void main() {
         '${nap ? 'nap' : 'bath'} session survives background home rebuild',
         (tester) async {
       final store = await showHome(tester);
-      final dynamic home = tester.state(find.byType(HomeScreen));
+      final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
       if (nap) {
         await openMenu(tester, 'おひるね');
         await tester.pump(const Duration(milliseconds: 1200));
@@ -179,11 +179,12 @@ void main() {
           .foam;
       final progress = nap ? null : foam();
       if (!nap) expect(progress, inExclusiveRange(0, 1));
-      home.setState(() => home.message = '背景の表示更新');
+      final registry = home.careFeatures;
       await tester.pumpWidget(ManabiPetApp(store: store));
       await tester.pump();
       expect(tester.state(find.byType(HomeScreen)), same(home));
       expect(tester.state(modal), same(sessionState));
+      expect(home.careFeatures, same(registry));
       if (nap) {
         expect(find.text('ねる'), findsOneWidget);
       } else {

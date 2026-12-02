@@ -22,8 +22,8 @@ void main() {
   }
 
   Future<DateTime> feed(WidgetTester tester, String food) async {
-    final dynamic home = tester.state(find.byType(HomeScreen));
-    home.openCare();
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
+    home.careFeatures.openMenu();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     final time = tester.binding.clock.now();
@@ -38,15 +38,15 @@ void main() {
       (tester) async {
     final store = await start(tester);
     final began = await feed(tester, '🍎 りんご　× 2');
-    final dynamic home = tester.state(find.byType(HomeScreen));
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
     final CareCoordinator c = home.careCoordinator;
     final lease = c.active!;
     expect(lease.action.policy, CarePolicy.replaceableTimed);
-    home.reactToTap();
-    home.reactToPetting();
-    home.playBall();
-    home.openBath();
-    home.openNap();
+    home.careFeatures.petting.tap();
+    home.careFeatures.petting.stroke();
+    home.careFeatures.playing.play('ball');
+    home.careFeatures.bathing.open();
+    home.careFeatures.napping.open();
     await tester.pump();
     expect(home.friendship, 13);
     expect(c.active, same(lease));
@@ -68,7 +68,7 @@ void main() {
       (tester) async {
     final store = await start(tester);
     final firstStart = await feed(tester, '🍎 りんご　× 2');
-    final dynamic home = tester.state(find.byType(HomeScreen));
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
     final CareCoordinator c = home.careCoordinator;
     final old = c.active!;
     final nextStart = await feed(tester, '🍓 いちご　× 2');
@@ -100,12 +100,12 @@ void main() {
           saveAck: ack.future);
       await tester.pumpWidget(ManabiPetApp(store: store));
       await tester.pump();
-      final dynamic home = tester.state(find.byType(HomeScreen));
+      final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
       final CareCoordinator c = home.careCoordinator;
       if (nap) {
-        home.openNap();
+        home.careFeatures.napping.open();
       } else {
-        home.openBath();
+        home.careFeatures.bathing.open();
       }
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
@@ -130,12 +130,12 @@ void main() {
       await tester.pump();
       expect(lease.isCompleted, isTrue);
       expect(lease.isCurrent, isTrue);
-      home.reactToTap();
-      home.reactToPetting();
-      home.feed();
-      home.openBath();
-      home.openNap();
-      home.playBall();
+      home.careFeatures.petting.tap();
+      home.careFeatures.petting.stroke();
+      home.careFeatures.openMenu();
+      home.careFeatures.bathing.open();
+      home.careFeatures.napping.open();
+      home.careFeatures.playing.play('ball');
       home.openLearning();
       home.openShop();
       home.openRoom();
@@ -151,9 +151,9 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       if (nap) {
-        home.openBath();
+        home.careFeatures.bathing.open();
       } else {
-        home.openNap();
+        home.careFeatures.napping.open();
       }
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
@@ -179,11 +179,11 @@ void main() {
   testWidgets('back cancels a modal lease without awarding or saving',
       (tester) async {
     final store = await start(tester);
-    final dynamic home = tester.state(find.byType(HomeScreen));
-    home.openBath();
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
+    home.careFeatures.bathing.open();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    final CareLease lease = home.careCoordinator.active;
+    final lease = home.careCoordinator.active!;
     await tester.binding.handlePopRoute();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -203,8 +203,8 @@ void main() {
     await tester.pumpWidget(
         ManabiPetApp(controller: controller, careCoordinator: care));
     await tester.pump();
-    final dynamic home = tester.state(find.byType(HomeScreen));
-    home.openNap();
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
+    home.careFeatures.napping.open();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     final lease = care.active!;
@@ -230,8 +230,8 @@ void main() {
       'rebuild retains coordinator and widget disposal ends its owned lease',
       (tester) async {
     final store = await start(tester);
-    final dynamic home = tester.state(find.byType(HomeScreen));
-    home.openBath();
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
+    home.careFeatures.bathing.open();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     final CareCoordinator c = home.careCoordinator;
@@ -253,8 +253,8 @@ void main() {
       (tester) async {
     final c = CareCoordinator();
     await start(tester, care: c);
-    final dynamic home = tester.state(find.byType(HomeScreen));
-    home.openBath();
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
+    home.careFeatures.bathing.open();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     final old = c.active!;
