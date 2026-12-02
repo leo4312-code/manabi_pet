@@ -1,5 +1,7 @@
 import 'dart:math';
-import 'dart:convert';
+import 'core/persistence/app_save_data.dart';
+import 'core/persistence/app_store.dart';
+import 'core/persistence/shared_preferences_app_store.dart';
 
 import 'games/shape_game.dart';
 import 'games/learning_choice_game.dart';
@@ -19,12 +21,12 @@ import 'widgets/bathing_dialog.dart';
 import 'widgets/nap_dialog.dart';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 void main() => runApp(const ManabiPetApp());
 
 class ManabiPetApp extends StatelessWidget {
-  const ManabiPetApp({super.key});
+  const ManabiPetApp({super.key, this.store});
+  final AppStore? store;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -32,18 +34,20 @@ class ManabiPetApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
             useMaterial3: true, colorSchemeSeed: const Color(0xFF8CCFD3)),
-        home: const HomeScreen(),
+        home: HomeScreen(store: store),
       );
 }
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.store});
+  final AppStore? store;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  late final AppStore _store = widget.store ?? SharedPreferencesAppStore();
   static const _cream = Color(0xFFFFF8EC);
   static const _ink = Color(0xFF514E4B);
   final _random = Random();
@@ -111,221 +115,112 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _load() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted) {
-      return;
-    }
+    final data = await _store.load();
+    if (!mounted) return;
     setState(() {
-      coins = prefs.getInt('coins') ?? 20;
-      friendship = prefs.getInt('friendship') ?? 0;
-      apples = prefs.getInt('apples') ?? 1;
-      strawberries = prefs.getInt('strawberries') ?? 0;
-      cakes = prefs.getInt('cakes') ?? 0;
-      hasBall = prefs.getBool('has_ball') ?? false;
-      hasPlant = prefs.getBool('has_plant') ?? false;
-      hasTeddy = prefs.getBool('has_teddy') ?? false;
-      hasRug = prefs.getBool('has_rug') ?? false;
-      hasLamp = prefs.getBool('has_lamp') ?? false;
-      plantPlaced = prefs.getBool('plant_placed') ?? hasPlant;
-      rugPlaced = prefs.getBool('rug_placed') ?? false;
-      lampPlaced = prefs.getBool('lamp_placed') ?? false;
+      coins = data.coins;
+      friendship = data.friendship;
+      apples = data.apples;
+      strawberries = data.strawberries;
+      cakes = data.cakes;
+      hasBall = data.hasBall;
+      hasPlant = data.hasPlant;
+      hasTeddy = data.hasTeddy;
+      hasRug = data.hasRug;
+      hasLamp = data.hasLamp;
+      plantPlaced = data.plantPlaced;
+      rugPlaced = data.rugPlaced;
+      lampPlaced = data.lampPlaced;
+      latestTopic = data.latestTopic;
+      latestActivity = data.latestActivity;
       clearedLevels
         ..clear()
-        ..addAll(prefs
-                .getStringList('cleared_levels')
-                ?.map(int.tryParse)
-                .whereType<int>() ??
-            <int>[]);
-      lastCleared.clear();
-      for (var level = 1; level <= 3; level++) {
-        final raw = prefs.getString('last_clear_$level');
-        final date = raw == null ? null : DateTime.tryParse(raw);
-        if (date != null) {
-          lastCleared[level] = date;
-        }
-      }
+        ..addAll(data.clearedLevels);
       shapeClearedLevels
         ..clear()
-        ..addAll(prefs
-                .getStringList('shape_cleared_levels')
-                ?.map(int.tryParse)
-                .whereType<int>() ??
-            <int>[]);
-      shapeLastCleared.clear();
-      for (var level = 1; level <= 3; level++) {
-        final raw = prefs.getString('shape_last_clear_$level');
-        final date = raw == null ? null : DateTime.tryParse(raw);
-        if (date != null) {
-          shapeLastCleared[level] = date;
-        }
-      }
+        ..addAll(data.shapeClearedLevels);
       sortingClearedLevels
         ..clear()
-        ..addAll(prefs
-                .getStringList('sorting_cleared_levels')
-                ?.map(int.tryParse)
-                .whereType<int>() ??
-            <int>[]);
+        ..addAll(data.sortingClearedLevels);
       patternClearedLevels
         ..clear()
-        ..addAll(prefs
-                .getStringList('pattern_cleared_levels')
-                ?.map(int.tryParse)
-                .whereType<int>() ??
-            <int>[]);
+        ..addAll(data.patternClearedLevels);
       kanaClearedLevels
         ..clear()
-        ..addAll(prefs
-                .getStringList('kana_cleared_levels')
-                ?.map(int.tryParse)
-                .whereType<int>() ??
-            <int>[]);
+        ..addAll(data.kanaClearedLevels);
       kanaClearedRows
         ..clear()
-        ..addAll(prefs
-                .getStringList('kana_lv1_cleared_rows')
-                ?.map(int.tryParse)
-                .whereType<int>() ??
-            <int>[]);
-      kanaRowLastCleared.clear();
-      for (var row = 0; row < HiraganaQuestionFactory.rows.length; row++) {
-        final d = DateTime.tryParse(
-          prefs.getString('kana_lv1_row_last_clear_$row') ?? '',
-        );
-        if (d != null) {
-          kanaRowLastCleared[row] = d;
-        }
-      }
-      void loadKanaCounts(String key, Map<String, int> target) {
-        target.clear();
-        final raw = prefs.getString(key);
-        if (raw == null) {
-          return;
-        }
-        try {
-          final parsed = jsonDecode(raw);
-          if (parsed is Map<String, dynamic>) {
-            for (final entry in parsed.entries) {
-              if (entry.value is int) {
-                target[entry.key] = entry.value as int;
-              }
-            }
-          }
-        } catch (_) {
-          // Keep existing save files usable even if learning history is corrupt.
-        }
-      }
-
-      loadKanaCounts('kana_letter_attempts_v1', kanaAttempts);
-      loadKanaCounts('kana_letter_first_try_v1', kanaFirstTryCorrect);
-      loadKanaCounts('kana_letter_hints_v1', kanaHintUses);
-      kanaLastCleared.clear();
-      for (var level = 1; level <= 3; level++) {
-        final d =
-            DateTime.tryParse(prefs.getString('kana_last_clear_$level') ?? '');
-        if (d != null) {
-          kanaLastCleared[level] = d;
-        }
-      }
-      sortingLastCleared.clear();
-      patternLastCleared.clear();
-      for (var level = 1; level <= 3; level++) {
-        final sortDate = DateTime.tryParse(
-            prefs.getString('sorting_last_clear_$level') ?? '');
-        final patternDate = DateTime.tryParse(
-            prefs.getString('pattern_last_clear_$level') ?? '');
-        if (sortDate != null) {
-          sortingLastCleared[level] = sortDate;
-        }
-        if (patternDate != null) {
-          patternLastCleared[level] = patternDate;
-        }
-      }
-      for (final topic in LearningReport.topics) {
-        sessionCompletions[topic] =
-            prefs.getInt('v10_completions_${LearningReport.key(topic)}') ?? 0;
-        v11Mistakes[topic] =
-            prefs.getInt('v11_mistakes_${LearningReport.key(topic)}') ?? 0;
-        v11Hints[topic] =
-            prefs.getInt('v11_hints_${LearningReport.key(topic)}') ?? 0;
-      }
-      latestTopic = prefs.getString('v10_latest_topic');
-      latestActivity =
-          DateTime.tryParse(prefs.getString('v10_latest_activity') ?? '');
+        ..addAll(data.kanaClearedRows);
+      lastCleared
+        ..clear()
+        ..addAll(data.lastCleared);
+      shapeLastCleared
+        ..clear()
+        ..addAll(data.shapeLastCleared);
+      sortingLastCleared
+        ..clear()
+        ..addAll(data.sortingLastCleared);
+      patternLastCleared
+        ..clear()
+        ..addAll(data.patternLastCleared);
+      kanaLastCleared
+        ..clear()
+        ..addAll(data.kanaLastCleared);
+      kanaRowLastCleared
+        ..clear()
+        ..addAll(data.kanaRowLastCleared);
+      kanaAttempts
+        ..clear()
+        ..addAll(data.kanaAttempts);
+      kanaFirstTryCorrect
+        ..clear()
+        ..addAll(data.kanaFirstTryCorrect);
+      kanaHintUses
+        ..clear()
+        ..addAll(data.kanaHintUses);
+      sessionCompletions.addAll(data.sessionCompletions);
+      v11Mistakes.addAll(data.v11Mistakes);
+      v11Hints.addAll(data.v11Hints);
       loading = false;
     });
   }
 
   Future<void> _save() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('coins', coins);
-    await prefs.setInt('friendship', friendship);
-    await prefs.setInt('apples', apples);
-    await prefs.setInt('strawberries', strawberries);
-    await prefs.setInt('cakes', cakes);
-    for (final topic in LearningReport.topics) {
-      await prefs.setInt('v10_completions_${LearningReport.key(topic)}',
-          sessionCompletions[topic] ?? 0);
-      await prefs.setInt(
-          'v11_mistakes_${LearningReport.key(topic)}', v11Mistakes[topic] ?? 0);
-      await prefs.setInt(
-          'v11_hints_${LearningReport.key(topic)}', v11Hints[topic] ?? 0);
-    }
-    if (latestTopic != null) {
-      await prefs.setString('v10_latest_topic', latestTopic!);
-    }
-    if (latestActivity != null) {
-      await prefs.setString(
-          'v10_latest_activity', latestActivity!.toIso8601String());
-    }
-    await prefs.setBool('has_ball', hasBall);
-    await prefs.setBool('has_plant', hasPlant);
-    await prefs.setBool('has_teddy', hasTeddy);
-    await prefs.setBool('has_rug', hasRug);
-    await prefs.setBool('has_lamp', hasLamp);
-    await prefs.setBool('plant_placed', plantPlaced);
-    await prefs.setBool('rug_placed', rugPlaced);
-    await prefs.setBool('lamp_placed', lampPlaced);
-    await prefs.setStringList(
-        'cleared_levels', clearedLevels.map((v) => '$v').toList());
-    await prefs.setStringList(
-        'shape_cleared_levels', shapeClearedLevels.map((v) => '$v').toList());
-    await prefs.setStringList('sorting_cleared_levels',
-        sortingClearedLevels.map((v) => '$v').toList());
-    await prefs.setStringList('pattern_cleared_levels',
-        patternClearedLevels.map((v) => '$v').toList());
-    await prefs.setStringList(
-        'kana_cleared_levels', kanaClearedLevels.map((v) => '$v').toList());
-    await prefs.setStringList(
-        'kana_lv1_cleared_rows', kanaClearedRows.map((v) => '$v').toList());
-    for (final entry in kanaRowLastCleared.entries) {
-      await prefs.setString('kana_lv1_row_last_clear_${entry.key}',
-          entry.value.toIso8601String());
-    }
-    await prefs.setString('kana_letter_attempts_v1', jsonEncode(kanaAttempts));
-    await prefs.setString(
-        'kana_letter_first_try_v1', jsonEncode(kanaFirstTryCorrect));
-    await prefs.setString('kana_letter_hints_v1', jsonEncode(kanaHintUses));
-    for (final entry in lastCleared.entries) {
-      await prefs.setString(
-          'last_clear_${entry.key}', entry.value.toIso8601String());
-    }
-    for (final entry in shapeLastCleared.entries) {
-      await prefs.setString(
-          'shape_last_clear_${entry.key}', entry.value.toIso8601String());
-    }
-    for (final entry in sortingLastCleared.entries) {
-      await prefs.setString(
-          'sorting_last_clear_${entry.key}', entry.value.toIso8601String());
-    }
-    for (final entry in patternLastCleared.entries) {
-      await prefs.setString(
-          'pattern_last_clear_${entry.key}', entry.value.toIso8601String());
-    }
-    for (final entry in kanaLastCleared.entries) {
-      await prefs.setString(
-          'kana_last_clear_${entry.key}', entry.value.toIso8601String());
-    }
+    await _store.save(AppSaveData(
+      coins: coins,
+      friendship: friendship,
+      apples: apples,
+      strawberries: strawberries,
+      cakes: cakes,
+      hasBall: hasBall,
+      hasPlant: hasPlant,
+      hasTeddy: hasTeddy,
+      hasRug: hasRug,
+      hasLamp: hasLamp,
+      plantPlaced: plantPlaced,
+      rugPlaced: rugPlaced,
+      lampPlaced: lampPlaced,
+      latestTopic: latestTopic,
+      latestActivity: latestActivity,
+      clearedLevels: clearedLevels,
+      shapeClearedLevels: shapeClearedLevels,
+      sortingClearedLevels: sortingClearedLevels,
+      patternClearedLevels: patternClearedLevels,
+      kanaClearedLevels: kanaClearedLevels,
+      kanaClearedRows: kanaClearedRows,
+      sessionCompletions: sessionCompletions,
+      v11Mistakes: v11Mistakes,
+      v11Hints: v11Hints,
+      kanaAttempts: kanaAttempts,
+      kanaFirstTryCorrect: kanaFirstTryCorrect,
+      kanaHintUses: kanaHintUses,
+      lastCleared: lastCleared,
+      shapeLastCleared: shapeLastCleared,
+      sortingLastCleared: sortingLastCleared,
+      patternLastCleared: patternLastCleared,
+      kanaLastCleared: kanaLastCleared,
+      kanaRowLastCleared: kanaRowLastCleared,
+    ));
   }
 
   void _jump() {

@@ -1,0 +1,141 @@
+import 'dart:convert';
+import 'app_save_data.dart';
+import 'save_keys.dart';
+
+/// Pure conversion of the existing preferences schema, including fallbacks.
+class LegacySaveCodec {
+  const LegacySaveCodec();
+
+  AppSaveData decode(Map<String, Object?> raw) => AppSaveData(
+        coins: (raw[SaveKeys.coins] as int?) ?? 20,
+        friendship: (raw[SaveKeys.friendship] as int?) ?? 0,
+        apples: (raw[SaveKeys.apples] as int?) ?? 1,
+        strawberries: (raw[SaveKeys.strawberries] as int?) ?? 0,
+        cakes: (raw[SaveKeys.cakes] as int?) ?? 0,
+        hasBall: (raw[SaveKeys.hasBall] as bool?) ?? false,
+        hasPlant: (raw[SaveKeys.hasPlant] as bool?) ?? false,
+        hasTeddy: (raw[SaveKeys.hasTeddy] as bool?) ?? false,
+        hasRug: (raw[SaveKeys.hasRug] as bool?) ?? false,
+        hasLamp: (raw[SaveKeys.hasLamp] as bool?) ?? false,
+        plantPlaced: raw[SaveKeys.plantPlaced] as bool?,
+        rugPlaced: (raw[SaveKeys.rugPlaced] as bool?) ?? false,
+        lampPlaced: (raw[SaveKeys.lampPlaced] as bool?) ?? false,
+        latestTopic: raw[SaveKeys.latestTopic] as String?,
+        latestActivity:
+            DateTime.tryParse((raw[SaveKeys.latestActivity] as String?) ?? ''),
+        clearedLevels: _levels(raw[SaveKeys.clearedLevels]),
+        shapeClearedLevels: _levels(raw[SaveKeys.shapeClearedLevels]),
+        sortingClearedLevels: _levels(raw[SaveKeys.sortingClearedLevels]),
+        patternClearedLevels: _levels(raw[SaveKeys.patternClearedLevels]),
+        kanaClearedLevels: _levels(raw[SaveKeys.kanaClearedLevels]),
+        kanaClearedRows: _levels(raw[SaveKeys.kanaClearedRows]),
+        sessionCompletions: {
+          for (final entry in SaveKeys.topicIds.entries)
+            entry.key: (raw[SaveKeys.completions(entry.value)] as int?) ?? 0
+        },
+        v11Mistakes: {
+          for (final entry in SaveKeys.topicIds.entries)
+            entry.key: (raw[SaveKeys.mistakes(entry.value)] as int?) ?? 0
+        },
+        v11Hints: {
+          for (final entry in SaveKeys.topicIds.entries)
+            entry.key: (raw[SaveKeys.hints(entry.value)] as int?) ?? 0
+        },
+        kanaAttempts: _kanaCounts(raw[SaveKeys.kanaAttempts]),
+        kanaFirstTryCorrect: _kanaCounts(raw[SaveKeys.kanaFirstTryCorrect]),
+        kanaHintUses: _kanaCounts(raw[SaveKeys.kanaHintUses]),
+        lastCleared: _dates(raw, SaveKeys.levels,
+            (level) => SaveKeys.lastClear('counting', level)),
+        shapeLastCleared: _dates(raw, SaveKeys.levels,
+            (level) => SaveKeys.lastClear('shape', level)),
+        sortingLastCleared: _dates(raw, SaveKeys.levels,
+            (level) => SaveKeys.lastClear('sorting', level)),
+        patternLastCleared: _dates(raw, SaveKeys.levels,
+            (level) => SaveKeys.lastClear('pattern', level)),
+        kanaLastCleared: _dates(
+            raw, SaveKeys.levels, (level) => SaveKeys.lastClear('kana', level)),
+        kanaRowLastCleared: _dates(raw, SaveKeys.rows, SaveKeys.rowLastClear),
+      );
+
+  /// Only values the old _save wrote are emitted. Absence is not deletion.
+  Map<String, Object> encode(AppSaveData data) {
+    final values = <String, Object>{
+      SaveKeys.coins: data.coins,
+      SaveKeys.friendship: data.friendship,
+      SaveKeys.apples: data.apples,
+      SaveKeys.strawberries: data.strawberries,
+      SaveKeys.cakes: data.cakes,
+      for (final topic in SaveKeys.topicIds.entries) ...{
+        SaveKeys.completions(topic.value):
+            data.sessionCompletions[topic.key] ?? 0,
+        SaveKeys.mistakes(topic.value): data.v11Mistakes[topic.key] ?? 0,
+        SaveKeys.hints(topic.value): data.v11Hints[topic.key] ?? 0,
+      },
+      if (data.latestTopic != null) SaveKeys.latestTopic: data.latestTopic!,
+      if (data.latestActivity != null)
+        SaveKeys.latestActivity: data.latestActivity!.toIso8601String(),
+      SaveKeys.hasBall: data.hasBall,
+      SaveKeys.hasPlant: data.hasPlant,
+      SaveKeys.hasTeddy: data.hasTeddy,
+      SaveKeys.hasRug: data.hasRug,
+      SaveKeys.hasLamp: data.hasLamp,
+      SaveKeys.plantPlaced: data.plantPlaced,
+      SaveKeys.rugPlaced: data.rugPlaced,
+      SaveKeys.lampPlaced: data.lampPlaced,
+      SaveKeys.clearedLevels: data.clearedLevels.map((v) => '$v').toList(),
+      SaveKeys.shapeClearedLevels:
+          data.shapeClearedLevels.map((v) => '$v').toList(),
+      SaveKeys.sortingClearedLevels:
+          data.sortingClearedLevels.map((v) => '$v').toList(),
+      SaveKeys.patternClearedLevels:
+          data.patternClearedLevels.map((v) => '$v').toList(),
+      SaveKeys.kanaClearedLevels:
+          data.kanaClearedLevels.map((v) => '$v').toList(),
+      SaveKeys.kanaClearedRows: data.kanaClearedRows.map((v) => '$v').toList(),
+      for (final entry in data.kanaRowLastCleared.entries)
+        SaveKeys.rowLastClear(entry.key): entry.value.toIso8601String(),
+      SaveKeys.kanaAttempts: jsonEncode(data.kanaAttempts),
+      SaveKeys.kanaFirstTryCorrect: jsonEncode(data.kanaFirstTryCorrect),
+      SaveKeys.kanaHintUses: jsonEncode(data.kanaHintUses),
+      for (final entry in data.lastCleared.entries)
+        SaveKeys.lastClear('counting', entry.key):
+            entry.value.toIso8601String(),
+      for (final entry in data.shapeLastCleared.entries)
+        SaveKeys.lastClear('shape', entry.key): entry.value.toIso8601String(),
+      for (final entry in data.sortingLastCleared.entries)
+        SaveKeys.lastClear('sorting', entry.key): entry.value.toIso8601String(),
+      for (final entry in data.patternLastCleared.entries)
+        SaveKeys.lastClear('pattern', entry.key): entry.value.toIso8601String(),
+      for (final entry in data.kanaLastCleared.entries)
+        SaveKeys.lastClear('kana', entry.key): entry.value.toIso8601String(),
+    };
+    return Map<String, Object>.unmodifiable(values);
+  }
+
+  Set<int> _levels(Object? value) => {
+        for (final text in List<String>.from((value as List?) ?? const []))
+          if (int.tryParse(text) case final int level) level,
+      };
+  Map<int, DateTime> _dates(Map<String, Object?> raw, List<int> indices,
+          String Function(int) key) =>
+      {
+        for (final index in indices)
+          if (DateTime.tryParse((raw[key(index)] as String?) ?? '')
+              case final DateTime date)
+            index: date,
+      };
+  Map<String, int> _kanaCounts(Object? value) {
+    final raw = value as String?;
+    if (raw == null) return {};
+    try {
+      final parsed = jsonDecode(raw);
+      return {
+        if (parsed is Map<String, dynamic>)
+          for (final entry in parsed.entries)
+            if (entry.value is int) entry.key: entry.value as int,
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+}
