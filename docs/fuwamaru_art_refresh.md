@@ -48,3 +48,8 @@ Flutter 3.50.0 / Dart 3.14.0 で実施。
 | `flutter build web --release` | 成功、`build/web/` に出力 |
 
 追加テストは全9状態でアセット選択、表示枠、親密度の星、実際に描画される画像の寸法を確認した。既存テストのなでなで・食事・入浴・お昼寝・アニメーションも合格。Web成果物に入った9枚は差し替え後のファイルとバイト単位で一致した。
+
+## GitHub
+
+- 実装・検証コミット [71f4d192f8d0f81fe5a627ca4b13591d3377e4f9](https://github.com/leo4312-code/manabi_pet/commit/71f4d192f8d0f81fe5a627ca4b13591d3377e4f9)
+- [Draft PR #13](https://github.com/leo4312-code/manabi_pet/pull/13)。ベースは `refactor/care-features`
