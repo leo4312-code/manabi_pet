@@ -48,3 +48,8 @@
 | `flutter build web --release` | 成功。`build/web/` に出力 |
 
 既存の結合テストで、各機能の起動と終了、入浴・昼寝の排他、食事中の制御、完了時の親密度、キャンセル時の無加算、連続操作・古いcallback、Home再描画時の状態、旧保存との互換性を確認した。旧Home内部メソッドを直接呼んでいたテストは型付きの公開入口へ切り替え、拒否や副作用の検証は維持した。
+
+## GitHub
+
+- 実装・検証コミット [c484e02aa0a9c6b7e9f5fbea2b1609494f8446c3](https://github.com/leo4312-code/manabi_pet/commit/c484e02aa0a9c6b7e9f5fbea2b1609494f8446c3)
+- [Draft PR #12](https://github.com/leo4312-code/manabi_pet/pull/12) の対象は `refactor/care-coordinator`
