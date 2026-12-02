@@ -1,3 +1,5 @@
+import '../../../../core/audio/audio_service.dart';
+import '../../../audio/audio_scope.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../care/care_feature.dart';
@@ -96,7 +98,12 @@ class _HomeMenuButton extends StatelessWidget {
               foregroundColor: ink,
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(24))),
-          onPressed: enabled ? action : null,
+          onPressed: enabled
+              ? () {
+                  AudioScope.cue(context, SoundCue.tap);
+                  action();
+                }
+              : null,
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [

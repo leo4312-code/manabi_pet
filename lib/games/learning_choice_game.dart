@@ -1,3 +1,5 @@
+import '../core/audio/audio_service.dart';
+import '../features/audio/audio_scope.dart';
 import 'dart:math';
 import '../services/question_rotation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -146,6 +148,8 @@ class _LearningChoiceGameDialogState extends State<LearningChoiceGameDialog> {
     if (finishing) {
       return;
     }
+    AudioScope.cue(context,
+        option == question.correct ? SoundCue.success : SoundCue.error);
     setState(() {
       selected = option;
       if (option != question.correct) {

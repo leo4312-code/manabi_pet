@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../model/app_state.dart';
 import '../model/outfit.dart';
+import '../audio/audio_settings.dart';
 import '../persistence/app_store.dart';
 import '../persistence/save_keys.dart';
 import '../../services/pet_catalog.dart';
@@ -146,6 +147,12 @@ class AppController extends ChangeNotifier {
     if (next == null) return false;
     _commit(next);
     return true;
+  }
+
+  void setAudioSettings(AudioSettings settings) {
+    if (_ready && _state.audio != settings) {
+      _commit(_state.copyWith(audio: settings));
+    }
   }
 
   bool setAccessory(OutfitSlot slot, Accessory? item) {

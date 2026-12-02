@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import '../persistence/app_save_data.dart';
 import 'outfit.dart';
+import '../audio/audio_settings.dart';
 
 const _absent = Object();
 
@@ -8,6 +9,7 @@ const _absent = Object();
 final class AppState extends AppSaveData {
   AppState({
     super.outfit,
+    super.audio,
     super.coins,
     super.friendship,
     super.apples,
@@ -45,6 +47,7 @@ final class AppState extends AppSaveData {
 
   factory AppState.fromSaveData(AppSaveData data) => AppState(
         outfit: data.outfit,
+        audio: data.audio,
         coins: data.coins,
         friendship: data.friendship,
         apples: data.apples,
@@ -84,6 +87,7 @@ final class AppState extends AppSaveData {
 
   AppState copyWith({
     Map<OutfitSlot, Accessory>? outfit,
+    AudioSettings? audio,
     int? coins,
     int? friendship,
     int? apples,
@@ -120,6 +124,7 @@ final class AppState extends AppSaveData {
   }) =>
       AppState(
         outfit: outfit ?? this.outfit,
+        audio: audio ?? this.audio,
         coins: coins ?? this.coins,
         friendship: friendship ?? this.friendship,
         apples: apples ?? this.apples,
@@ -160,6 +165,7 @@ final class AppState extends AppSaveData {
       );
 
   bool hasSameValues(AppState other) =>
+      audio == other.audio &&
       mapEquals(outfit, other.outfit) &&
       coins == other.coins &&
       friendship == other.friendship &&

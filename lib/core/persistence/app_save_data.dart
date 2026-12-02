@@ -1,9 +1,11 @@
 import '../model/outfit.dart';
+import '../audio/audio_settings.dart';
 
 /// Immutable persistence values shared with the controller's current AppState.
 class AppSaveData {
   AppSaveData({
     Map<OutfitSlot, Accessory> outfit = const {},
+    this.audio = defaultAudioSettings,
     this.coins = 20,
     this.friendship = 0,
     this.apples = 1,
@@ -63,6 +65,7 @@ class AppSaveData {
             Map<int, DateTime>.unmodifiable(kanaRowLastCleared);
 
   final Map<OutfitSlot, Accessory> outfit;
+  final AudioSettings audio;
   final int coins;
   final int friendship;
   final int apples;

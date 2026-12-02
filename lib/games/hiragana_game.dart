@@ -1,3 +1,5 @@
+import '../core/audio/audio_service.dart';
+import '../features/audio/audio_scope.dart';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
@@ -338,6 +340,7 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
     try {
       // The playback begins only after the child taps the button.
       // A single sound file is used, never the browser's TTS engine.
+      AudioScope.of(context)?.stopEffects();
       await _player.play(AssetSource('audio/hiragana/$file'));
       if (mounted) {
         setState(() => _heardQuestion = true);
@@ -367,6 +370,8 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
     if (_finishing || !_heardQuestion || _selected == _question.correct) {
       return;
     }
+    AudioScope.cue(context,
+        value == _question.correct ? SoundCue.success : SoundCue.error);
     setState(() {
       _selected = value;
       if (value != _question.correct) {

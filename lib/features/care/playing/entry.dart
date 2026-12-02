@@ -1,3 +1,5 @@
+import '../../../core/audio/audio_service.dart';
+import '../../audio/audio_scope.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/care/care_coordinator.dart';
@@ -75,6 +77,7 @@ class PlayingFeature implements CareFeature {
     }
     _care.setMessage(
         PetReaction.toyMessage(id, _care.controller.state.friendship));
+    AudioScope.cue(_care.context(), SoundCue.toy);
     _care.react('happy', PetReaction.toyEffect(id), lease: lease);
     _care.jump();
   }

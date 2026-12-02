@@ -1,3 +1,6 @@
+import '../../../core/audio/audio_service.dart';
+import '../../audio/audio_scope.dart';
+import '../../audio/audio_settings_panel.dart';
 import 'dart:async';
 import 'dart:math';
 import 'package:manabi_pet/app/care_feature_registry.dart';
@@ -329,6 +332,16 @@ class HomeScreenState extends State<HomeScreen> {
         ),
         actions: [
           TextButton(
+            onPressed: () {
+              AudioScope.cue(dialogContext, SoundCue.tap);
+              showDialog<void>(
+                context: dialogContext,
+                builder: (_) => AudioSettingsPanel(controller: _controller),
+              );
+            },
+            child: const Text('音の設定'),
+          ),
+          TextButton(
               onPressed: () => Navigator.pop(dialogContext),
               child: const Text('とじる'))
         ],
@@ -409,8 +422,8 @@ class HomeScreenState extends State<HomeScreen> {
           BuildContext dialogContext) =>
       SizedBox(
         width: double.infinity,
-        height: 76,
         child: FilledButton.tonal(
+          style: FilledButton.styleFrom(minimumSize: const Size(0, 76)),
           onPressed: () {
             Navigator.pop(dialogContext);
             _openLevelSelection(topic);
@@ -418,6 +431,7 @@ class HomeScreenState extends State<HomeScreen> {
           child: Row(children: [
             Expanded(
                 child: Column(
+                    mainAxisSize: MainAxisSize.min,
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -635,6 +649,7 @@ class HomeScreenState extends State<HomeScreen> {
   void _completeKanaRow(LearningSession session) {
     final result = _controller.completeLearning(session);
     if (result == null) return;
+    AudioScope.cue(context, SoundCue.coin);
     final row = session.row!;
     final amount = result.amount, firstRowClear = result.firstClear;
     setState(() => message =
@@ -739,6 +754,11 @@ class HomeScreenState extends State<HomeScreen> {
                             selected.remove(index);
                           } else if (selected.length < target) {
                             selected.add(index);
+                            AudioScope.cue(
+                                context,
+                                selected.length == target
+                                    ? SoundCue.success
+                                    : SoundCue.tap);
                           }
                         }),
                         child: Container(
@@ -830,6 +850,7 @@ class HomeScreenState extends State<HomeScreen> {
 
   void _showReward(int reward, int level,
       {String subject = 'かず', bool firstClear = false}) {
+    AudioScope.cue(context, SoundCue.coin);
     final unlock = firstClear && level < 3;
     _showStateDialog(
       context: context,
@@ -884,6 +905,7 @@ class HomeScreenState extends State<HomeScreen> {
 
   void _buy(PetItem item, StateSetter refresh) {
     if (!_controller.purchase(item.id)) return;
+    AudioScope.cue(context, SoundCue.purchase);
     setState(() => message = '${item.name}を かったよ！');
     refresh(() {});
   }

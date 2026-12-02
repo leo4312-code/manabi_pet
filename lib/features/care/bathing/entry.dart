@@ -1,3 +1,5 @@
+import '../../../core/audio/audio_service.dart';
+import '../../audio/audio_scope.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/care/care_coordinator.dart';
@@ -36,7 +38,10 @@ class BathingFeature implements CareFeature {
         onClosed: (completed) {
           _care.setMessage(
               completed ? 'ぴかぴか！ おふろ きもちよかったよ！' : 'また いっしょに おふろに はいろうね！');
-          if (completed) _care.react('happy', '✨');
+          if (completed) {
+            AudioScope.cue(_care.context(), SoundCue.bath);
+            _care.react('happy', '✨');
+          }
         },
       );
 }

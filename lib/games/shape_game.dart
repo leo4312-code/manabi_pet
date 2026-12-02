@@ -1,3 +1,5 @@
+import '../core/audio/audio_service.dart';
+import '../features/audio/audio_scope.dart';
 import 'dart:math';
 import '../services/question_rotation.dart';
 import 'package:material_ui/material_ui.dart';
@@ -142,6 +144,8 @@ class _ShapeGameDialogState extends State<ShapeGameDialog> {
     if (_finishing) {
       return;
     }
+    AudioScope.cue(context,
+        index == _question.correct ? SoundCue.success : SoundCue.error);
     setState(() {
       _selected = index;
       if (index != _question.correct) {

@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import '../core/audio/audio_service.dart';
+import '../features/audio/audio_scope.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:manabi_pet/core/care/care_coordinator.dart';
 import 'package:manabi_pet/core/application/app_controller.dart';
@@ -7,18 +11,26 @@ import 'package:manabi_pet/features/home/presentation/home_screen.dart';
 
 class ManabiPetApp extends StatefulWidget {
   const ManabiPetApp(
-      {super.key, this.store, this.controller, this.careCoordinator});
+      {super.key,
+      this.store,
+      this.controller,
+      this.careCoordinator,
+      this.audioService});
   final AppStore? store;
   final AppController? controller;
   final CareCoordinator? careCoordinator;
+  final AudioService? audioService;
 
   @override
   State<ManabiPetApp> createState() => _ManabiPetAppState();
 }
 
-class _ManabiPetAppState extends State<ManabiPetApp> {
+class _ManabiPetAppState extends State<ManabiPetApp>
+    with WidgetsBindingObserver {
   late final AppController _controller;
   late final bool _ownsController;
+  late final AudioService _audio;
+  late final AudioRouteObserver _audioObserver;
 
   @override
   void initState() {
@@ -26,10 +38,28 @@ class _ManabiPetAppState extends State<ManabiPetApp> {
     _ownsController = widget.controller == null;
     _controller = widget.controller ??
         AppController(widget.store ?? SharedPreferencesAppStore());
+    _audio = widget.audioService ?? AudioService();
+    _audioObserver = AudioRouteObserver(_audio);
+    _controller.addListener(_syncAudio);
+    _syncAudio();
+    WidgetsBinding.instance.addObserver(this);
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (lifecycle != null) didChangeAppLifecycleState(lifecycle);
   }
+
+  void _syncAudio() => _audio.configure(_controller.state.audio);
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) =>
+      _audio.setForeground(state == AppLifecycleState.resumed);
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _controller.removeListener(_syncAudio);
+    _audio.setHomeVisible(false);
+    _audio.stopEffects();
+    if (widget.audioService == null) unawaited(_audio.dispose());
     if (_ownsController) _controller.dispose();
     super.dispose();
   }
@@ -40,6 +70,15 @@ class _ManabiPetAppState extends State<ManabiPetApp> {
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
             useMaterial3: true, colorSchemeSeed: const Color(0xFF8CCFD3)),
+        navigatorObservers: [_audioObserver],
+        builder: (context, child) => AudioScope(
+          service: _audio,
+          child: Listener(
+            behavior: HitTestBehavior.translucent,
+            onPointerUp: (_) => _audio.unlock(),
+            child: child,
+          ),
+        ),
         home: HomeScreen(
             store: widget.store,
             controller: _controller,
