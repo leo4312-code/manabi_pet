@@ -1,4 +1,4 @@
-/// Save-only immutable values. HomeScreen remains the mutable state owner.
+/// Immutable persistence values shared with the controller's current AppState.
 class AppSaveData {
   AppSaveData({
     this.coins = 20,

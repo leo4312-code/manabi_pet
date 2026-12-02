@@ -1,11 +1,11 @@
 import 'dart:math';
-import 'package:manabi_pet/core/persistence/app_save_data.dart';
+import 'package:manabi_pet/core/model/app_state.dart';
+import 'package:manabi_pet/core/application/app_controller.dart';
 import 'package:manabi_pet/core/persistence/app_store.dart';
 import 'package:manabi_pet/core/persistence/shared_preferences_app_store.dart';
 import 'package:manabi_pet/games/shape_game.dart';
 import 'package:manabi_pet/games/learning_choice_game.dart';
 import 'package:manabi_pet/games/hiragana_game.dart';
-import 'package:manabi_pet/services/reward_service.dart';
 import 'package:manabi_pet/services/pet_catalog.dart';
 import 'package:manabi_pet/services/pet_reaction.dart';
 import 'package:manabi_pet/services/pet_animation_gate.dart';
@@ -22,35 +22,61 @@ import 'widgets/home_room.dart';
 import 'widgets/home_menu.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, this.store});
+  const HomeScreen({super.key, this.store, this.controller});
   final AppStore? store;
+  final AppController? controller;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  late final AppStore _store = widget.store ?? SharedPreferencesAppStore();
+  late final AppController _controller;
+  late final bool _ownsController;
+  final Set<CommandSession> _uiSessions = {};
+  AppController get controller => _controller;
+  AppState get _appState => _controller.state;
+  bool get loading => _controller.isLoading;
+  int get coins => _appState.coins;
+  int get friendship => _appState.friendship;
+  int get apples => _appState.apples;
+  int get strawberries => _appState.strawberries;
+  int get cakes => _appState.cakes;
+  bool get hasBall => _appState.hasBall;
+  bool get hasPlant => _appState.hasPlant;
+  bool get hasTeddy => _appState.hasTeddy;
+  bool get hasRug => _appState.hasRug;
+  bool get hasLamp => _appState.hasLamp;
+  bool get plantPlaced => _appState.plantPlaced;
+  bool get rugPlaced => _appState.rugPlaced;
+  bool get lampPlaced => _appState.lampPlaced;
+  String? get latestTopic => _appState.latestTopic;
+  DateTime? get latestActivity => _appState.latestActivity;
+  Set<int> get clearedLevels => _appState.clearedLevels;
+  Set<int> get shapeClearedLevels => _appState.shapeClearedLevels;
+  Set<int> get sortingClearedLevels => _appState.sortingClearedLevels;
+  Set<int> get patternClearedLevels => _appState.patternClearedLevels;
+  Set<int> get kanaClearedLevels => _appState.kanaClearedLevels;
+  Set<int> get kanaClearedRows => _appState.kanaClearedRows;
+  Map<String, int> get sessionCompletions => _appState.sessionCompletions;
+  Map<String, int> get v11Mistakes => _appState.v11Mistakes;
+  Map<String, int> get v11Hints => _appState.v11Hints;
+  Map<String, int> get kanaAttempts => _appState.kanaAttempts;
+  Map<String, int> get kanaFirstTryCorrect => _appState.kanaFirstTryCorrect;
+  Map<String, int> get kanaHintUses => _appState.kanaHintUses;
+  Map<int, DateTime> get lastCleared => _appState.lastCleared;
+  Map<int, DateTime> get shapeLastCleared => _appState.shapeLastCleared;
+  Map<int, DateTime> get sortingLastCleared => _appState.sortingLastCleared;
+  Map<int, DateTime> get patternLastCleared => _appState.patternLastCleared;
+  Map<int, DateTime> get kanaLastCleared => _appState.kanaLastCleared;
+  Map<int, DateTime> get kanaRowLastCleared => _appState.kanaRowLastCleared;
   static const _cream = Color(0xFFFFF8EC);
   static const _ink = Color(0xFF514E4B);
   final _random = Random();
   final QuestionRotation _countRotation = QuestionRotation();
   final PettingReactions _pettingReactions = PettingReactions();
 
-  int coins = 20;
-  int friendship = 0;
-  int apples = 1;
-  int strawberries = 0;
-  int cakes = 0;
   bool jumping = false;
-  bool hasBall = false;
-  bool hasPlant = false;
-  bool hasTeddy = false;
-  bool hasRug = false;
-  bool hasLamp = false;
-  bool plantPlaced = true;
-  bool rugPlaced = false;
-  bool lampPlaced = false;
   String petMood = 'normal';
   String petEffect = '';
   String petHeldItem = '';
@@ -63,147 +89,71 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _nappingActive = false;
   bool _napRewarded = false;
   int _tapExpressionCount = 0;
-  bool loading = true;
   String message = 'ふわまるを タップしたり なでたりしてね！';
   // Completion counts are collected from Prototype 10 onward only.
-  final Map<String, int> sessionCompletions = {};
   // From Prototype 11 onward: completed sessions only, not historical inference.
-  final Map<String, int> v11Mistakes = {};
-  final Map<String, int> v11Hints = {};
-  String? latestTopic;
-  DateTime? latestActivity;
 
   // Cleared stages are persisted as keys 1..3. Review rewards remain available.
-  final Set<int> clearedLevels = {};
-  final Map<int, DateTime> lastCleared = {};
-  final Set<int> shapeClearedLevels = {};
-  final Map<int, DateTime> shapeLastCleared = {};
-  final Set<int> sortingClearedLevels = {};
-  final Map<int, DateTime> sortingLastCleared = {};
-  final Set<int> patternClearedLevels = {};
-  final Set<int> kanaClearedLevels = {};
-  final Set<int> kanaClearedRows = {};
-  final Map<int, DateTime> kanaRowLastCleared = {};
   // Per-kana quiz history, separate from the level-clear reward state.
-  final Map<String, int> kanaAttempts = {};
-  final Map<String, int> kanaFirstTryCorrect = {};
-  final Map<String, int> kanaHintUses = {};
-  final Map<int, DateTime> kanaLastCleared = {};
-  final Map<int, DateTime> patternLastCleared = {};
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _ownsController = widget.controller == null;
+    _controller = widget.controller ??
+        AppController(widget.store ?? SharedPreferencesAppStore());
+    _controller.addListener(_onStateChanged);
+    // Errors remain available on the controller; never save fallback defaults.
+    _controller.initialize().catchError((Object error) {});
   }
 
-  Future<void> _load() async {
-    final data = await _store.load();
-    if (!mounted) return;
-    setState(() {
-      coins = data.coins;
-      friendship = data.friendship;
-      apples = data.apples;
-      strawberries = data.strawberries;
-      cakes = data.cakes;
-      hasBall = data.hasBall;
-      hasPlant = data.hasPlant;
-      hasTeddy = data.hasTeddy;
-      hasRug = data.hasRug;
-      hasLamp = data.hasLamp;
-      plantPlaced = data.plantPlaced;
-      rugPlaced = data.rugPlaced;
-      lampPlaced = data.lampPlaced;
-      latestTopic = data.latestTopic;
-      latestActivity = data.latestActivity;
-      clearedLevels
-        ..clear()
-        ..addAll(data.clearedLevels);
-      shapeClearedLevels
-        ..clear()
-        ..addAll(data.shapeClearedLevels);
-      sortingClearedLevels
-        ..clear()
-        ..addAll(data.sortingClearedLevels);
-      patternClearedLevels
-        ..clear()
-        ..addAll(data.patternClearedLevels);
-      kanaClearedLevels
-        ..clear()
-        ..addAll(data.kanaClearedLevels);
-      kanaClearedRows
-        ..clear()
-        ..addAll(data.kanaClearedRows);
-      lastCleared
-        ..clear()
-        ..addAll(data.lastCleared);
-      shapeLastCleared
-        ..clear()
-        ..addAll(data.shapeLastCleared);
-      sortingLastCleared
-        ..clear()
-        ..addAll(data.sortingLastCleared);
-      patternLastCleared
-        ..clear()
-        ..addAll(data.patternLastCleared);
-      kanaLastCleared
-        ..clear()
-        ..addAll(data.kanaLastCleared);
-      kanaRowLastCleared
-        ..clear()
-        ..addAll(data.kanaRowLastCleared);
-      kanaAttempts
-        ..clear()
-        ..addAll(data.kanaAttempts);
-      kanaFirstTryCorrect
-        ..clear()
-        ..addAll(data.kanaFirstTryCorrect);
-      kanaHintUses
-        ..clear()
-        ..addAll(data.kanaHintUses);
-      sessionCompletions.addAll(data.sessionCompletions);
-      v11Mistakes.addAll(data.v11Mistakes);
-      v11Hints.addAll(data.v11Hints);
-      loading = false;
-    });
+  void _onStateChanged() {
+    if (mounted) setState(() {});
   }
 
-  Future<void> _save() async {
-    await _store.save(AppSaveData(
-      coins: coins,
-      friendship: friendship,
-      apples: apples,
-      strawberries: strawberries,
-      cakes: cakes,
-      hasBall: hasBall,
-      hasPlant: hasPlant,
-      hasTeddy: hasTeddy,
-      hasRug: hasRug,
-      hasLamp: hasLamp,
-      plantPlaced: plantPlaced,
-      rugPlaced: rugPlaced,
-      lampPlaced: lampPlaced,
-      latestTopic: latestTopic,
-      latestActivity: latestActivity,
-      clearedLevels: clearedLevels,
-      shapeClearedLevels: shapeClearedLevels,
-      sortingClearedLevels: sortingClearedLevels,
-      patternClearedLevels: patternClearedLevels,
-      kanaClearedLevels: kanaClearedLevels,
-      kanaClearedRows: kanaClearedRows,
-      sessionCompletions: sessionCompletions,
-      v11Mistakes: v11Mistakes,
-      v11Hints: v11Hints,
-      kanaAttempts: kanaAttempts,
-      kanaFirstTryCorrect: kanaFirstTryCorrect,
-      kanaHintUses: kanaHintUses,
-      lastCleared: lastCleared,
-      shapeLastCleared: shapeLastCleared,
-      sortingLastCleared: sortingLastCleared,
-      patternLastCleared: patternLastCleared,
-      kanaLastCleared: kanaLastCleared,
-      kanaRowLastCleared: kanaRowLastCleared,
-    ));
+  bool get _canInteract => mounted && !loading && !_controller.isDisposed;
+
+  Future<void> _showStateDialog({
+    required BuildContext context,
+    required WidgetBuilder builder,
+    bool barrierDismissible = true,
+  }) =>
+      showDialog<void>(
+        context: context,
+        barrierDismissible: barrierDismissible,
+        builder: (dialogContext) => ListenableBuilder(
+          listenable: _controller,
+          builder: (context, _) => builder(context),
+        ),
+      );
+
+  LearningSession? _beginLearning(String topic, int level, {int? row}) {
+    if (!mounted) return null;
+    final session = _controller.beginLearning(topic, level, row: row);
+    if (session != null) _uiSessions.add(session);
+    return session;
+  }
+
+  CareSession? _beginCare(String kind) {
+    if (!mounted) return null;
+    final session = _controller.beginCare(kind);
+    if (session != null) _uiSessions.add(session);
+    return session;
+  }
+
+  void _closeSession(CommandSession session) {
+    _controller.closeSession(session);
+    _uiSessions.remove(session);
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_onStateChanged);
+    for (final session in _uiSessions.toList()) {
+      _closeSession(session);
+    }
+    if (_ownsController) _controller.dispose();
+    super.dispose();
   }
 
   void _jump() {
@@ -253,15 +203,14 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void reactToTap() {
+    if (!_canInteract) return;
     // Ignore accidental taps while Fuwamaru is eating. Keep both the food
     // image and its message visible until the care animation finishes.
     if (_animationGate.isCareActive) {
       return;
     }
-    setState(() {
-      friendship = (friendship + 1).clamp(0, 100).toInt();
-      message = PetReaction.tapMessage(friendship);
-    });
+    if (!_controller.tapPet()) return;
+    setState(() => message = PetReaction.tapMessage(friendship));
     _tapExpressionCount += 1;
     final expression = FuwamaruExpressions.forTap(_tapExpressionCount);
     final effect = switch (expression) {
@@ -271,60 +220,29 @@ class _HomeScreenState extends State<HomeScreen> {
     };
     _react(expression, effect);
     _jump();
-    _save();
   }
 
   void reactToPetting() {
+    if (!_canInteract) return;
     if (_animationGate.isCareActive) return;
     final reaction = _pettingReactions.next();
-    setState(() {
-      friendship = (friendship + 1).clamp(0, 100).toInt();
-      message = reaction.message;
-    });
+    if (!_controller.pet()) return;
+    setState(() => message = reaction.message);
     // Keep the existing idle motion; repeated strokes should not restart jumps.
     _react(reaction.mood, '💕',
         durationMs: PettingReaction.duration.inMilliseconds);
-    _save();
   }
 
-  Set<int> _cleared(String topic) => switch (topic) {
-        'かたち' => shapeClearedLevels,
-        'なかまわけ' => sortingClearedLevels,
-        'ならびかた' => patternClearedLevels,
-        'もじ' => kanaClearedLevels,
-        _ => clearedLevels,
-      };
-
-  Map<int, DateTime> _lastCleared(String topic) => switch (topic) {
-        'かたち' => shapeLastCleared,
-        'なかまわけ' => sortingLastCleared,
-        'ならびかた' => patternLastCleared,
-        'もじ' => kanaLastCleared,
-        _ => lastCleared,
-      };
-
-  int _reward(String topic, int level) => RewardService.calculate(
-        level: level,
-        completed: _cleared(topic).contains(level),
-        lastCompleted: _lastCleared(topic)[level],
-        now: DateTime.now(),
-      );
-
+  Set<int> _cleared(String topic) => _appState.clearedFor(topic);
+  int _reward(String topic, int level) => _controller.rewardFor(topic, level);
   int _rewardFor(int level) => _reward('かず', level);
 
-  void _recordActivity(String topic, int mistakes, int hints) {
-    v11Mistakes[topic] = (v11Mistakes[topic] ?? 0) + mistakes;
-    v11Hints[topic] = (v11Hints[topic] ?? 0) + hints;
-  }
-
-  void _recordCompletion(String topic) {
-    sessionCompletions[topic] = (sessionCompletions[topic] ?? 0) + 1;
-    latestTopic = topic;
-    latestActivity = DateTime.now();
+  void _recordActivity(LearningSession session, int mistakes, int hints) {
+    _controller.recordActivity(session, mistakes, hints);
   }
 
   void _openParentReport() {
-    showDialog<void>(
+    _showStateDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('保護者向け まなびレポート'),
@@ -403,8 +321,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void openLearning() {
+    if (!_canInteract) return;
     _react('thinking', '💭', durationMs: 2400);
-    showDialog<void>(
+    _showStateDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('なにを まなぶ？'),
@@ -523,125 +442,121 @@ class _HomeScreenState extends State<HomeScreen> {
       };
 
   void _openLevelSelection(String topic) {
-    final cleared = _cleared(topic);
-    showDialog<void>(
+    _showStateDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text('$topicを まなぼう'),
-        content: SizedBox(
-          width: 450,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Text('すきな レベルを えらんでね', style: TextStyle(fontSize: 18)),
-            const SizedBox(height: 12),
-            for (var level = 1; level <= 3; level++)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 5),
-                child: SizedBox(
-                  width: double.infinity,
-                  height: 70,
-                  child: FilledButton.tonal(
-                    onPressed: level > 1 && !cleared.contains(level - 1)
-                        ? null
-                        : () {
-                            Navigator.pop(dialogContext);
-                            if (topic == 'かず') {
-                              openCountingGame(level);
-                            } else if (topic == 'かたち') {
-                              openShapeGame(level);
-                            } else if (topic == 'もじ') {
-                              if (level == 1) {
-                                _openKanaRows();
+      builder: (dialogContext) {
+        final cleared = _cleared(topic);
+        return AlertDialog(
+          title: Text('$topicを まなぼう'),
+          content: SizedBox(
+            width: 450,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Text('すきな レベルを えらんでね', style: TextStyle(fontSize: 18)),
+              const SizedBox(height: 12),
+              for (var level = 1; level <= 3; level++)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 70,
+                    child: FilledButton.tonal(
+                      onPressed: level > 1 && !cleared.contains(level - 1)
+                          ? null
+                          : () {
+                              Navigator.pop(dialogContext);
+                              if (topic == 'かず') {
+                                openCountingGame(level);
+                              } else if (topic == 'かたち') {
+                                openShapeGame(level);
+                              } else if (topic == 'もじ') {
+                                if (level == 1) {
+                                  _openKanaRows();
+                                } else {
+                                  openHiraganaGame(level);
+                                }
                               } else {
-                                openHiraganaGame(level);
+                                openChoiceGame(topic, level);
                               }
-                            } else {
-                              openChoiceGame(topic, level);
-                            }
-                          },
-                    child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Flexible(
-                              child: Text(
-                                  'LV$level  ${_levelTitle(topic, level)}',
-                                  style: const TextStyle(fontSize: 18))),
-                          Text(
-                              level > 1 && !cleared.contains(level - 1)
-                                  ? '🔒'
-                                  : '${cleared.contains(level) ? '✓  ' : '★  '}🪙${_reward(topic, level)}',
-                              style: const TextStyle(fontSize: 16)),
-                        ]),
+                            },
+                      child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Flexible(
+                                child: Text(
+                                    'LV$level  ${_levelTitle(topic, level)}',
+                                    style: const TextStyle(fontSize: 18))),
+                            Text(
+                                level > 1 && !cleared.contains(level - 1)
+                                    ? '🔒'
+                                    : '${cleared.contains(level) ? '✓  ' : '★  '}🪙${_reward(topic, level)}',
+                                style: const TextStyle(fontSize: 16)),
+                          ]),
+                    ),
                   ),
                 ),
-              ),
-          ]),
-        ),
-        actions: [
-          TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                openLearning();
-              },
-              child: const Text('もどる'))
-        ],
-      ),
+            ]),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext);
+                  openLearning();
+                },
+                child: const Text('もどる'))
+          ],
+        );
+      },
     );
   }
 
-  void _complete(String topic, int level) {
-    final firstClear = !_cleared(topic).contains(level);
-    final amount = _reward(topic, level);
-    setState(() {
-      _recordCompletion(topic);
-      coins += amount;
-      _cleared(topic).add(level);
-      _lastCleared(topic)[level] = DateTime.now();
-      message = '$topic LV$level できたね！ 🪙 $amount コイン！';
-    });
+  void _complete(LearningSession session) {
+    final result = _controller.completeLearning(session);
+    if (result == null) return;
+    final topic = session.topic, level = session.level;
+    setState(() => message = '$topic LV$level できたね！ 🪙 ${result.amount} コイン！');
     _react('happy', '✨');
     _jump();
-    _save();
-    _showReward(amount, level, subject: topic, firstClear: firstClear);
+    _showReward(result.amount, level,
+        subject: topic, firstClear: result.firstClear);
   }
 
   void openShapeGame(int level) {
-    showDialog<void>(
+    final session = _beginLearning('かたち', level);
+    if (session == null) return;
+    _showStateDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => ShapeGameDialog(
+      builder: (_) => ShapeGameDialog(
         level: level,
         reward: _reward('かたち', level),
-        onCompleted: () => _complete('かたち', level),
+        onCompleted: () => _complete(session),
         onActivity: (mistakes, hints) =>
-            _recordActivity('かたち', mistakes, hints),
+            _recordActivity(session, mistakes, hints),
       ),
-    );
+    ).whenComplete(() => _closeSession(session));
   }
 
   void openChoiceGame(String topic, int level) {
-    showDialog<void>(
+    final session = _beginLearning(topic, level);
+    if (session == null) return;
+    _showStateDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => LearningChoiceGameDialog(
+      builder: (_) => LearningChoiceGameDialog(
         topic: topic == 'なかまわけ' ? LearningTopic.sorting : LearningTopic.pattern,
         level: level,
         reward: _reward(topic, level),
-        onCompleted: () => _complete(topic, level),
+        onCompleted: () => _complete(session),
         onActivity: (mistakes, hints) =>
-            _recordActivity(topic, mistakes, hints),
+            _recordActivity(session, mistakes, hints),
       ),
-    );
+    ).whenComplete(() => _closeSession(session));
   }
 
-  int _kanaRowReward(int row) => RewardService.calculate(
-        level: 1,
-        completed: kanaClearedRows.contains(row),
-        lastCompleted: kanaRowLastCleared[row],
-        now: DateTime.now(),
-      );
+  int _kanaRowReward(int row) => _controller.rowReward(row);
 
   void _openKanaRows() {
-    showDialog<void>(
+    _showStateDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('もじ LV1　ぎょうを えらぼう'),
@@ -694,36 +609,22 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _recordKanaLetter(String kana, bool firstTry, bool usedHint) {
-    kanaAttempts[kana] = (kanaAttempts[kana] ?? 0) + 1;
-    if (firstTry) {
-      kanaFirstTryCorrect[kana] = (kanaFirstTryCorrect[kana] ?? 0) + 1;
-    }
-    if (usedHint) {
-      kanaHintUses[kana] = (kanaHintUses[kana] ?? 0) + 1;
-    }
-    _save();
+  void _recordKanaLetter(LearningSession session, String kana, bool firstTry,
+      bool usedHint, int answerId) {
+    _controller.recordKanaAnswer(session, kana, firstTry, usedHint,
+        answerId: answerId);
   }
 
-  void _completeKanaRow(int row) {
-    final amount = _kanaRowReward(row);
-    final firstRowClear = !kanaClearedRows.contains(row);
-    setState(() {
-      _recordCompletion('もじ');
-      coins += amount;
-      kanaClearedRows.add(row);
-      kanaRowLastCleared[row] = DateTime.now();
-      // Retain pre-existing level progress. LV2 is enabled once LV1 was
-      // experienced, while each subsequent row unlocks in order.
-      kanaClearedLevels.add(1);
-      kanaLastCleared[1] = DateTime.now();
-      message =
-          '${HiraganaQuestionFactory.rowNames[row]} できたね！ 🪙 $amount コイン！';
-    });
+  void _completeKanaRow(LearningSession session) {
+    final result = _controller.completeLearning(session);
+    if (result == null) return;
+    final row = session.row!;
+    final amount = result.amount, firstRowClear = result.firstClear;
+    setState(() => message =
+        '${HiraganaQuestionFactory.rowNames[row]} できたね！ 🪙 $amount コイン！');
     _react('happy', '✨');
     _jump();
-    _save();
-    showDialog<void>(
+    _showStateDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(firstRowClear ? '🌟 はじめての クリア！' : '🎉 また できたね！'),
@@ -747,22 +648,30 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void openHiraganaGame(int level, {int rowIndex = 0}) {
-    showDialog<void>(
+    final session =
+        _beginLearning('もじ', level, row: level == 1 ? rowIndex : null);
+    if (session == null) return;
+    var answerId = 0;
+    _showStateDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => HiraganaGameDialog(
+      builder: (_) => HiraganaGameDialog(
         level: level,
         rowIndex: rowIndex,
         reward: level == 1 ? _kanaRowReward(rowIndex) : _reward('もじ', level),
         onCompleted: () =>
-            level == 1 ? _completeKanaRow(rowIndex) : _complete('もじ', level),
-        onActivity: (mistakes, hints) => _recordActivity('もじ', mistakes, hints),
-        onLetterResult: _recordKanaLetter,
+            level == 1 ? _completeKanaRow(session) : _complete(session),
+        onActivity: (mistakes, hints) =>
+            _recordActivity(session, mistakes, hints),
+        onLetterResult: (kana, firstTry, usedHint) =>
+            _recordKanaLetter(session, kana, firstTry, usedHint, answerId++),
       ),
-    );
+    ).whenComplete(() => _closeSession(session));
   }
 
   void openCountingGame(int level) {
+    final session = _beginLearning('かず', level);
+    if (session == null) return;
     final maxCount = level == 1
         ? 3
         : level == 2
@@ -785,7 +694,7 @@ class _HomeScreenState extends State<HomeScreen> {
     var hintUses = 0;
     var completing = false;
 
-    showDialog<void>(
+    _showStateDialog(
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => StatefulBuilder(
@@ -882,20 +791,15 @@ class _HomeScreenState extends State<HomeScreen> {
               onPressed: selected.length == target && !completing
                   ? () {
                       completing = true;
-                      final firstClear = !clearedLevels.contains(level);
-                      final reward = _rewardFor(level);
                       Navigator.pop(dialogContext);
-                      setState(() {
-                        _recordActivity('かず', 0, hintUses);
-                        _recordCompletion('かず');
-                        coins += reward;
-                        clearedLevels.add(level);
-                        lastCleared[level] = DateTime.now();
-                        message = 'できたね！ 🪙 $reward コイン もらったよ！';
-                      });
+                      _recordActivity(session, 0, hintUses);
+                      final result = _controller.completeLearning(session);
+                      if (result == null) return;
+                      final firstClear = result.firstClear,
+                          reward = result.amount;
+                      setState(() => message = 'できたね！ 🪙 $reward コイン もらったよ！');
                       _react('happy', '🌟');
                       _jump();
-                      _save();
                       _showReward(reward, level, firstClear: firstClear);
                     }
                   : null,
@@ -904,13 +808,13 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
-    );
+    ).whenComplete(() => _closeSession(session));
   }
 
   void _showReward(int reward, int level,
       {String subject = 'かず', bool firstClear = false}) {
     final unlock = firstClear && level < 3;
-    showDialog<void>(
+    _showStateDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(firstClear ? '🌟 はじめての クリア！' : '🎉 また できたね！'),
@@ -959,50 +863,17 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  bool _owned(String id) => switch (id) {
-        'ball' => hasBall,
-        'teddy' => hasTeddy,
-        'plant' => hasPlant,
-        'rug' => hasRug,
-        'lamp' => hasLamp,
-        _ => false,
-      };
+  bool _owned(String id) => _controller.owned(id);
 
   void _buy(PetItem item, StateSetter refresh) {
-    if (coins < item.price || (item.permanent && _owned(item.id))) {
-      return;
-    }
-    setState(() {
-      coins -= item.price;
-      switch (item.id) {
-        case 'apple':
-          apples++;
-        case 'strawberry':
-          strawberries++;
-        case 'cake':
-          cakes++;
-        case 'ball':
-          hasBall = true;
-        case 'teddy':
-          hasTeddy = true;
-        case 'plant':
-          hasPlant = true;
-          plantPlaced = true;
-        case 'rug':
-          hasRug = true;
-          rugPlaced = true;
-        case 'lamp':
-          hasLamp = true;
-          lampPlaced = true;
-      }
-      message = '${item.name}を かったよ！';
-    });
+    if (!_controller.purchase(item.id)) return;
+    setState(() => message = '${item.name}を かったよ！');
     refresh(() {});
-    _save();
   }
 
   void openShop() {
-    showDialog<void>(
+    if (!_canInteract) return;
+    _showStateDialog(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (context, refresh) => AlertDialog(
@@ -1058,24 +929,22 @@ class _HomeScreenState extends State<HomeScreen> {
   void playBall() => _playToy('ball');
 
   void _playToy(String toy) {
+    if (!_canInteract) return;
     if (_animationGate.isCareActive) return;
     if (!_owned(toy)) {
       setState(() => message = 'おもちゃは おみせで かえるよ！');
       return;
     }
-    setState(() {
-      friendship =
-          (friendship + (toy == 'teddy' ? 3 : 2)).clamp(0, 100).toInt();
-      message = PetReaction.toyMessage(toy, friendship);
-    });
+    if (!_controller.playToy(toy)) return;
+    setState(() => message = PetReaction.toyMessage(toy, friendship));
     _react('happy', PetReaction.toyEffect(toy));
     _jump();
-    _save();
   }
 
   void openToys() {
+    if (!_canInteract) return;
     if (_animationGate.isCareActive) return;
-    showDialog<void>(
+    _showStateDialog(
         context: context,
         builder: (dialogContext) => AlertDialog(
               title: const Text('🧸 なにで あそぶ？'),
@@ -1110,7 +979,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   style: const TextStyle(fontSize: 16))));
 
   void openRoom() {
-    showDialog<void>(
+    if (!_canInteract) return;
+    _showStateDialog(
         context: context,
         builder: (dialogContext) => StatefulBuilder(
               builder: (context, refresh) => AlertDialog(
@@ -1122,19 +992,24 @@ class _HomeScreenState extends State<HomeScreen> {
                           style: TextStyle(fontSize: 16)),
                       const SizedBox(height: 12),
                       _roomToggle('🪴 おはな', hasPlant, plantPlaced, () {
-                        setState(() => plantPlaced = !plantPlaced);
+                        if (!_controller.setRoomPlacement(
+                            'plant', !plantPlaced)) {
+                          return;
+                        }
                         refresh(() {});
-                        _save();
                       }),
                       _roomToggle('🧶 ラグ', hasRug, rugPlaced, () {
-                        setState(() => rugPlaced = !rugPlaced);
+                        if (!_controller.setRoomPlacement('rug', !rugPlaced)) {
+                          return;
+                        }
                         refresh(() {});
-                        _save();
                       }),
                       _roomToggle('💡 ランプ', hasLamp, lampPlaced, () {
-                        setState(() => lampPlaced = !lampPlaced);
+                        if (!_controller.setRoomPlacement(
+                            'lamp', !lampPlaced)) {
+                          return;
+                        }
                         refresh(() {});
-                        _save();
                       }),
                     ])),
                 actions: [
@@ -1163,6 +1038,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> openBath() async {
     if (_bathingActive || _nappingActive || _animationGate.isCareActive) return;
+    final session = _beginCare('bathing');
+    if (session == null) return;
     _animationGate.startCare();
     // Invalidate an older reaction timer so it cannot unlock an active bath.
     _reactionSerial++;
@@ -1177,12 +1054,14 @@ class _HomeScreenState extends State<HomeScreen> {
       message = 'おふろで きれいにしよう！';
     });
     try {
-      await showDialog<void>(
+      await _showStateDialog(
         context: context,
         barrierDismissible: false,
-        builder: (context) => BathingDialog(onCompleted: _completeBath),
+        builder: (context) =>
+            BathingDialog(onCompleted: () => _completeBath(session)),
       );
     } finally {
+      _closeSession(session);
       _animationGate.finishCare();
       if (mounted) {
         setState(() {
@@ -1195,17 +1074,16 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  void _completeBath() {
+  void _completeBath(CareSession session) {
     if (!mounted || !_bathingActive || _bathRewarded) return;
-    setState(() {
-      _bathRewarded = true;
-      friendship = (friendship + 3).clamp(0, 100).toInt();
-    });
-    _save();
+    if (!_controller.completeBath(session)) return;
+    setState(() => _bathRewarded = true);
   }
 
   Future<void> openNap() async {
     if (_bathingActive || _nappingActive || _animationGate.isCareActive) return;
+    final session = _beginCare('napping');
+    if (session == null) return;
     _animationGate.startCare();
     // A previous reaction must not unlock the nap when its timer finishes.
     _reactionSerial++;
@@ -1220,15 +1098,16 @@ class _HomeScreenState extends State<HomeScreen> {
       message = 'ふわまると のんびり おひるねしよう！';
     });
     try {
-      await showDialog<void>(
+      await _showStateDialog(
         context: context,
         barrierDismissible: false,
         builder: (_) => NapDialog(
           reactions: _napWakeReactions,
-          onCompleted: _completeNap,
+          onCompleted: (message) => _completeNap(session, message),
         ),
       );
     } finally {
+      _closeSession(session);
       _animationGate.finishCare();
       if (mounted) {
         setState(() {
@@ -1240,19 +1119,19 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  void _completeNap(String wakeMessage) {
+  void _completeNap(CareSession session, String wakeMessage) {
     if (!mounted || !_nappingActive || _napRewarded) return;
+    if (!_controller.completeNap(session)) return;
     setState(() {
       _napRewarded = true;
-      friendship = (friendship + 2).clamp(0, 100).toInt();
       message = wakeMessage;
     });
-    _save();
   }
 
   void openCare() {
+    if (!_canInteract) return;
     if (_bathingActive || _nappingActive) return;
-    showDialog<void>(
+    _showStateDialog(
         context: context,
         builder: (dialogContext) => StatefulBuilder(
               builder: (context, refresh) => AlertDialog(
@@ -1307,31 +1186,13 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: const TextStyle(fontSize: 20)))));
 
   void _feedItem(String id) {
+    if (!_canInteract) return;
     if (_bathingActive || _nappingActive) return;
-    if ((id == 'apple' && apples <= 0) ||
-        (id == 'strawberry' && strawberries <= 0) ||
-        (id == 'cake' && cakes <= 0)) {
-      return;
-    }
-    setState(() {
-      switch (id) {
-        case 'apple':
-          apples--;
-          break;
-        case 'strawberry':
-          strawberries--;
-          break;
-        case 'cake':
-          cakes--;
-          break;
-      }
-      friendship = (friendship + (id == 'cake' ? 5 : 3)).clamp(0, 100).toInt();
-      message = PetReaction.foodMessage(id, friendship);
-    });
+    if (!_controller.feed(id)) return;
+    setState(() => message = PetReaction.foodMessage(id, friendship));
     _react('eating', PetReaction.foodEffect(id),
         heldItem: id, durationMs: 2400, isCare: true);
     _jump();
-    _save();
   }
 
   void feed() => openCare();
