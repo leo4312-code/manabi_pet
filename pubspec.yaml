@@ -22,4 +22,6 @@ flutter:
   uses-material-design: true
   assets:
     - assets/characters/
+    - assets/dressing/
+    - assets/toilet/
     - assets/audio/hiragana/

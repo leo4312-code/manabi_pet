@@ -1,5 +1,7 @@
 import 'dart:math';
 import 'package:material_ui/material_ui.dart';
+import '../core/model/outfit.dart';
+import '../features/care/dressing/art.dart';
 import 'sleeping_face.dart';
 
 // Food-specific illustrations keep the hands, snack and character aligned.
@@ -10,11 +12,13 @@ class Fuwamaru extends StatefulWidget {
       this.mood = 'normal',
       this.effect = '',
       this.friendship = 0,
+      this.outfit = const {},
       this.heldItem = ''});
   final String mood;
   final String effect;
   final int friendship;
   final String heldItem;
+  final Map<OutfitSlot, Accessory> outfit;
 
   @override
   State<Fuwamaru> createState() => _FuwamaruState();
@@ -108,6 +112,22 @@ class _FuwamaruState extends State<Fuwamaru>
                   child: Text('ふわまるの がぞうが みつからないよ'),
                 ),
               ),
+              if (widget.mood == 'normal')
+                for (final slot in outfitDrawOrder)
+                  if (widget.outfit[slot] case final Accessory item)
+                    IgnorePointer(
+                      child: Transform.scale(
+                        scale: accessoryScale,
+                        child: Image.asset(
+                          accessoryAsset(item),
+                          width: 220,
+                          height: 195,
+                          fit: BoxFit.contain,
+                          gaplessPlayback: false,
+                          excludeFromSemantics: true,
+                        ),
+                      ),
+                    ),
               if (sleeping)
                 const Positioned.fill(
                   child: IgnorePointer(

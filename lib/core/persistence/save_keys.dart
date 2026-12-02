@@ -1,6 +1,7 @@
 /// The pinned legacy schema. Helpers deliberately do not normalize IDs.
 class SaveKeys {
   const SaveKeys._();
+  static const outfit = 'fuwamaru_outfit_v1';
   static const coins = 'coins';
   static const friendship = 'friendship';
   static const apples = 'apples';

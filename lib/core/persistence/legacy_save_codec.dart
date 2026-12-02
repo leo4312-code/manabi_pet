@@ -1,4 +1,5 @@
 import 'dart:convert';
+import '../model/outfit.dart';
 import 'app_save_data.dart';
 import 'save_keys.dart';
 
@@ -7,6 +8,7 @@ class LegacySaveCodec {
   const LegacySaveCodec();
 
   AppSaveData decode(Map<String, Object?> raw) => AppSaveData(
+        outfit: _outfit(raw[SaveKeys.outfit]),
         coins: (raw[SaveKeys.coins] as int?) ?? 20,
         friendship: (raw[SaveKeys.friendship] as int?) ?? 0,
         apples: (raw[SaveKeys.apples] as int?) ?? 1,
@@ -60,6 +62,8 @@ class LegacySaveCodec {
   /// Only values the old _save wrote are emitted. Absence is not deletion.
   Map<String, Object> encode(AppSaveData data) {
     final values = <String, Object>{
+      if (data.outfit.isNotEmpty)
+        SaveKeys.outfit: [for (final item in data.outfit.values) item.name],
       SaveKeys.coins: data.coins,
       SaveKeys.friendship: data.friendship,
       SaveKeys.apples: data.apples,
@@ -110,6 +114,15 @@ class LegacySaveCodec {
         SaveKeys.lastClear('kana', entry.key): entry.value.toIso8601String(),
     };
     return Map<String, Object>.unmodifiable(values);
+  }
+
+  Map<OutfitSlot, Accessory> _outfit(Object? value) {
+    if (value is! List) return {};
+    final byName = {for (final item in Accessory.values) item.name: item};
+    return {
+      for (final name in value)
+        if (byName[name] case final Accessory item) item.slot: item,
+    };
   }
 
   Set<int> _levels(Object? value) => {
