@@ -11,7 +11,9 @@ import 'services/pet_animation_gate.dart';
 import 'services/fuwamaru_expressions.dart';
 import 'services/learning_report.dart';
 import 'services/question_rotation.dart';
+import 'services/petting_service.dart';
 import 'widgets/fuwamaru.dart';
+import 'widgets/pet_interaction.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -43,6 +45,7 @@ class _HomeScreenState extends State<HomeScreen> {
   static const _ink = Color(0xFF514E4B);
   final _random = Random();
   final QuestionRotation _countRotation = QuestionRotation();
+  final PettingReactions _pettingReactions = PettingReactions();
 
   int coins = 20;
   int friendship = 0;
@@ -65,7 +68,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final PetAnimationGate _animationGate = PetAnimationGate();
   int _tapExpressionCount = 0;
   bool loading = true;
-  String message = 'ふわまるを タップしてね！';
+  String message = 'ふわまるを タップしたり なでたりしてね！';
   // Completion counts are collected from Prototype 10 onward only.
   final Map<String, int> sessionCompletions = {};
   // From Prototype 11 onward: completed sessions only, not historical inference.
@@ -379,6 +382,19 @@ class _HomeScreenState extends State<HomeScreen> {
     };
     _react(expression, effect);
     _jump();
+    _save();
+  }
+
+  void reactToPetting() {
+    if (_animationGate.isCareActive) return;
+    final reaction = _pettingReactions.next();
+    setState(() {
+      friendship = (friendship + 1).clamp(0, 100).toInt();
+      message = reaction.message;
+    });
+    // Keep the existing idle motion; repeated strokes should not restart jumps.
+    _react(reaction.mood, '💕',
+        durationMs: PettingReaction.duration.inMilliseconds);
     _save();
   }
 
@@ -1445,9 +1461,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             color: const Color(0xFFD5ACD1), width: 2),
                       ),
                     )),
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
+              PetInteraction(
                 onTap: reactToTap,
+                onPet: reactToPetting,
+                pettingEnabled: !_animationGate.isCareActive,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 250),
                   curve: Curves.easeOutBack,
