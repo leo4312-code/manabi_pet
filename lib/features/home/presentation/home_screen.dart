@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 import 'package:manabi_pet/core/model/app_state.dart';
 import 'package:manabi_pet/core/application/app_controller.dart';
@@ -8,7 +9,7 @@ import 'package:manabi_pet/games/learning_choice_game.dart';
 import 'package:manabi_pet/games/hiragana_game.dart';
 import 'package:manabi_pet/services/pet_catalog.dart';
 import 'package:manabi_pet/services/pet_reaction.dart';
-import 'package:manabi_pet/services/pet_animation_gate.dart';
+import 'package:manabi_pet/core/care/care_coordinator.dart';
 import 'package:manabi_pet/services/fuwamaru_expressions.dart';
 import 'package:manabi_pet/services/learning_report.dart';
 import 'package:manabi_pet/services/question_rotation.dart';
@@ -22,9 +23,11 @@ import 'widgets/home_room.dart';
 import 'widgets/home_menu.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, this.store, this.controller});
+  const HomeScreen(
+      {super.key, this.store, this.controller, this.careCoordinator});
   final AppStore? store;
   final AppController? controller;
+  final CareCoordinator? careCoordinator;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -33,6 +36,11 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   late final AppController _controller;
   late final bool _ownsController;
+  late final CareCoordinator _care;
+  late final bool _ownsCare;
+  bool _homeDisposing = false;
+  final Set<CareLease> _ownedLeases = {};
+  CareCoordinator get careCoordinator => _care;
   final Set<CommandSession> _uiSessions = {};
   AppController get controller => _controller;
   AppState get _appState => _controller.state;
@@ -80,14 +88,17 @@ class _HomeScreenState extends State<HomeScreen> {
   String petMood = 'normal';
   String petEffect = '';
   String petHeldItem = '';
-  int _reactionSerial = 0;
   int _jumpSerial = 0;
-  final PetAnimationGate _animationGate = PetAnimationGate();
-  bool _bathingActive = false;
-  bool _bathRewarded = false;
+  Timer? _jumpTimer;
+  static const _tapAction = CareAction('tap', CarePolicy.incidental);
+  static const _petAction = CareAction('petting', CarePolicy.incidental);
+  static const _toyAction = CareAction('toy', CarePolicy.incidental);
+  static const _reactionAction = CareAction('reaction', CarePolicy.incidental);
+  static const _feedingAction =
+      CareAction('feeding', CarePolicy.replaceableTimed);
+  static const _bathAction = CareAction('bathing', CarePolicy.exclusiveModal);
+  static const _napAction = CareAction('napping', CarePolicy.exclusiveModal);
   final NapWakeReactions _napWakeReactions = NapWakeReactions();
-  bool _nappingActive = false;
-  bool _napRewarded = false;
   int _tapExpressionCount = 0;
   String message = 'ふわまるを タップしたり なでたりしてね！';
   // Completion counts are collected from Prototype 10 onward only.
@@ -102,6 +113,10 @@ class _HomeScreenState extends State<HomeScreen> {
     _ownsController = widget.controller == null;
     _controller = widget.controller ??
         AppController(widget.store ?? SharedPreferencesAppStore());
+    _ownsCare = widget.careCoordinator == null;
+    _care = widget.careCoordinator ?? CareCoordinator();
+    _care.addListener(_onStateChanged);
+    _controller.addDisposeListener(_stopCare);
     _controller.addListener(_onStateChanged);
     // Errors remain available on the controller; never save fallback defaults.
     _controller.initialize().catchError((Object error) {});
@@ -111,7 +126,35 @@ class _HomeScreenState extends State<HomeScreen> {
     if (mounted) setState(() {});
   }
 
-  bool get _canInteract => mounted && !loading && !_controller.isDisposed;
+  bool get _canInteract =>
+      mounted && !loading && !_controller.isDisposed && !_care.isDisposed;
+
+  CareLease? _startCare(CareAction action) {
+    if (!_canInteract) return null;
+    final lease = _care.begin(action);
+    if (lease != null) {
+      _ownedLeases.add(lease);
+      lease.onRelease(() => _ownedLeases.remove(lease));
+    }
+    return lease;
+  }
+
+  void _cancelJump() {
+    _jumpTimer?.cancel();
+    _jumpTimer = null;
+    _jumpSerial++;
+  }
+
+  void _stopCare() {
+    _cancelJump();
+    if (_ownsCare) {
+      _care.dispose();
+    } else {
+      for (final lease in _ownedLeases.toList()) {
+        lease.cancel();
+      }
+    }
+  }
 
   Future<void> _showStateDialog({
     required BuildContext context,
@@ -148,7 +191,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _homeDisposing = true;
+    _controller.removeDisposeListener(_stopCare);
     _controller.removeListener(_onStateChanged);
+    _care.removeListener(_onStateChanged);
+    _stopCare();
     for (final session in _uiSessions.toList()) {
       _closeSession(session);
     }
@@ -157,59 +204,52 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _jump() {
+    _jumpTimer?.cancel();
     final sequence = ++_jumpSerial;
     setState(() => jumping = true);
-    Future.delayed(const Duration(milliseconds: 420), () {
-      if (mounted && sequence == _jumpSerial) {
+    _jumpTimer = Timer(const Duration(milliseconds: 420), () {
+      if (mounted &&
+          sequence == _jumpSerial &&
+          !_controller.isDisposed &&
+          !_care.isDisposed) {
         setState(() => jumping = false);
       }
     });
   }
 
-  // Care animations cannot be interrupted by incidental reactions. A newer
-  // care animation may replace the current one. The serial prevents an older
-  // completion callback from clearing the new care action prematurely.
-  void _react(
+  CareLease? _react(
     String mood,
     String effect, {
     int durationMs = 1450,
     String heldItem = '',
-    bool isCare = false,
+    CareLease? lease,
   }) {
-    if (_bathingActive || _nappingActive) return;
-    if (!_animationGate.canStart(isCare: isCare)) {
-      return;
-    }
-    if (isCare) {
-      _animationGate.startCare();
-    }
-    final sequence = ++_reactionSerial;
+    final operation = lease ?? _startCare(_reactionAction);
+    if (operation == null || !operation.isCurrent) return null;
     setState(() {
       petMood = mood;
       petEffect = effect;
       petHeldItem = heldItem;
     });
-    Future.delayed(Duration(milliseconds: durationMs), () {
-      if (!mounted || sequence != _reactionSerial) {
-        return;
+    operation.scheduleEnd(Duration(milliseconds: durationMs), onElapsed: () {
+      if (mounted) {
+        setState(() {
+          petMood = 'normal';
+          petEffect = '';
+          petHeldItem = '';
+        });
       }
-      _animationGate.finishCare();
-      setState(() {
-        petMood = 'normal';
-        petEffect = '';
-        petHeldItem = '';
-      });
     });
+    return operation;
   }
 
   void reactToTap() {
-    if (!_canInteract) return;
-    // Ignore accidental taps while Fuwamaru is eating. Keep both the food
-    // image and its message visible until the care animation finishes.
-    if (_animationGate.isCareActive) {
+    final lease = _startCare(_tapAction);
+    if (lease == null) return;
+    if (!lease.complete(commit: _controller.tapPet)) {
+      lease.cancel();
       return;
     }
-    if (!_controller.tapPet()) return;
     setState(() => message = PetReaction.tapMessage(friendship));
     _tapExpressionCount += 1;
     final expression = FuwamaruExpressions.forTap(_tapExpressionCount);
@@ -218,19 +258,21 @@ class _HomeScreenState extends State<HomeScreen> {
       'surprised' => '✨',
       _ => '💖',
     };
-    _react(expression, effect);
+    _react(expression, effect, lease: lease);
     _jump();
   }
 
   void reactToPetting() {
-    if (!_canInteract) return;
-    if (_animationGate.isCareActive) return;
+    final lease = _startCare(_petAction);
+    if (lease == null) return;
+    if (!lease.complete(commit: _controller.pet)) {
+      lease.cancel();
+      return;
+    }
     final reaction = _pettingReactions.next();
-    if (!_controller.pet()) return;
     setState(() => message = reaction.message);
-    // Keep the existing idle motion; repeated strokes should not restart jumps.
     _react(reaction.mood, '💕',
-        durationMs: PettingReaction.duration.inMilliseconds);
+        lease: lease, durationMs: PettingReaction.duration.inMilliseconds);
   }
 
   Set<int> _cleared(String topic) => _appState.clearedFor(topic);
@@ -242,6 +284,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _openParentReport() {
+    if (_care.isModalActive) return;
     _showStateDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -321,6 +364,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void openLearning() {
+    if (_care.isModalActive) return;
     if (!_canInteract) return;
     _react('thinking', '💭', durationMs: 2400);
     _showStateDialog(
@@ -872,6 +916,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void openShop() {
+    if (_care.isModalActive) return;
     if (!_canInteract) return;
     _showStateDialog(
       context: context,
@@ -929,21 +974,25 @@ class _HomeScreenState extends State<HomeScreen> {
   void playBall() => _playToy('ball');
 
   void _playToy(String toy) {
-    if (!_canInteract) return;
-    if (_animationGate.isCareActive) return;
+    if (!_canInteract || !_care.canStart(_toyAction)) return;
     if (!_owned(toy)) {
       setState(() => message = 'おもちゃは おみせで かえるよ！');
       return;
     }
-    if (!_controller.playToy(toy)) return;
+    final lease = _startCare(_toyAction);
+    if (lease == null) return;
+    if (!lease.complete(commit: () => _controller.playToy(toy))) {
+      lease.cancel();
+      return;
+    }
     setState(() => message = PetReaction.toyMessage(toy, friendship));
-    _react('happy', PetReaction.toyEffect(toy));
+    _react('happy', PetReaction.toyEffect(toy), lease: lease);
     _jump();
   }
 
   void openToys() {
     if (!_canInteract) return;
-    if (_animationGate.isCareActive) return;
+    if (!_care.canStart(_toyAction)) return;
     _showStateDialog(
         context: context,
         builder: (dialogContext) => AlertDialog(
@@ -979,6 +1028,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   style: const TextStyle(fontSize: 16))));
 
   void openRoom() {
+    if (_care.isModalActive) return;
     if (!_canInteract) return;
     _showStateDialog(
         context: context,
@@ -1037,16 +1087,26 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: const TextStyle(fontSize: 17)))));
 
   Future<void> openBath() async {
-    if (_bathingActive || _nappingActive || _animationGate.isCareActive) return;
+    final lease = _startCare(_bathAction);
+    if (lease == null) return;
     final session = _beginCare('bathing');
-    if (session == null) return;
-    _animationGate.startCare();
-    // Invalidate an older reaction timer so it cannot unlock an active bath.
-    _reactionSerial++;
-    _jumpSerial++;
+    if (session == null) {
+      lease.cancel();
+      return;
+    }
+    ModalRoute<dynamic>? route;
+    lease.onRelease(() {
+      _closeSession(session);
+      if (!_homeDisposing &&
+          mounted &&
+          route?.isCurrent == true &&
+          (lease.endReason == CareEndReason.cancelled ||
+              lease.endReason == CareEndReason.disposed)) {
+        route?.navigator?.removeRoute(route!);
+      }
+    });
+    _cancelJump();
     setState(() {
-      _bathingActive = true;
-      _bathRewarded = false;
       petMood = 'normal';
       petEffect = '';
       petHeldItem = '';
@@ -1057,40 +1117,52 @@ class _HomeScreenState extends State<HomeScreen> {
       await _showStateDialog(
         context: context,
         barrierDismissible: false,
-        builder: (context) =>
-            BathingDialog(onCompleted: () => _completeBath(session)),
+        builder: (context) {
+          route = ModalRoute.of(context);
+          return BathingDialog(
+              onCompleted: () => _completeBath(lease, session));
+        },
       );
     } finally {
-      _closeSession(session);
-      _animationGate.finishCare();
-      if (mounted) {
-        setState(() {
-          _bathingActive = false;
-          message =
-              _bathRewarded ? 'ぴかぴか！ おふろ きもちよかったよ！' : 'また いっしょに おふろに はいろうね！';
-        });
-        if (_bathRewarded) _react('happy', '✨');
+      if (lease.isCompleted) {
+        lease.end();
+      } else {
+        lease.cancel();
+      }
+      if (mounted && _care.isLatestEnded(lease)) {
+        setState(() => message =
+            lease.isCompleted ? 'ぴかぴか！ おふろ きもちよかったよ！' : 'また いっしょに おふろに はいろうね！');
+        if (lease.isCompleted) _react('happy', '✨');
       }
     }
   }
 
-  void _completeBath(CareSession session) {
-    if (!mounted || !_bathingActive || _bathRewarded) return;
-    if (!_controller.completeBath(session)) return;
-    setState(() => _bathRewarded = true);
+  void _completeBath(CareLease lease, CareSession session) {
+    if (!_canInteract) return;
+    lease.complete(commit: () => _controller.completeBath(session));
   }
 
   Future<void> openNap() async {
-    if (_bathingActive || _nappingActive || _animationGate.isCareActive) return;
+    final lease = _startCare(_napAction);
+    if (lease == null) return;
     final session = _beginCare('napping');
-    if (session == null) return;
-    _animationGate.startCare();
-    // A previous reaction must not unlock the nap when its timer finishes.
-    _reactionSerial++;
-    _jumpSerial++;
+    if (session == null) {
+      lease.cancel();
+      return;
+    }
+    ModalRoute<dynamic>? route;
+    lease.onRelease(() {
+      _closeSession(session);
+      if (!_homeDisposing &&
+          mounted &&
+          route?.isCurrent == true &&
+          (lease.endReason == CareEndReason.cancelled ||
+              lease.endReason == CareEndReason.disposed)) {
+        route?.navigator?.removeRoute(route!);
+      }
+    });
+    _cancelJump();
     setState(() {
-      _nappingActive = true;
-      _napRewarded = false;
       petMood = 'normal';
       petEffect = '';
       petHeldItem = '';
@@ -1101,36 +1173,36 @@ class _HomeScreenState extends State<HomeScreen> {
       await _showStateDialog(
         context: context,
         barrierDismissible: false,
-        builder: (_) => NapDialog(
-          reactions: _napWakeReactions,
-          onCompleted: (message) => _completeNap(session, message),
-        ),
+        builder: (context) {
+          route = ModalRoute.of(context);
+          return NapDialog(
+              reactions: _napWakeReactions,
+              onCompleted: (message) => _completeNap(lease, session, message));
+        },
       );
     } finally {
-      _closeSession(session);
-      _animationGate.finishCare();
-      if (mounted) {
-        setState(() {
-          _nappingActive = false;
-          if (!_napRewarded) message = 'また のんびり おひるねしようね！';
-        });
-        if (_napRewarded) _react('happy', '✨');
+      if (lease.isCompleted) {
+        lease.end();
+      } else {
+        lease.cancel();
+      }
+      if (mounted && _care.isLatestEnded(lease)) {
+        if (!lease.isCompleted) setState(() => message = 'また のんびり おひるねしようね！');
+        if (lease.isCompleted) _react('happy', '✨');
       }
     }
   }
 
-  void _completeNap(CareSession session, String wakeMessage) {
-    if (!mounted || !_nappingActive || _napRewarded) return;
-    if (!_controller.completeNap(session)) return;
-    setState(() {
-      _napRewarded = true;
-      message = wakeMessage;
-    });
+  void _completeNap(CareLease lease, CareSession session, String wakeMessage) {
+    if (!_canInteract) return;
+    if (lease.complete(commit: () => _controller.completeNap(session))) {
+      setState(() => message = wakeMessage);
+    }
   }
 
   void openCare() {
     if (!_canInteract) return;
-    if (_bathingActive || _nappingActive) return;
+    if (_care.isModalActive) return;
     _showStateDialog(
         context: context,
         builder: (dialogContext) => StatefulBuilder(
@@ -1148,7 +1220,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         width: double.infinity,
                         height: 62,
                         child: FilledButton.tonal(
-                          onPressed: _animationGate.isCareActive
+                          onPressed: !_care.canStart(_bathAction)
                               ? null
                               : () {
                                   Navigator.pop(dialogContext);
@@ -1186,12 +1258,21 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: const TextStyle(fontSize: 20)))));
 
   void _feedItem(String id) {
-    if (!_canInteract) return;
-    if (_bathingActive || _nappingActive) return;
-    if (!_controller.feed(id)) return;
+    if (!_canInteract || !_care.canStart(_feedingAction)) return;
+    if ((id == 'apple' && apples <= 0) ||
+        (id == 'strawberry' && strawberries <= 0) ||
+        (id == 'cake' && cakes <= 0)) {
+      return;
+    }
+    final lease = _startCare(_feedingAction);
+    if (lease == null) return;
+    if (!lease.complete(commit: () => _controller.feed(id))) {
+      lease.cancel();
+      return;
+    }
     setState(() => message = PetReaction.foodMessage(id, friendship));
     _react('eating', PetReaction.foodEffect(id),
-        heldItem: id, durationMs: 2400, isCare: true);
+        lease: lease, heldItem: id, durationMs: 2400);
     _jump();
   }
 
@@ -1236,7 +1317,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             effect: petEffect,
                             heldItem: petHeldItem,
                             message: message,
-                            pettingEnabled: !_animationGate.isCareActive,
+                            pettingEnabled:
+                                _canInteract && _care.canStart(_petAction),
                             onTap: reactToTap,
                             onPet: reactToPetting,
                           ),
@@ -1249,7 +1331,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             onShop: openShop,
                             onToys: openToys,
                             onRoom: openRoom,
-                            napEnabled: !_animationGate.isCareActive,
+                            napEnabled:
+                                _canInteract && _care.canStart(_napAction),
                           ),
                         ]),
                       ),
