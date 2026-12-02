@@ -16,7 +16,9 @@ void main() {
       'shy',
       'surprised',
       'thinking',
-      'eating'
+      'eating',
+      'sleepy',
+      'sleeping',
     ]) {
       expect(FuwamaruExpressions.isKnownMood(mood), isTrue);
     }
