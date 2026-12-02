@@ -22,6 +22,7 @@ class AppController extends ChangeNotifier {
   Object? _saveError;
   StackTrace? _saveStack;
   final Set<CommandSession> _sessions = {};
+  final Set<VoidCallback> _disposeListeners = {};
 
   AppState get state => _state;
   bool get isLoading => !_loaded;
@@ -29,6 +30,18 @@ class AppController extends ChangeNotifier {
   Object? get loadError => _loadError;
   Object? get lastSaveError => _saveError;
   bool get _ready => _loaded && !_disposed;
+
+  /// Temporary-resource cleanup is separate from persisted-state notifications.
+  void addDisposeListener(VoidCallback listener) {
+    if (_disposed) {
+      listener();
+    } else {
+      _disposeListeners.add(listener);
+    }
+  }
+
+  void removeDisposeListener(VoidCallback listener) =>
+      _disposeListeners.remove(listener);
 
   Future<void> initialize() =>
       _disposed ? Future.value() : (_initialization ??= _load());
@@ -239,11 +252,17 @@ class AppController extends ChangeNotifier {
 
   @override
   void dispose() {
+    if (_disposed) return;
     _disposed = true;
     for (final session in _sessions) {
       session._closed = true;
     }
     _sessions.clear();
+    final listeners = List<VoidCallback>.of(_disposeListeners);
+    _disposeListeners.clear();
+    for (final listener in listeners) {
+      listener();
+    }
     super.dispose();
   }
 }
