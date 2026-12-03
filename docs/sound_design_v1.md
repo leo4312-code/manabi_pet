@@ -60,3 +60,8 @@ Flutter 3.50.0 / Dart 3.14.0。
 | Cloud Chromium | 初回タッチまで無音。ホーム曲停止後に学習曲開始、タップ音とひらがなWAVの再生、発音中の学習曲ゲイン .19 → .0285 → .19 を実測 |
 
 テストでは画面切替時の停止順序、発音と効果音の排他、120 ms以内の連打、失敗時の再試行上限、旧版の明示OFF、独立した設定の保存と復元、素材のバンドルを確認。Chromium確認ではCloudのCDN制限に合わせて同梱CanvasKitを使った。
+
+## GitHub
+
+- 実装・検証コミット [d4046d84eb32aca9749dcf0d7bafd17c3ea9ebb3](https://github.com/leo4312-code/manabi_pet/commit/d4046d84eb32aca9749dcf0d7bafd17c3ea9ebb3)
+- [Draft PR #19](https://github.com/leo4312-code/manabi_pet/pull/19) のベースは `fix/home-room-background-layout`
