@@ -54,7 +54,13 @@ void main() {
         tester.getBottomRight(pet),
       );
       expect(renderSize.width / renderSize.height, closeTo(250 / 205, .001));
-      expect(petRect.height / rect.height, closeTo(.92, .02));
+      final targetArtHeight = entry.value.width < 600 ? .92 : .92 * .84;
+      expect(petRect.height / rect.height, closeTo(targetArtHeight, .02));
+      final hitRect =
+          tester.getRect(find.byKey(const ValueKey('home-room-pet')));
+      expect(hitRect.height / rect.height, closeTo(.92, .001));
+      expect(petRect.top + .86 * petRect.height,
+          closeTo(hitRect.top + .86 * hitRect.height, .01));
       expect(rect.contains(petRect.topLeft), isTrue);
       expect(rect.contains(petRect.bottomRight), isTrue);
       for (final furniture in [

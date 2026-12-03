@@ -105,6 +105,14 @@ class HomeRoom extends StatelessWidget {
   Widget _scene(Size size) {
     final height = size.height;
     final width = size.width;
+    const compactSceneWidth = 340.0;
+    const wideSceneWidth = 800.0;
+    final wideFraction =
+        ((width - compactSceneWidth) / (wideSceneWidth - compactSceneWidth))
+            .clamp(0.0, 1.0);
+    final petArtScale = 1.0 - .16 * wideFraction;
+    // The normal sprite's feet sit at about 86% of its widget height.
+    const footAnchor = Alignment(0, .72);
     // The skirting board ends at about 77% of the artwork height.
     const floorTop = .77;
     final furnitureSize = height * .17;
@@ -153,12 +161,16 @@ class HomeRoom extends StatelessWidget {
                 duration: const Duration(milliseconds: 250),
                 curve: Curves.easeOutBack,
                 transform: Matrix4.translationValues(0, jumping ? -20 : 0, 0),
-                child: Fuwamaru(
-                  mood: mood,
-                  effect: effect,
-                  friendship: friendship,
-                  heldItem: heldItem,
-                  outfit: outfit,
+                child: Transform.scale(
+                  scale: petArtScale,
+                  alignment: footAnchor,
+                  child: Fuwamaru(
+                    mood: mood,
+                    effect: effect,
+                    friendship: friendship,
+                    heldItem: heldItem,
+                    outfit: outfit,
+                  ),
                 ),
               ),
             ),
