@@ -1,5 +1,8 @@
+import '../widgets/activity_surface.dart';
+import '../core/audio/audio_service.dart';
+import '../features/audio/audio_scope.dart';
 import 'dart:math';
-import '../services/question_rotation.dart';
+import 'shape_questions.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Three short questions per session, using simple large tap targets.
@@ -11,59 +14,28 @@ class ShapeGameDialog extends StatefulWidget {
     required this.reward,
     required this.onCompleted,
     this.onActivity,
+    this.onAnswer,
+    this.factory,
   });
 
   final int level;
+  final ShapeQuestionFactory? factory;
   final int reward;
   final VoidCallback onCompleted;
   final void Function(int mistakes, int hints)? onActivity;
+  final void Function(int question, bool correct)? onAnswer;
 
   @override
   State<ShapeGameDialog> createState() => _ShapeGameDialogState();
 }
 
-enum _ShapeType { circle, triangle, square }
-
-enum _ShapeColor { red, blue, green }
-
-enum _ShapeSize { small, large }
-
-class _Choice {
-  const _Choice(this.shape, this.color, this.size);
-  final _ShapeType shape;
-  final _ShapeColor color;
-  final _ShapeSize size;
-}
-
-class _Question {
-  const _Question(this.choices, this.correct, this.prompt);
-  final List<_Choice> choices;
-  final int correct;
-  final String prompt;
-}
-
 class _ShapeGameDialogState extends State<ShapeGameDialog> {
-  final Random _random = Random();
-  final QuestionRotation _rotation = QuestionRotation();
+  late final _factory = widget.factory ?? ShapeQuestionFactory();
   int mistakes = 0;
   int hintsUsed = 0;
   bool _hintCounted = false;
 
-  _Question _newQuestion() => _rotation.next(
-        _makeQuestion,
-        (q) =>
-            '${q.prompt}|${q.choices[q.correct].shape}|${q.choices[q.correct].color}|${q.choices[q.correct].size}',
-      );
-
-  String get _helpText {
-    if (widget.level == 1) {
-      if (_question.prompt.contains('まる')) return 'まるには かどが ないよ';
-      if (_question.prompt.contains('さんかく')) return 'さんかくには かどが 3つ あるよ';
-      return 'しかくには かどが 4つ あるよ';
-    }
-    if (widget.level == 2) return 'いろに ちゅうもくして みよう！';
-    return 'おおきさを くらべて みよう！';
-  }
+  ShapeQuestion _newQuestion() => _factory.create(widget.level);
 
   void _requestHint() {
     setState(() {
@@ -75,22 +47,11 @@ class _ShapeGameDialogState extends State<ShapeGameDialog> {
     });
   }
 
-  late _Question _question;
+  late ShapeQuestion _question;
   int _round = 1;
   int? _selected;
   bool _showHint = false;
   bool _finishing = false;
-
-  static const _names = {
-    _ShapeType.circle: 'まる',
-    _ShapeType.triangle: 'さんかく',
-    _ShapeType.square: 'しかく',
-  };
-  static const _colors = {
-    _ShapeColor.red: 'あかい',
-    _ShapeColor.blue: 'あおい',
-    _ShapeColor.green: 'みどりの',
-  };
 
   @override
   void initState() {
@@ -98,50 +59,13 @@ class _ShapeGameDialogState extends State<ShapeGameDialog> {
     _question = _newQuestion();
   }
 
-  _Choice _choice(_ShapeType shape, _ShapeColor color, _ShapeSize size) =>
-      _Choice(shape, color, size);
-
-  _Question _makeQuestion() {
-    final types = _ShapeType.values.toList()..shuffle(_random);
-    final colors = _ShapeColor.values.toList()..shuffle(_random);
-    final sizes = _ShapeSize.values.toList()..shuffle(_random);
-
-    late List<_Choice> options;
-    late String prompt;
-    if (widget.level == 1) {
-      options = [
-        for (final type in types)
-          _choice(type, _ShapeColor.blue, _ShapeSize.large),
-      ];
-      prompt = '${_names[types[0]]}を みつけよう！';
-    } else if (widget.level == 2) {
-      // All choices share a shape. Color is the discriminating feature.
-      final type = types[0];
-      options = [
-        for (final color in colors) _choice(type, color, _ShapeSize.large),
-      ];
-      prompt = '${_colors[colors[0]]} ${_names[type]}は どれ？';
-    } else {
-      // Two choices share the shape, but only one has the requested size.
-      final type = types[0];
-      options = [
-        _choice(type, _ShapeColor.blue, sizes[0]),
-        _choice(type, _ShapeColor.blue, sizes[1]),
-        _choice(types[1], _ShapeColor.blue, sizes[0]),
-      ];
-      prompt =
-          '${sizes[0] == _ShapeSize.small ? 'ちいさい' : 'おおきい'} ${_names[type]}は どれ？';
-    }
-    // Correct answer initially index 0; shuffle while retaining its identity.
-    final correctChoice = options.first;
-    options.shuffle(_random);
-    return _Question(options, options.indexOf(correctChoice), prompt);
-  }
-
   void _select(int index) {
     if (_finishing) {
       return;
     }
+    widget.onAnswer?.call(_round, index == _question.correct);
+    AudioScope.cue(context,
+        index == _question.correct ? SoundCue.success : SoundCue.error);
     setState(() {
       _selected = index;
       if (index != _question.correct) {
@@ -178,7 +102,8 @@ class _ShapeGameDialogState extends State<ShapeGameDialog> {
   @override
   Widget build(BuildContext context) {
     final success = _selected == _question.correct;
-    return AlertDialog(
+    return ActivityDialog(
+      palette: ActivityPalette.learning,
       title: Text('かたち LV${widget.level}　$_round / 3'),
       content: SizedBox(
         width: 520,
@@ -231,7 +156,7 @@ class _ShapeGameDialogState extends State<ShapeGameDialog> {
               const Text('やったね！',
                   style: TextStyle(fontSize: 22, color: Color(0xFF287E61))),
             if (_showHint && !success)
-              Text(_helpText,
+              Text(_question.hint,
                   textAlign: TextAlign.center,
                   style: const TextStyle(fontSize: 19)),
             const SizedBox(height: 12),
@@ -255,40 +180,68 @@ class _ShapeGameDialogState extends State<ShapeGameDialog> {
 
 class _ShapePainter extends CustomPainter {
   _ShapePainter(this.choice);
-  final _Choice choice;
+  final ShapeChoice choice;
 
   @override
   void paint(Canvas canvas, Size size) {
     final color = switch (choice.color) {
-      _ShapeColor.red => const Color(0xFFE58C92),
-      _ShapeColor.blue => const Color(0xFF79B0DE),
-      _ShapeColor.green => const Color(0xFF89C9A4),
+      ShapeColor.red => const Color(0xFFE58C92),
+      ShapeColor.blue => const Color(0xFF79B0DE),
+      ShapeColor.green => const Color(0xFF89C9A4),
     };
     final brush = Paint()..color = color;
     final outline = Paint()
       ..color = const Color(0xFF5B727C)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3;
-    final r = min(size.width, size.height) *
-        (choice.size == _ShapeSize.small ? 0.24 : 0.39);
-    final c = Offset(size.width / 2, size.height / 2);
-    final Path path = Path();
-    switch (choice.shape) {
-      case _ShapeType.circle:
-        path.addOval(Rect.fromCircle(center: c, radius: r));
-      case _ShapeType.square:
+    final second = choice.second;
+    final extent = min(size.width, size.height);
+    if (second == null) {
+      _drawShape(
+          canvas,
+          choice.shape,
+          size.center(Offset.zero),
+          extent * (choice.size == ShapeSize.small ? .24 : .39),
+          choice.turns,
+          brush,
+          outline);
+    } else {
+      _drawShape(
+          canvas,
+          choice.shape,
+          Offset(size.width * .25, size.height * .5),
+          extent * .18,
+          0,
+          brush,
+          outline);
+      _drawShape(canvas, second, Offset(size.width * .75, size.height * .5),
+          extent * .18, 0, brush, outline);
+    }
+  }
+
+  void _drawShape(Canvas canvas, ShapeType shape, Offset center, double r,
+      int turns, Paint brush, Paint outline) {
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(turns * pi / 2);
+    final path = Path();
+    switch (shape) {
+      case ShapeType.circle:
+        path.addOval(Rect.fromCircle(center: Offset.zero, radius: r));
+      case ShapeType.square:
         path.addRRect(RRect.fromRectAndRadius(
-          Rect.fromCenter(center: c, width: r * 2, height: r * 2),
+          Rect.fromCenter(center: Offset.zero, width: r * 2, height: r * 2),
           const Radius.circular(5),
         ));
-      case _ShapeType.triangle:
-        path.moveTo(c.dx, c.dy - r);
-        path.lineTo(c.dx + r, c.dy + r);
-        path.lineTo(c.dx - r, c.dy + r);
+      case ShapeType.triangle:
+        path.moveTo(0, -r);
+        path.lineTo(r, r);
+        path.lineTo(-r, r);
         path.close();
     }
     canvas.drawPath(path, brush);
     canvas.drawPath(path, outline);
+    canvas.restore();
   }
 
   @override
