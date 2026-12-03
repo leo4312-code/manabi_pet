@@ -1,3 +1,4 @@
+import '../model/learning_telemetry.dart';
 import '../model/outfit.dart';
 import '../model/room_furniture.dart';
 import '../audio/audio_settings.dart';
@@ -21,6 +22,7 @@ class AppSaveData {
     bool? plantPlaced,
     this.rugPlaced = false,
     this.lampPlaced = false,
+    this.learningTelemetry = const LearningTelemetry.empty(),
     this.latestTopic,
     this.latestActivity,
     Set<int> clearedLevels = const {},
@@ -102,6 +104,7 @@ class AppSaveData {
   final bool plantPlaced;
   final bool rugPlaced;
   final bool lampPlaced;
+  final LearningTelemetry learningTelemetry;
   final String? latestTopic;
   final DateTime? latestActivity;
   final Set<int> clearedLevels;

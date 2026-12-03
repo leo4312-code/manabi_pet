@@ -14,6 +14,7 @@ class ShapeGameDialog extends StatefulWidget {
     required this.reward,
     required this.onCompleted,
     this.onActivity,
+    this.onAnswer,
     this.factory,
   });
 
@@ -22,6 +23,7 @@ class ShapeGameDialog extends StatefulWidget {
   final int reward;
   final VoidCallback onCompleted;
   final void Function(int mistakes, int hints)? onActivity;
+  final void Function(int question, bool correct)? onAnswer;
 
   @override
   State<ShapeGameDialog> createState() => _ShapeGameDialogState();
@@ -61,6 +63,7 @@ class _ShapeGameDialogState extends State<ShapeGameDialog> {
     if (_finishing) {
       return;
     }
+    widget.onAnswer?.call(_round, index == _question.correct);
     AudioScope.cue(context,
         index == _question.correct ? SoundCue.success : SoundCue.error);
     setState(() {

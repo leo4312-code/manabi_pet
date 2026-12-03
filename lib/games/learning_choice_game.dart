@@ -14,6 +14,7 @@ class LearningChoiceGameDialog extends StatefulWidget {
       required this.reward,
       required this.onCompleted,
       this.onActivity,
+      this.onAnswer,
       this.factory});
   final LearningTopic topic;
   final LearningQuestionFactory? factory;
@@ -21,6 +22,7 @@ class LearningChoiceGameDialog extends StatefulWidget {
   final int reward;
   final VoidCallback onCompleted;
   final void Function(int mistakes, int hints)? onActivity;
+  final void Function(int question, bool correct)? onAnswer;
 
   @override
   State<LearningChoiceGameDialog> createState() =>
@@ -51,6 +53,7 @@ class _LearningChoiceGameDialogState extends State<LearningChoiceGameDialog> {
     if (finishing) {
       return;
     }
+    widget.onAnswer?.call(round, option == question.correct);
     AudioScope.cue(context,
         option == question.correct ? SoundCue.success : SoundCue.error);
     setState(() {

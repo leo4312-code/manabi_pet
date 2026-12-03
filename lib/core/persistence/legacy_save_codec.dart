@@ -1,3 +1,4 @@
+import 'learning_telemetry_codec.dart';
 import 'dart:convert';
 import '../model/outfit.dart';
 import '../model/room_furniture.dart';
@@ -30,6 +31,8 @@ class LegacySaveCodec {
         plantPlaced: raw[SaveKeys.plantPlaced] as bool?,
         rugPlaced: (raw[SaveKeys.rugPlaced] as bool?) ?? false,
         lampPlaced: (raw[SaveKeys.lampPlaced] as bool?) ?? false,
+        learningTelemetry:
+            decodeLearningTelemetry(raw[SaveKeys.learningTelemetry]),
         latestTopic: raw[SaveKeys.latestTopic] as String?,
         latestActivity:
             DateTime.tryParse((raw[SaveKeys.latestActivity] as String?) ?? ''),
@@ -85,6 +88,9 @@ class LegacySaveCodec {
         SaveKeys.mistakes(topic.value): data.v11Mistakes[topic.key] ?? 0,
         SaveKeys.hints(topic.value): data.v11Hints[topic.key] ?? 0,
       },
+      if (!data.learningTelemetry.isEmpty)
+        SaveKeys.learningTelemetry:
+            encodeLearningTelemetry(data.learningTelemetry),
       if (data.latestTopic != null) SaveKeys.latestTopic: data.latestTopic!,
       if (data.latestActivity != null)
         SaveKeys.latestActivity: data.latestActivity!.toIso8601String(),

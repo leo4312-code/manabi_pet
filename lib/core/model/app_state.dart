@@ -1,3 +1,4 @@
+import 'learning_telemetry.dart';
 import 'package:flutter/foundation.dart';
 import '../persistence/app_save_data.dart';
 import 'outfit.dart';
@@ -25,6 +26,7 @@ final class AppState extends AppSaveData {
     super.plantPlaced,
     super.rugPlaced,
     super.lampPlaced,
+    super.learningTelemetry,
     super.latestTopic,
     super.latestActivity,
     super.clearedLevels,
@@ -64,6 +66,7 @@ final class AppState extends AppSaveData {
         plantPlaced: data.plantPlaced,
         rugPlaced: data.rugPlaced,
         lampPlaced: data.lampPlaced,
+        learningTelemetry: data.learningTelemetry,
         latestTopic: data.latestTopic,
         latestActivity: data.latestActivity,
         clearedLevels: data.clearedLevels,
@@ -105,6 +108,7 @@ final class AppState extends AppSaveData {
     bool? plantPlaced,
     bool? rugPlaced,
     bool? lampPlaced,
+    LearningTelemetry? learningTelemetry,
     Object? latestTopic = _absent,
     Object? latestActivity = _absent,
     Set<int>? clearedLevels,
@@ -143,6 +147,7 @@ final class AppState extends AppSaveData {
         plantPlaced: plantPlaced ?? this.plantPlaced,
         rugPlaced: rugPlaced ?? this.rugPlaced,
         lampPlaced: lampPlaced ?? this.lampPlaced,
+        learningTelemetry: learningTelemetry ?? this.learningTelemetry,
         latestTopic: identical(latestTopic, _absent)
             ? this.latestTopic
             : latestTopic as String?,
@@ -186,6 +191,7 @@ final class AppState extends AppSaveData {
       plantPlaced == other.plantPlaced &&
       rugPlaced == other.rugPlaced &&
       lampPlaced == other.lampPlaced &&
+      learningTelemetry.sameValues(other.learningTelemetry) &&
       latestTopic == other.latestTopic &&
       latestActivity == other.latestActivity &&
       setEquals(clearedLevels, other.clearedLevels) &&

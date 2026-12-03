@@ -221,6 +221,7 @@ class HiraganaGameDialog extends StatefulWidget {
     required this.reward,
     required this.onCompleted,
     this.onActivity,
+    this.onAnswer,
     this.rowIndex = 0,
     this.onLetterResult,
   });
@@ -232,6 +233,7 @@ class HiraganaGameDialog extends StatefulWidget {
   final int reward;
   final VoidCallback onCompleted;
   final void Function(int mistakes, int hints)? onActivity;
+  final void Function(int question, bool correct)? onAnswer;
 
   @override
   State<HiraganaGameDialog> createState() => _HiraganaGameDialogState();
@@ -396,6 +398,7 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
     if (_finishing || !_heardQuestion || _selected == _question.correct) {
       return;
     }
+    widget.onAnswer?.call(_round, value == _question.correct);
     AudioScope.cue(context,
         value == _question.correct ? SoundCue.success : SoundCue.error);
     setState(() {
