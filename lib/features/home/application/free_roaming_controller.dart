@@ -65,7 +65,8 @@ class FreeRoamingController extends ChangeNotifier {
     final previousPosition = position;
     final changed = _layout != null &&
         (_layout!.size != layout.size ||
-            !setEquals(_layout!.furniture, layout.furniture));
+            !setEquals(_layout!.furniture, layout.furniture) ||
+            !setEquals(_layout!.alternateFurniture, layout.alternateFurniture));
     _enabled = enabled;
     _friendship = friendship;
     _layout = layout;

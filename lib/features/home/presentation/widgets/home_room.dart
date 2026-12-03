@@ -14,12 +14,9 @@ class HomeRoom extends StatelessWidget {
     required this.maxSceneHeight,
     required this.friendship,
     required this.friendshipLabel,
-    required this.hasPlant,
-    required this.plantPlaced,
-    required this.hasRug,
-    required this.rugPlaced,
-    required this.hasLamp,
-    required this.lampPlaced,
+    required this.furniture,
+    required this.alternateFurniture,
+    this.decorating = false,
     required this.jumping,
     this.growthMotion,
     this.careCoordinator,
@@ -36,12 +33,9 @@ class HomeRoom extends StatelessWidget {
   final double maxSceneHeight;
   final int friendship;
   final String friendshipLabel;
-  final bool hasPlant;
-  final bool plantPlaced;
-  final bool hasRug;
-  final bool rugPlaced;
-  final bool hasLamp;
-  final bool lampPlaced;
+  final Set<RoomFurniture> furniture;
+  final Set<RoomFurniture> alternateFurniture;
+  final bool decorating;
   final bool jumping;
   final (int, GrowthReaction)? growthMotion;
   final CareCoordinator? careCoordinator;
@@ -113,69 +107,42 @@ class HomeRoom extends StatelessWidget {
       );
 
   Widget _scene(Size size) {
-    final Size(:width, :height) = size;
-    final layout = RoomLayout(size, furniture: {
-      if (hasLamp && lampPlaced) RoomFurniture.lamp,
-      if (hasPlant && plantPlaced) RoomFurniture.plant,
-      if (hasRug && rugPlaced) RoomFurniture.rug,
-    });
+    final layout = RoomLayout(size,
+        furniture: furniture, alternateFurniture: alternateFurniture);
     // The normal sprite's feet sit at about 86% of its widget height.
     const footAnchor = Alignment(0, .72);
-    // The skirting board ends at about 77% of the artwork height.
-    const floorTop = .77;
-    final sideFurnitureWidth = height * .20;
-    final floorHeight = height * (1 - floorTop);
-    final floorInset = floorHeight * .39;
-    final rugFrontInset = height * .04;
     return Stack(
       alignment: Alignment.bottomCenter,
       children: [
-        if (hasLamp && lampPlaced)
-          Positioned(
-            left: width * .12,
-            bottom: floorInset,
-            width: sideFurnitureWidth,
-            height: height * .23,
-            child: Image.asset(
-              'assets/furniture/lamp_lit.png',
-              key: const ValueKey('home-room-lamp'),
-              semanticLabel: 'ランプ',
-              fit: BoxFit.contain,
-              alignment: Alignment.bottomCenter,
+        for (final item in [
+          RoomFurniture.rug,
+          RoomFurniture.lamp,
+          RoomFurniture.plant
+        ])
+          if (furniture.contains(item))
+            Positioned.fromRect(
+              rect: layout.furnitureBounds(item),
+              child: Image.asset(
+                switch (item) {
+                  RoomFurniture.lamp => 'assets/furniture/lamp_lit.png',
+                  RoomFurniture.plant => 'assets/furniture/plant.png',
+                  RoomFurniture.rug => 'assets/furniture/rug.png',
+                },
+                key: ValueKey('home-room-${item.name}'),
+                semanticLabel: switch (item) {
+                  RoomFurniture.lamp => 'ランプ',
+                  RoomFurniture.plant => 'おはな',
+                  RoomFurniture.rug => 'ラグ',
+                },
+                fit: BoxFit.contain,
+                alignment: Alignment.bottomCenter,
+              ),
             ),
-          ),
-        if (hasPlant && plantPlaced)
-          Positioned(
-            right: width * .13,
-            bottom: floorInset,
-            width: sideFurnitureWidth,
-            height: height * .19,
-            child: Image.asset(
-              'assets/furniture/plant.png',
-              key: const ValueKey('home-room-plant'),
-              semanticLabel: 'おはな',
-              fit: BoxFit.contain,
-              alignment: Alignment.bottomCenter,
-            ),
-          ),
-        if (hasRug && rugPlaced)
-          Positioned(
-            // Keep the back edge on the floor and the front edge below the feet.
-            bottom: rugFrontInset,
-            width: width * .49,
-            height: floorHeight - rugFrontInset,
-            child: Image.asset(
-              'assets/furniture/rug.png',
-              key: const ValueKey('home-room-rug'),
-              semanticLabel: 'ラグ',
-              fit: BoxFit.contain,
-              alignment: Alignment.bottomCenter,
-            ),
-          ),
         FreeRoamingPet(
           layout: layout,
           coordinator: careCoordinator,
           enabled: roamingEnabled,
+          centered: decorating,
           friendship: friendship,
           builder: (idleMotion, grounded) => PetInteraction(
             onTap: onTap,

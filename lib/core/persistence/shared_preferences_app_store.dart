@@ -19,6 +19,7 @@ class SharedPreferencesAppStore implements AppStore {
       for (final key in SaveKeys.all) key: prefs.get(key),
       SaveKeys.outfit: prefs.get(SaveKeys.outfit),
       SaveKeys.audio: prefs.get(SaveKeys.audio),
+      SaveKeys.alternateFurniture: prefs.get(SaveKeys.alternateFurniture),
     });
   }
 
@@ -34,7 +35,13 @@ class SharedPreferencesAppStore implements AppStore {
         prefs.containsKey(SaveKeys.audio)) {
       await prefs.setStringList(SaveKeys.audio, _codec.encodeAudio(data.audio));
     }
-    for (final entry in values.entries) {
+    final writes = {
+      ...values,
+      if (!values.containsKey(SaveKeys.alternateFurniture) &&
+          prefs.containsKey(SaveKeys.alternateFurniture))
+        SaveKeys.alternateFurniture: const <String>[],
+    };
+    for (final entry in writes.entries) {
       final value = entry.value;
       // Keep the old sequential setters, including ignoring false results.
       if (value is int) {

@@ -98,7 +98,7 @@ void main() {
         }
       }
       final viewport = Offset.zero & entry.value;
-      for (final label in ['まなぶ', 'おせわ', 'おひるね', 'おみせ', 'あそぶ', 'おへや']) {
+      for (final label in ['まなぶ', 'おせわ', 'おひるね', 'おみせ', 'あそぶ', 'もようがえ']) {
         final button = find.ancestor(
           of: find.text(label),
           matching: find.byType(FilledButton),

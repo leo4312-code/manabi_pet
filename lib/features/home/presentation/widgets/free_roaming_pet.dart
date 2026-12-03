@@ -12,6 +12,7 @@ class FreeRoamingPet extends StatefulWidget {
     required this.layout,
     required this.friendship,
     required this.enabled,
+    this.centered = false,
     required this.coordinator,
     required this.builder,
   });
@@ -19,6 +20,7 @@ class FreeRoamingPet extends StatefulWidget {
   final RoomLayout layout;
   final int friendship;
   final bool enabled;
+  final bool centered;
   final CareCoordinator? coordinator;
   final Widget Function((int, GrowthReaction)? motion, bool grounded) builder;
 
@@ -154,7 +156,7 @@ class _FreeRoamingPetState extends State<FreeRoamingPet>
         animation: Listenable.merge([_travel, if (_roaming != null) _roaming!]),
         builder: (_, __) => Positioned(
           key: const ValueKey('home-room-pet'),
-          left: (_roaming?.position ?? .5)
+          left: (widget.centered ? .5 : (_roaming?.position ?? .5))
                       .clamp(widget.layout.minPetX, widget.layout.maxPetX) *
                   widget.layout.size.width -
               widget.layout.petWidth / 2,

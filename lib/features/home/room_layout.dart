@@ -2,20 +2,18 @@ import 'dart:math';
 
 import 'package:flutter/painting.dart';
 
-enum RoomFurniture { lamp, plant, rug }
+import '../../core/model/room_furniture.dart';
+export '../../core/model/room_furniture.dart';
 
-/// The existing room placement calculation, shared by painting and roaming.
+/// Furniture and roaming targets share the same normalized room coordinates.
 class RoomLayout {
-  RoomLayout(this.size, {required this.furniture});
+  RoomLayout(this.size,
+      {required this.furniture, this.alternateFurniture = const {}});
 
   final Size size;
   final Set<RoomFurniture> furniture;
-  double get furnitureSize => size.height * .17;
-  double get floorInset => size.height * (1 - .77) * .39;
-  double get lampLeft => size.width * .12;
-  double get plantRight => size.width * .13;
-  double get rugWidth => size.width * .49;
-  double get rugHeight => size.height * .10;
+  final Set<RoomFurniture> alternateFurniture;
+  static const _floorTop = .77;
   double get petBottom => size.height * .025;
   double get petHeight => size.height * .92;
   double get petWidth => petHeight * 250 / 205;
@@ -27,12 +25,35 @@ class RoomLayout {
       min(.5, (petWidth / 2 + size.height * .10) / size.width);
   double get maxPetX => 1 - minPetX;
 
-  double approachX(RoomFurniture item) {
-    final anchor = switch (item) {
-      RoomFurniture.lamp => lampLeft / size.width,
-      RoomFurniture.plant => 1 - plantRight / size.width,
-      RoomFurniture.rug => .5,
+  Rect furnitureBounds(RoomFurniture item) {
+    final alternate = alternateFurniture.contains(item);
+    // The side furniture stays in separate lanes beside the rug.
+    final (x, bottom, width, height) = switch (item) {
+      RoomFurniture.lamp => (
+          alternate ? .235 : .17,
+          alternate ? .045 : (1 - _floorTop) * .39,
+          .20,
+          .23
+        ),
+      RoomFurniture.plant => (
+          alternate ? .76 : .82,
+          alternate ? .045 : (1 - _floorTop) * .39,
+          .20,
+          .19
+        ),
+      RoomFurniture.rug => (
+          .50,
+          alternate ? .018 : .04,
+          .60,
+          (1 - _floorTop) - .04
+        ),
     };
-    return anchor.clamp(minPetX, maxPetX);
+    final w = size.height * width;
+    final h = size.height * height;
+    return Rect.fromLTWH(
+        size.width * x - w / 2, size.height * (1 - bottom) - h, w, h);
   }
+
+  double approachX(RoomFurniture item) =>
+      (furnitureBounds(item).center.dx / size.width).clamp(minPetX, maxPetX);
 }

@@ -1,3 +1,4 @@
+import '../model/room_furniture.dart';
 import 'package:flutter/foundation.dart';
 import '../model/app_state.dart';
 import '../model/outfit.dart';
@@ -142,8 +143,18 @@ class AppController extends ChangeNotifier {
   }
 
   bool setRoomPlacement(String id, bool placed) {
+    for (final item in RoomFurniture.values) {
+      if (item.name == id) {
+        return arrangeFurniture(
+            item, placed ? _state.roomSpot(item) ?? RoomSpot.original : null);
+      }
+    }
+    return false;
+  }
+
+  bool arrangeFurniture(RoomFurniture item, RoomSpot? spot) {
     if (!_ready) return false;
-    final next = InventoryUpdates.place(_state, id, placed);
+    final next = InventoryUpdates.place(_state, item, spot);
     if (next == null) return false;
     _commit(next);
     return true;

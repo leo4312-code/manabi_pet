@@ -1,4 +1,5 @@
 import '../model/app_state.dart';
+import '../model/room_furniture.dart';
 import '../../services/pet_catalog.dart';
 
 /// Pure inventory rules; only AppController commits and saves their results.
@@ -50,13 +51,20 @@ class InventoryUpdates {
             (s.friendship + (id == 'teddy' ? 3 : 2)).clamp(0, 100).toInt());
   }
 
-  static AppState? place(AppState s, String id, bool placed) {
-    if (!owned(s, id)) return null;
-    return switch (id) {
-      'plant' when s.plantPlaced != placed => s.copyWith(plantPlaced: placed),
-      'rug' when s.rugPlaced != placed => s.copyWith(rugPlaced: placed),
-      'lamp' when s.lampPlaced != placed => s.copyWith(lampPlaced: placed),
-      _ => null,
+  static AppState? place(AppState s, RoomFurniture item, RoomSpot? spot) {
+    if (!owned(s, item.name) || s.roomSpot(item) == spot) return null;
+    final alternate = {
+      ...s.alternateFurniture.where((value) => value != item),
+      if (spot == RoomSpot.alternate) item,
+    };
+    final placed = spot != null;
+    return switch (item) {
+      RoomFurniture.plant =>
+        s.copyWith(plantPlaced: placed, alternateFurniture: alternate),
+      RoomFurniture.rug =>
+        s.copyWith(rugPlaced: placed, alternateFurniture: alternate),
+      RoomFurniture.lamp =>
+        s.copyWith(lampPlaced: placed, alternateFurniture: alternate),
     };
   }
 }

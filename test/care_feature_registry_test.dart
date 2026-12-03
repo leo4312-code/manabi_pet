@@ -48,7 +48,7 @@ void main() {
   testWidgets('registered shortcuts and care menu preserve the visible order',
       (tester) async {
     await showHome(tester);
-    final labels = ['まなぶ', 'おせわ', 'おひるね', 'おみせ', 'あそぶ', 'おへや'];
+    final labels = ['まなぶ', 'おせわ', 'おひるね', 'おみせ', 'あそぶ', 'もようがえ'];
     final buttons = find.descendant(
       of: find.byType(HomeScreen),
       matching: find.byType(FilledButton),

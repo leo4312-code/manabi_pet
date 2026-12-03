@@ -15,6 +15,8 @@
 - 食事の演出は2.4秒。通常のタップでは中断せず、別の食べ物を与えたときは新しい食事が優先される。お世話の排他制御と古いタイマーの無効化はCareCoordinatorとCareLeaseが担当する。[操作ポリシー](care_coordinator_refactoring.md)
 - 着せ替えは無料で、帽子・リボン・ポシェットを各1点まで同時に装着できる。トイレは座る、水を流す、手洗いの順に進み、完了で親密度が2増える。[着せ替えとトイレ](dressing_and_toilet_implementation.md)
 
+- ホームの「もようがえ」では購入済みのラグ・ランプ・お花を、それぞれ2か所から選んで配置・撤去できる。移動・撤去は無料。お世話中は開始できず、編集中はお世話と自由行動が止まる。[配置・保存・実機確認](room_decoration_v1.md)
+
 ## 保存・音・表示
 
 - AppControllerが状態を更新し、AppStoreが永続化する。コイン、親密度、進捗、持ち物、着せ替え、音設定は再読み込み後も復元される。Webの保存は同じブラウザ環境とサイトのオリジンに紐づき、別端末への自動移行は行われない。[Controller](app_controller_refactoring.md)・[保存レイヤー](persistence_extraction.md)
