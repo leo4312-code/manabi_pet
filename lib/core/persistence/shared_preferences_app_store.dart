@@ -15,13 +15,21 @@ class SharedPreferencesAppStore implements AppStore {
   @override
   Future<AppSaveData> load() async {
     final prefs = await _getPreferences();
-    return _codec.decode({for (final key in SaveKeys.all) key: prefs.get(key)});
+    return _codec.decode({
+      for (final key in SaveKeys.all) key: prefs.get(key),
+      SaveKeys.outfit: prefs.get(SaveKeys.outfit),
+    });
   }
 
   @override
   Future<void> save(AppSaveData data) async {
     final prefs = await _getPreferences();
-    for (final entry in _codec.encode(data).entries) {
+    final values = _codec.encode(data);
+    // Keep old snapshots byte-compatible and still persist removing the last item.
+    if (data.outfit.isEmpty && prefs.containsKey(SaveKeys.outfit)) {
+      await prefs.setStringList(SaveKeys.outfit, const []);
+    }
+    for (final entry in values.entries) {
       final value = entry.value;
       // Keep the old sequential setters, including ignoring false results.
       if (value is int) {

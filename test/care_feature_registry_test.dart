@@ -19,12 +19,19 @@ void main() {
     return tester.state<HomeScreenState>(find.byType(HomeScreen));
   }
 
-  testWidgets('registers five unique feature IDs with their original policies',
+  testWidgets('registers seven unique feature IDs with their original policies',
       (tester) async {
     final home = await showHome(tester);
     final actions = home.careFeatures.entries.map((entry) => entry.action);
-    expect(actions.map((action) => action.id),
-        ['petting', 'feeding', 'bathing', 'napping', 'toy']);
+    expect(actions.map((action) => action.id), [
+      'petting',
+      'feeding',
+      'bathing',
+      'napping',
+      'toy',
+      'dressing',
+      'toilet'
+    ]);
     expect(
         actions.map((action) => action.id).toSet(), hasLength(actions.length));
     expect(actions.map((action) => action.policy), [
@@ -33,6 +40,8 @@ void main() {
       CarePolicy.exclusiveModal,
       CarePolicy.exclusiveModal,
       CarePolicy.incidental,
+      CarePolicy.exclusiveModal,
+      CarePolicy.exclusiveModal,
     ]);
   });
 
@@ -69,7 +78,14 @@ void main() {
       tester.widgetList<FilledButton>(menu).map((button) {
         return (button.child! as Text).data;
       }),
-      ['🍎 りんご　× 2', '🍓 いちご　× 1', '🍰 ケーキ　× 1', '🛁 おふろ（むりょう）'],
+      [
+        '🍎 りんご　× 2',
+        '🍓 いちご　× 1',
+        '🍰 ケーキ　× 1',
+        '🛁 おふろ（むりょう）',
+        '🎀 きせかえ',
+        '🚽 トイレ'
+      ],
     );
   });
 }

@@ -1,6 +1,9 @@
+import '../model/outfit.dart';
+
 /// Immutable persistence values shared with the controller's current AppState.
 class AppSaveData {
   AppSaveData({
+    Map<OutfitSlot, Accessory> outfit = const {},
     this.coins = 20,
     this.friendship = 0,
     this.apples = 1,
@@ -34,7 +37,8 @@ class AppSaveData {
     Map<int, DateTime> patternLastCleared = const {},
     Map<int, DateTime> kanaLastCleared = const {},
     Map<int, DateTime> kanaRowLastCleared = const {},
-  })  : plantPlaced = plantPlaced ?? hasPlant,
+  })  : outfit = Map.unmodifiable(outfit),
+        plantPlaced = plantPlaced ?? hasPlant,
         clearedLevels = Set<int>.unmodifiable(clearedLevels),
         shapeClearedLevels = Set<int>.unmodifiable(shapeClearedLevels),
         sortingClearedLevels = Set<int>.unmodifiable(sortingClearedLevels),
@@ -58,6 +62,7 @@ class AppSaveData {
         kanaRowLastCleared =
             Map<int, DateTime>.unmodifiable(kanaRowLastCleared);
 
+  final Map<OutfitSlot, Accessory> outfit;
   final int coins;
   final int friendship;
   final int apples;

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import '../model/app_state.dart';
+import '../model/outfit.dart';
 import '../persistence/app_store.dart';
 import '../persistence/save_keys.dart';
 import '../../services/pet_catalog.dart';
@@ -147,6 +148,19 @@ class AppController extends ChangeNotifier {
     return true;
   }
 
+  bool setAccessory(OutfitSlot slot, Accessory? item) {
+    if (!_ready || (item != null && item.slot != slot)) return false;
+    if (_state.outfit[slot] == item) return false;
+    final outfit = {..._state.outfit};
+    if (item == null) {
+      outfit.remove(slot);
+    } else {
+      outfit[slot] = item;
+    }
+    _commit(_state.copyWith(outfit: outfit));
+    return true;
+  }
+
   bool tapPet() => _friendship(1);
   bool pet() => _friendship(1);
 
@@ -227,7 +241,9 @@ class AppController extends ChangeNotifier {
 
   CareSession? beginCare(String kind) {
     if (!_ready) return null;
-    if (!['bathing', 'napping'].contains(kind)) throw ArgumentError.value(kind);
+    if (!['bathing', 'napping', 'toilet'].contains(kind)) {
+      throw ArgumentError.value(kind);
+    }
     final session = CareSession._(this, kind);
     _sessions.add(session);
     return session;
@@ -236,6 +252,11 @@ class AppController extends ChangeNotifier {
   bool completeBath(CareSession session) =>
       _completeCare(session, 'bathing', 3);
   bool completeNap(CareSession session) => _completeCare(session, 'napping', 2);
+
+  static const toiletFriendshipReward = 2;
+
+  bool completeToilet(CareSession session) =>
+      _completeCare(session, 'toilet', toiletFriendshipReward);
 
   bool _completeCare(CareSession session, String kind, int amount) {
     if (!_valid(session) || session.kind != kind) return false;

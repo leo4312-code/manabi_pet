@@ -1,3 +1,4 @@
+import 'package:manabi_pet/core/model/outfit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:manabi_pet/widgets/fuwamaru.dart';
 import 'package:manabi_pet/features/care/petting/pet_interaction.dart';
@@ -18,6 +19,7 @@ class HomeRoom extends StatelessWidget {
     required this.mood,
     required this.effect,
     required this.heldItem,
+    this.outfit = const {},
     required this.message,
     required this.pettingEnabled,
     required this.onTap,
@@ -35,6 +37,7 @@ class HomeRoom extends StatelessWidget {
   final String mood;
   final String effect;
   final String heldItem;
+  final Map<OutfitSlot, Accessory> outfit;
   final String message;
   final bool pettingEnabled;
   final VoidCallback onTap;
@@ -105,6 +108,7 @@ class HomeRoom extends StatelessWidget {
                     effect: effect,
                     friendship: friendship,
                     heldItem: heldItem,
+                    outfit: outfit,
                   ),
                 ),
               ),

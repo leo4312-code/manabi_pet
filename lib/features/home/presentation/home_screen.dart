@@ -1041,6 +1041,7 @@ class HomeScreenState extends State<HomeScreen> {
                             mood: petMood,
                             effect: petEffect,
                             heldItem: petHeldItem,
+                            outfit: _appState.outfit,
                             message: message,
                             pettingEnabled: careFeatures.petting.enabled,
                             onTap: careFeatures.petting.tap,

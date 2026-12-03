@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../features/care/bathing/entry.dart';
 import '../features/care/care_feature.dart';
 import '../features/care/feeding/entry.dart';
+import '../features/care/dressing/entry.dart';
+import '../features/care/toilet/entry.dart';
 import '../features/care/napping/entry.dart';
 import '../features/care/petting/entry.dart';
 import '../features/care/playing/entry.dart';
@@ -14,7 +16,9 @@ class CareFeatureRegistry {
         feeding = FeedingFeature(_care),
         bathing = BathingFeature(_care),
         napping = NappingFeature(_care),
-        playing = PlayingFeature(_care);
+        playing = PlayingFeature(_care),
+        dressing = DressingFeature(_care),
+        toilet = ToiletFeature(_care);
 
   final CareContext _care;
   final PettingFeature petting;
@@ -22,14 +26,20 @@ class CareFeatureRegistry {
   final BathingFeature bathing;
   final NappingFeature napping;
   final PlayingFeature playing;
+  final DressingFeature dressing;
+  final ToiletFeature toilet;
 
-  List<CareFeature> get entries =>
-      List.unmodifiable([petting, feeding, bathing, napping, playing]);
+  List<CareFeature> get entries => List.unmodifiable(
+      [petting, feeding, bathing, napping, playing, dressing, toilet]);
 
   List<Widget> _menuItems(BuildContext context) => [
         ...feeding.menuItems(context),
         const Divider(height: 24),
         bathing.menuItem(context),
+        const SizedBox(height: 8),
+        dressing.menuItem(context),
+        const SizedBox(height: 8),
+        toilet.menuItem(context),
       ];
 
   void openMenu() {
@@ -40,9 +50,11 @@ class CareFeatureRegistry {
         title: const Text('🍽️ ふわまるの おせわ'),
         content: SizedBox(
           width: 360,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: _menuItems(context),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: _menuItems(context),
+            ),
           ),
         ),
         actions: [

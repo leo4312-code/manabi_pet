@@ -1,11 +1,13 @@
 import 'package:flutter/foundation.dart';
 import '../persistence/app_save_data.dart';
+import 'outfit.dart';
 
 const _absent = Object();
 
 /// The single immutable current state. Persistence snapshots use the same values.
 final class AppState extends AppSaveData {
   AppState({
+    super.outfit,
     super.coins,
     super.friendship,
     super.apples,
@@ -42,6 +44,7 @@ final class AppState extends AppSaveData {
   });
 
   factory AppState.fromSaveData(AppSaveData data) => AppState(
+        outfit: data.outfit,
         coins: data.coins,
         friendship: data.friendship,
         apples: data.apples,
@@ -80,6 +83,7 @@ final class AppState extends AppSaveData {
   AppSaveData toSaveData() => this;
 
   AppState copyWith({
+    Map<OutfitSlot, Accessory>? outfit,
     int? coins,
     int? friendship,
     int? apples,
@@ -115,6 +119,7 @@ final class AppState extends AppSaveData {
     Map<int, DateTime>? kanaRowLastCleared,
   }) =>
       AppState(
+        outfit: outfit ?? this.outfit,
         coins: coins ?? this.coins,
         friendship: friendship ?? this.friendship,
         apples: apples ?? this.apples,
@@ -155,6 +160,7 @@ final class AppState extends AppSaveData {
       );
 
   bool hasSameValues(AppState other) =>
+      mapEquals(outfit, other.outfit) &&
       coins == other.coins &&
       friendship == other.friendship &&
       apples == other.apples &&

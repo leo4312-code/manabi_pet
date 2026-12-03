@@ -59,17 +59,34 @@ class CareContext {
     required String openingMessage,
     required Widget Function(CareLease lease, CareSession session) builder,
     required ValueChanged<bool> onClosed,
+  }) =>
+      runLeaseDialog(
+        action: action,
+        openingMessage: openingMessage,
+        onClosed: onClosed,
+        prepare: (lease) {
+          final session = controller.beginCare(action.id);
+          if (session == null) return null;
+          lease.onRelease(() => controller.closeSession(session));
+          return (_) => builder(lease, session);
+        },
+      );
+
+  Future<void> runLeaseDialog({
+    required CareAction action,
+    required WidgetBuilder? Function(CareLease lease) prepare,
+    required String openingMessage,
+    ValueChanged<bool>? onClosed,
   }) async {
     final lease = begin(action);
     if (lease == null) return;
-    final session = controller.beginCare(action.id);
-    if (session == null) {
+    final builder = prepare(lease);
+    if (builder == null) {
       lease.cancel();
       return;
     }
     ModalRoute<dynamic>? route;
     lease.onRelease(() {
-      controller.closeSession(session);
       if (!isDisposing() &&
           isMounted() &&
           route?.isCurrent == true &&
@@ -85,7 +102,7 @@ class CareContext {
         barrierDismissible: false,
         builder: (context) {
           route = ModalRoute.of(context);
-          return builder(lease, session);
+          return builder(context);
         },
       );
     } finally {
@@ -95,7 +112,7 @@ class CareContext {
         lease.cancel();
       }
       if (isMounted() && coordinator.isLatestEnded(lease)) {
-        onClosed(lease.isCompleted);
+        onClosed?.call(lease.isCompleted);
       }
     }
   }
@@ -115,4 +132,21 @@ class CareShortcut {
   final Color color;
   final VoidCallback open;
   final bool enabled;
+}
+
+class CareMenuButton extends StatelessWidget {
+  const CareMenuButton({super.key, required this.label, this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: double.infinity,
+        height: 62,
+        child: FilledButton.tonal(
+          onPressed: onPressed,
+          child: Text(label, style: const TextStyle(fontSize: 20)),
+        ),
+      );
 }
