@@ -1,22 +1,44 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../model/outfit.dart';
+import 'apple_unlock_gateway.dart';
+import 'storekit_unlock_store.dart';
 import '../model/room_furniture.dart';
 
-/// Phase 2 can implement this interface with verified store entitlements.
+/// Debug-only purchase provider retained for Web and automated tests.
 abstract interface class UnlockGateway {
   Future<bool> restore();
   Future<bool> purchase();
 }
 
 class EntitlementService extends ChangeNotifier {
-  EntitlementService({UnlockGateway? mockGateway})
-      : _gateway = kDebugMode ? mockGateway : null;
+  EntitlementService({UnlockGateway? mockGateway, AppleUnlockGateway? apple})
+      : _gateway = kDebugMode ? mockGateway : null,
+        apple = _supportsApple || kDebugMode ? apple : null {
+    this.apple?.addListener(notifyListeners);
+  }
 
-  factory EntitlementService.forBuild() => EntitlementService(
-        mockGateway: mockEnabledForBuild ? _LocalMockGateway() : null,
-      );
+  factory EntitlementService.forBuild() {
+    if (_supportsApple) {
+      return EntitlementService(
+          apple: AppleUnlockGateway(StoreKitUnlockStore()));
+    }
+    return EntitlementService(
+      mockGateway: mockEnabledForBuild ? _LocalMockGateway() : null,
+    );
+  }
+
+  static bool get _supportsApple =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
+
+  final AppleUnlockGateway? apple;
+
+  void refreshApple() {
+    if (apple case final gateway?) unawaited(gateway.refresh());
+  }
 
   static const mockEnabledForBuild =
       kDebugMode && bool.fromEnvironment('MANABI_MOCK_PURCHASE');
@@ -26,7 +48,7 @@ class EntitlementService extends ChangeNotifier {
   bool _busy = false;
   bool _disposed = false;
   bool get canMockPurchase => _gateway != null;
-  bool get isFull => canMockPurchase && _unlocked;
+  bool get isFull => apple?.isOwned == true || (canMockPurchase && _unlocked);
 
   Future<bool> purchase() => _update(purchase: true);
   Future<bool> restore() => _update(purchase: false);
@@ -62,6 +84,8 @@ class EntitlementService extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    apple?.removeListener(notifyListeners);
+    apple?.dispose();
     super.dispose();
   }
 }

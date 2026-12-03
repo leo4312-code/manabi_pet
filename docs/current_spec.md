@@ -27,4 +27,4 @@
 
 ## 無料体験と完全版
 
-無料体験の範囲、完全版の案内、開発用模擬購入は [完全版解放 Phase 1](full_unlock_phase1.md) を参照。
+無料体験の範囲と模擬購入は [Phase 1](full_unlock_phase1.md)、Apple購入と権限検証は [Phase 2](apple_iap_phase2.md) を参照。

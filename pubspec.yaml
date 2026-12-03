@@ -12,6 +12,7 @@ dependencies:
   material_ui: any
   shared_preferences: ^2.3.0
   audioplayers: ^6.5.1
+  in_app_purchase: ^3.3.1
 
 dev_dependencies:
   flutter_test:
