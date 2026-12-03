@@ -1,3 +1,4 @@
+import 'support/full_entitlements.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:manabi_pet/app/app.dart';
 import 'package:manabi_pet/core/application/app_controller.dart';
@@ -22,7 +23,7 @@ void main() {
       SaveKeys.rugPlaced: true, // Ignore visibility for an unowned item.
     });
     final store = SharedPreferencesAppStore();
-    var controller = AppController(store);
+    var controller = AppController(store, entitlements: fullEntitlements());
     await controller.initialize();
 
     expect(controller.state.roomSpot(RoomFurniture.plant), RoomSpot.original);
@@ -37,7 +38,7 @@ void main() {
     await controller.flush();
     controller.dispose();
 
-    controller = AppController(store);
+    controller = AppController(store, entitlements: fullEntitlements());
     await controller.initialize();
     expect(controller.state.roomSpot(RoomFurniture.plant), RoomSpot.alternate);
     expect(controller.state.roomSpot(RoomFurniture.lamp), RoomSpot.original);
@@ -77,7 +78,8 @@ void main() {
       await tester.binding.setSurfaceSize(size);
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final store = FakeAppStore(AppSaveData(coins: 42, hasLamp: true));
-      await tester.pumpWidget(ManabiPetApp(store: store));
+      await tester.pumpWidget(
+          ManabiPetApp(entitlements: fullEntitlements(), store: store));
       await tester.pump();
       final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
       final lamp = find.byKey(const ValueKey('home-room-lamp'));
@@ -114,7 +116,8 @@ void main() {
   testWidgets('feeding prevents entry and edit mode pauses free roaming',
       (tester) async {
     final store = FakeAppStore(AppSaveData());
-    await tester.pumpWidget(ManabiPetApp(store: store));
+    await tester.pumpWidget(
+        ManabiPetApp(entitlements: fullEntitlements(), store: store));
     await tester.pump();
     final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
     home.careFeatures.feeding.feed('apple');

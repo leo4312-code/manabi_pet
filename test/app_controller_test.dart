@@ -1,3 +1,4 @@
+import 'support/full_entitlements.dart';
 import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:manabi_pet/core/application/app_controller.dart';
@@ -190,7 +191,8 @@ void main() {
     test('LV$level first/repeat/48-hour reward rounding remains unchanged',
         () async {
       var now = DateTime(2026, 12, 1);
-      final c = AppController(FakeAppStore(AppSaveData()), now: () => now);
+      final c = AppController(FakeAppStore(AppSaveData()),
+          entitlements: fullEntitlements(), now: () => now);
       await c.initialize();
       int complete() =>
           c.completeLearning(c.beginLearning('かず', level)!)!.amount;
@@ -242,7 +244,8 @@ void main() {
       'kana rows keep independent rewards and unlock LV1 after experiencing a row',
       () async {
     var now = DateTime(2026, 12, 1);
-    final c = AppController(FakeAppStore(AppSaveData()), now: () => now);
+    final c = AppController(FakeAppStore(AppSaveData()),
+        entitlements: fullEntitlements(), now: () => now);
     await c.initialize();
     int complete(int row) =>
         c.completeLearning(c.beginLearning('もじ', 1, row: row)!)!.amount;

@@ -1,3 +1,4 @@
+import 'support/full_entitlements.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:manabi_pet/app/app.dart';
@@ -35,7 +36,7 @@ void main() {
       SaveKeys.clearedLevels: ['1'],
     });
     final store = SharedPreferencesAppStore();
-    final first = AppController(store);
+    final first = AppController(store, entitlements: fullEntitlements());
     await first.initialize();
     expect(first.state.outfit, isEmpty);
     expect(first.setAccessory(OutfitSlot.hat, Accessory.pinkRibbon), isFalse);
@@ -45,7 +46,7 @@ void main() {
     await first.flush();
     first.dispose();
 
-    final restarted = AppController(store);
+    final restarted = AppController(store, entitlements: fullEntitlements());
     await restarted.initialize();
     expect(restarted.state.outfit, {
       OutfitSlot.hat: Accessory.pointedHat,
@@ -91,7 +92,8 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(390, 680));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final store = FakeAppStore(AppSaveData());
-    await tester.pumpWidget(ManabiPetApp(store: store));
+    await tester.pumpWidget(
+        ManabiPetApp(entitlements: fullEntitlements(), store: store));
     await frame(tester);
     final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
     home.careFeatures.petting.tap();
@@ -145,7 +147,8 @@ void main() {
       'toilet flow rejects out of order and repeated taps, then awards once',
       (tester) async {
     final store = FakeAppStore(AppSaveData(friendship: 10));
-    await tester.pumpWidget(ManabiPetApp(store: store));
+    await tester.pumpWidget(
+        ManabiPetApp(entitlements: fullEntitlements(), store: store));
     await frame(tester);
     final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
     final features = home.careFeatures;

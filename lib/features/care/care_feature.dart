@@ -54,7 +54,9 @@ class CareContext {
   final void Function(CareLease, GrowthReaction) animateReaction;
 
   bool canStart(CareAction action) =>
-      canInteract() && coordinator.canStart(action);
+      canInteract() &&
+      controller.entitlements.allowsCare(action.id) &&
+      coordinator.canStart(action);
 
   /// Holds the lease until the route closes and closes the receipt on release.
   Future<void> runModal({
@@ -81,6 +83,7 @@ class CareContext {
     required String openingMessage,
     ValueChanged<bool>? onClosed,
   }) async {
+    if (!canStart(action)) return;
     final lease = begin(action);
     if (lease == null) return;
     final builder = prepare(lease);

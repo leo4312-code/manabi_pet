@@ -24,3 +24,7 @@
 - AppControllerが状態を更新し、AppStoreが永続化する。コイン、親密度、進捗、持ち物、着せ替え、音設定は再読み込み後も復元される。Webの保存は同じブラウザ環境とサイトのオリジンに紐づき、別端末への自動移行は行われない。[Controller](app_controller_refactoring.md)・[保存レイヤー](persistence_extraction.md)
 - 「おとな」を長押ししてBGM・効果音を個別に設定できる。BGMは初回操作後に開始し、ホームと学習で曲が切り替わる。ひらがな音声の再生中はBGMを下げる。[音響仕様](sound_design_v1.md)
 - お世話は機能ごとのディレクトリと共通レジストリを使う。[構成と責務](care_features_refactoring.md)・[画面と背景](visual_polish_v1.md)・[ふわまるの画像対応](fuwamaru_art_refresh.md)
+
+## 無料体験と完全版
+
+無料体験の範囲、完全版の案内、開発用模擬購入は [完全版解放 Phase 1](full_unlock_phase1.md) を参照。

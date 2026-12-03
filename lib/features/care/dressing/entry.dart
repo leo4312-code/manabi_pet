@@ -32,6 +32,7 @@ class DressingFeature implements CareFeature {
         openingMessage: 'すきな こものを えらんでね',
         prepare: (lease) => (_) => _DressingDialog(
               outfit: _care.controller.state.outfit,
+              allows: _care.controller.entitlements.allowsAccessory,
               select: (slot, item) {
                 if (lease.isCurrent &&
                     _care.controller.setAccessory(slot, item)) {
@@ -43,8 +44,10 @@ class DressingFeature implements CareFeature {
 }
 
 class _DressingDialog extends StatelessWidget {
-  const _DressingDialog({required this.outfit, required this.select});
+  const _DressingDialog(
+      {required this.outfit, required this.select, required this.allows});
   final Map<OutfitSlot, Accessory> outfit;
+  final bool Function(Accessory?) allows;
   final void Function(OutfitSlot, Accessory?) select;
 
   static const _slotNames = {
@@ -69,7 +72,11 @@ class _DressingDialog extends StatelessWidget {
                 child: Stack(fit: StackFit.expand, children: [
                   const ActivityBackdrop(),
                   FittedBox(
-                      fit: BoxFit.scaleDown, child: Fuwamaru(outfit: outfit)),
+                      fit: BoxFit.scaleDown,
+                      child: Fuwamaru(outfit: {
+                        for (final entry in outfit.entries)
+                          if (allows(entry.value)) entry.key: entry.value,
+                      })),
                 ]),
               ),
               Expanded(
@@ -120,11 +127,13 @@ class _DressingDialog extends StatelessWidget {
                   ChoiceChip(
                     key: ValueKey(item),
                     avatar: _icon(item),
-                    label: Text(accessoryArt[item]!.label),
+                    label: Text(allows(item)
+                        ? accessoryArt[item]!.label
+                        : '🔒 ${accessoryArt[item]!.label}'),
                     padding:
                         const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-                    selected: outfit[slot] == item,
-                    onSelected: (_) => select(slot, item),
+                    selected: allows(item) && outfit[slot] == item,
+                    onSelected: allows(item) ? (_) => select(slot, item) : null,
                   ),
                 ActionChip(
                   key: ValueKey(slot),
@@ -132,7 +141,7 @@ class _DressingDialog extends StatelessWidget {
                   label: const Text('はずす'),
                   padding:
                       const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
-                  onPressed: outfit.containsKey(slot)
+                  onPressed: outfit.containsKey(slot) && allows(outfit[slot])
                       ? () => select(slot, null)
                       : null,
                 ),

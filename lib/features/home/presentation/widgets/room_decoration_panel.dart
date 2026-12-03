@@ -9,11 +9,13 @@ class RoomDecorationPanel extends StatefulWidget {
     required this.data,
     required this.onArrange,
     required this.onDone,
+    required this.allowAlternate,
   });
 
   final AppSaveData data;
   final void Function(RoomFurniture, RoomSpot?) onArrange;
   final VoidCallback onDone;
+  final bool allowAlternate;
 
   @override
   State<RoomDecorationPanel> createState() => _RoomDecorationPanelState();
@@ -99,7 +101,10 @@ class _RoomDecorationPanelState extends State<RoomDecorationPanel> {
   }
 
   Widget _positions(RoomFurniture item) {
-    final current = widget.data.roomSpot(item);
+    final saved = widget.data.roomSpot(item);
+    final current = !widget.allowAlternate && saved == RoomSpot.alternate
+        ? RoomSpot.original
+        : saved;
     final (original, alternate) = switch (item) {
       RoomFurniture.rug => ('まんなか', 'てまえ'),
       RoomFurniture.lamp => ('ひだりのおく', 'ひだりのてまえ'),
@@ -117,10 +122,14 @@ class _RoomDecorationPanelState extends State<RoomDecorationPanel> {
         ])
           ChoiceChip(
             key: ValueKey('decorate-spot-${spot?.name ?? 'remove'}'),
-            label: Text(label),
+            label: Text(spot == RoomSpot.alternate && !widget.allowAlternate
+                ? '🔒 $label'
+                : label),
             selected: current == spot,
             padding: const EdgeInsets.symmetric(vertical: 11),
-            onSelected: (_) => widget.onArrange(item, spot),
+            onSelected: spot == RoomSpot.alternate && !widget.allowAlternate
+                ? null
+                : (_) => widget.onArrange(item, spot),
           ),
       ],
     );

@@ -1,3 +1,4 @@
+import '../../entitlements/full_unlock_dialog.dart';
 import '../../learning/presentation/parent_learning_report.dart';
 import '../application/free_roaming_controller.dart';
 import '../room_layout.dart';
@@ -141,7 +142,9 @@ class HomeScreenState extends State<HomeScreen> {
       mounted && !loading && !_controller.isDisposed && !_care.isDisposed;
 
   CareLease? _startCare(CareAction action) {
-    if (!_canInteract) return null;
+    if (!_canInteract || !_controller.entitlements.allowsCare(action.id)) {
+      return null;
+    }
     final lease = _care.begin(action);
     if (lease != null) {
       _ownedLeases.add(lease);
@@ -286,6 +289,12 @@ class HomeScreenState extends State<HomeScreen> {
       context: context,
       builder: (dialogContext) => ParentLearningReport(
         data: _appState,
+        fullAccess: _controller.entitlements.isFull,
+        onFullEdition: () => showDialog<void>(
+          context: dialogContext,
+          builder: (_) =>
+              FullUnlockDialog(entitlements: _controller.entitlements),
+        ),
         onAudioSettings: () {
           AudioScope.cue(dialogContext, SoundCue.tap);
           showDialog<void>(
@@ -424,24 +433,26 @@ class HomeScreenState extends State<HomeScreen> {
                     width: double.infinity,
                     height: 70,
                     child: FilledButton.tonal(
-                      onPressed: level > 1 && !cleared.contains(level - 1)
-                          ? null
-                          : () {
-                              Navigator.pop(dialogContext);
-                              if (topic == 'かず') {
-                                openCountingGame(level);
-                              } else if (topic == 'かたち') {
-                                openShapeGame(level);
-                              } else if (topic == 'もじ') {
-                                if (level == 1) {
-                                  _openKanaRows();
-                                } else {
-                                  openHiraganaGame(level);
-                                }
-                              } else {
-                                openChoiceGame(topic, level);
-                              }
-                            },
+                      onPressed:
+                          !_controller.entitlements.allowsLearning(level) ||
+                                  (level > 1 && !cleared.contains(level - 1))
+                              ? null
+                              : () {
+                                  Navigator.pop(dialogContext);
+                                  if (topic == 'かず') {
+                                    openCountingGame(level);
+                                  } else if (topic == 'かたち') {
+                                    openShapeGame(level);
+                                  } else if (topic == 'もじ') {
+                                    if (level == 1) {
+                                      _openKanaRows();
+                                    } else {
+                                      openHiraganaGame(level);
+                                    }
+                                  } else {
+                                    openChoiceGame(topic, level);
+                                  }
+                                },
                       child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
@@ -450,9 +461,11 @@ class HomeScreenState extends State<HomeScreen> {
                                     'LV$level  ${_levelTitle(topic, level)}',
                                     style: const TextStyle(fontSize: 18))),
                             Text(
-                                level > 1 && !cleared.contains(level - 1)
-                                    ? '🔒'
-                                    : '${cleared.contains(level) ? '✓  ' : '★  '}🪙${_reward(topic, level)}',
+                                !_controller.entitlements.allowsLearning(level)
+                                    ? '🔒 完全版'
+                                    : level > 1 && !cleared.contains(level - 1)
+                                        ? '🔒'
+                                        : '${cleared.contains(level) ? '✓  ' : '★  '}🪙${_reward(topic, level)}',
                                 style: const TextStyle(fontSize: 16)),
                           ]),
                     ),
@@ -544,7 +557,9 @@ class HomeScreenState extends State<HomeScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('ひとつ できたら つぎの ぎょうへ！'),
+                Text(_controller.entitlements.isFull
+                    ? 'ひとつ できたら つぎの ぎょうへ！'
+                    : 'あぎょうを れんしゅう できるよ。'),
                 const SizedBox(height: 12),
                 for (var row = 0;
                     row < HiraganaQuestionFactory.rows.length;
@@ -555,7 +570,9 @@ class HomeScreenState extends State<HomeScreen> {
                       width: double.infinity,
                       height: 58,
                       child: FilledButton.tonal(
-                        onPressed: row > 0 && !kanaClearedRows.contains(row - 1)
+                        onPressed: !_controller.entitlements
+                                    .allowsLearning(1, kanaRow: row) ||
+                                (row > 0 && !kanaClearedRows.contains(row - 1))
                             ? null
                             : () {
                                 Navigator.pop(dialogContext);
@@ -566,9 +583,12 @@ class HomeScreenState extends State<HomeScreen> {
                           children: [
                             Text(HiraganaQuestionFactory.rowNames[row],
                                 style: const TextStyle(fontSize: 19)),
-                            Text(row > 0 && !kanaClearedRows.contains(row - 1)
-                                ? '🔒'
-                                : '${kanaClearedRows.contains(row) ? '✓ ' : ''}🪙${_kanaRowReward(row)}'),
+                            Text(!_controller.entitlements
+                                    .allowsLearning(1, kanaRow: row)
+                                ? '🔒 完全版'
+                                : row > 0 && !kanaClearedRows.contains(row - 1)
+                                    ? '🔒'
+                                    : '${kanaClearedRows.contains(row) ? '✓ ' : ''}🪙${_kanaRowReward(row)}'),
                           ],
                         ),
                       ),
@@ -617,12 +637,13 @@ class HomeScreenState extends State<HomeScreen> {
           TextButton(
               onPressed: () => Navigator.pop(dialogContext),
               child: const Text('おへやへ')),
-          FilledButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                _openKanaRows();
-              },
-              child: const Text('つぎの ぎょうへ')),
+          if (_controller.entitlements.isFull)
+            FilledButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext);
+                  _openKanaRows();
+                },
+                child: const Text('つぎの ぎょうへ')),
         ],
       ),
     );
@@ -658,7 +679,9 @@ class HomeScreenState extends State<HomeScreen> {
   void _showReward(int reward, int level,
       {String subject = 'かず', bool firstClear = false}) {
     AudioScope.cue(context, SoundCue.coin);
-    final unlock = firstClear && level < 3;
+    final unlock = firstClear &&
+        level < 3 &&
+        _controller.entitlements.allowsLearning(level + 1);
     _showStateDialog(
       learning: true,
       context: context,
@@ -851,13 +874,21 @@ class HomeScreenState extends State<HomeScreen> {
                                 for (final item in RoomFurniture.values)
                                   if (_appState.roomSpot(item) != null) item,
                               },
-                              alternateFurniture: _appState.alternateFurniture,
+                              alternateFurniture:
+                                  _controller.entitlements.isFull
+                                      ? _appState.alternateFurniture
+                                      : const {},
                               jumping: jumping,
                               growthMotion: _growthMotion,
                               mood: petMood,
                               effect: petEffect,
                               heldItem: petHeldItem,
-                              outfit: _appState.outfit,
+                              outfit: {
+                                for (final entry in _appState.outfit.entries)
+                                  if (_controller.entitlements
+                                      .allowsAccessory(entry.value))
+                                    entry.key: entry.value,
+                              },
                               message: message,
                               pettingEnabled: careFeatures.petting.enabled,
                               onTap: careFeatures.petting.tap,
@@ -868,6 +899,7 @@ class HomeScreenState extends State<HomeScreen> {
                               RoomDecorationPanel(
                                 data: _appState,
                                 onArrange: _arrangeFurniture,
+                                allowAlternate: _controller.entitlements.isFull,
                                 onDone: _finishDecorating,
                               )
                             else
