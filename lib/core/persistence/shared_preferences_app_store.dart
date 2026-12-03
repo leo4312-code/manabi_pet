@@ -19,6 +19,7 @@ class SharedPreferencesAppStore implements AppStore {
       for (final key in SaveKeys.all) key: prefs.get(key),
       SaveKeys.outfit: prefs.get(SaveKeys.outfit),
       SaveKeys.audio: prefs.get(SaveKeys.audio),
+      SaveKeys.learningTelemetry: prefs.get(SaveKeys.learningTelemetry),
       SaveKeys.alternateFurniture: prefs.get(SaveKeys.alternateFurniture),
     });
   }

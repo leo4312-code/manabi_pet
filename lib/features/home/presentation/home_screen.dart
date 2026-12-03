@@ -1,3 +1,4 @@
+import '../../learning/presentation/parent_learning_report.dart';
 import '../application/free_roaming_controller.dart';
 import '../room_layout.dart';
 import 'widgets/room_decoration_panel.dart';
@@ -283,88 +284,15 @@ class HomeScreenState extends State<HomeScreen> {
     if (_care.isModalActive) return;
     _showStateDialog(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('保護者向け まなびレポート'),
-        content: SizedBox(
-          width: 510,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('分野ごとの学習進捗',
-                    style:
-                        TextStyle(fontSize: 19, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 12),
-                for (final topic in LearningReport.topics) ...[
-                  Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(topic, style: const TextStyle(fontSize: 17)),
-                        Text('${_cleared(topic).length}/3 レベル',
-                            style: const TextStyle(fontSize: 16)),
-                      ]),
-                  const SizedBox(height: 5),
-                  LinearProgressIndicator(
-                      value: _cleared(topic).length / 3, minHeight: 9),
-                  const SizedBox(height: 12),
-                ],
-                Text(
-                    '合計 ${LearningReport.totalCleared([
-                          for (final topic in LearningReport.topics)
-                            _cleared(topic).length
-                        ])} / ${LearningReport.topics.length * 3} レベル',
-                    style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.bold)),
-                const Divider(height: 26),
-                const Text('Prototype 10以降のクリア記録',
-                    style:
-                        TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 8),
-                for (final topic in LearningReport.topics)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 3),
-                    child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(topic),
-                          Text('${sessionCompletions[topic] ?? 0} 回'),
-                        ]),
-                  ),
-                const SizedBox(height: 12),
-                const Text('Prototype 11以降の学習サポート記録',
-                    style:
-                        TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
-                for (final topic in LearningReport.topics)
-                  Text(
-                      '$topic：再選択 ${v11Mistakes[topic] ?? 0} 回 / ヒント ${v11Hints[topic] ?? 0} 回'),
-                const SizedBox(height: 10),
-                Text(latestTopic == null
-                    ? '最近の記録：まだありません'
-                    : '最近の記録：$latestTopic（${LearningReport.formatDate(latestActivity)}）'),
-                const SizedBox(height: 12),
-                const Text(
-                    '※ レベルのクリア状況は従来のデータを含みます。回数と最近の記録はPrototype 10以降の完了分のみです。正答率や学習能力を評価するものではありません。',
-                    style: TextStyle(fontSize: 13)),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              AudioScope.cue(dialogContext, SoundCue.tap);
-              showDialog<void>(
-                context: dialogContext,
-                builder: (_) => AudioSettingsPanel(controller: _controller),
-              );
-            },
-            child: const Text('音の設定'),
-          ),
-          TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('とじる'))
-        ],
+      builder: (dialogContext) => ParentLearningReport(
+        data: _appState,
+        onAudioSettings: () {
+          AudioScope.cue(dialogContext, SoundCue.tap);
+          showDialog<void>(
+            context: dialogContext,
+            builder: (_) => AudioSettingsPanel(controller: _controller),
+          );
+        },
       ),
     );
   }
@@ -568,6 +496,8 @@ class HomeScreenState extends State<HomeScreen> {
         level: level,
         reward: _reward('かたち', level),
         onCompleted: () => _complete(session),
+        onAnswer: (question, correct) =>
+            _controller.recordLearningAnswer(session, question, correct),
         onActivity: (mistakes, hints) =>
             _recordActivity(session, mistakes, hints),
       ),
@@ -591,6 +521,8 @@ class HomeScreenState extends State<HomeScreen> {
         level: level,
         reward: _reward(topic, level),
         onCompleted: () => _complete(session),
+        onAnswer: (question, correct) =>
+            _controller.recordLearningAnswer(session, question, correct),
         onActivity: (mistakes, hints) =>
             _recordActivity(session, mistakes, hints),
       ),
@@ -711,6 +643,8 @@ class HomeScreenState extends State<HomeScreen> {
         reward: level == 1 ? _kanaRowReward(rowIndex) : _reward('もじ', level),
         onCompleted: () =>
             level == 1 ? _completeKanaRow(session) : _complete(session),
+        onAnswer: (question, correct) =>
+            _controller.recordLearningAnswer(session, question, correct),
         onActivity: (mistakes, hints) =>
             _recordActivity(session, mistakes, hints),
         onLetterResult: (kana, firstTry, usedHint) =>

@@ -243,18 +243,62 @@ class AppController extends ChangeNotifier {
     return true;
   }
 
+  void recordLearningAnswer(
+      LearningSession session, int question, bool correct) {
+    if (!_valid(session) || question < 1 || question < session._lastQuestion) {
+      return;
+    }
+    final first = question != session._lastQuestion;
+    if (first) {
+      session._lastQuestion = question;
+      session._questionSolved = false;
+      session._questions++;
+      if (correct) session._firstCorrect++;
+    }
+    // Some games allow changing the selection after a correct answer.
+    if (session._questionSolved) return;
+    session._answersSeen++;
+    if (correct) {
+      session._correct++;
+      session._questionSolved = true;
+    }
+  }
+
+  AppState _withLearningReport(
+      AppState state, LearningSession session, DateTime at,
+      {required bool completed}) {
+    if (session._answersSeen == 0) return state;
+    return state.copyWith(
+        learningTelemetry: state.learningTelemetry.record((
+      topic: session.topic,
+      level: session.level,
+      row: session.row,
+      at: at,
+      completed: completed
+    ), (
+      attempts: 1,
+      answers: session._answersSeen,
+      correct: session._correct,
+      questions: session._questions,
+      firstCorrect: session._firstCorrect
+    )));
+  }
+
   LearningUpdate? completeLearning(LearningSession session) {
     if (!_valid(session)) return null;
+    final now = _now();
     final result = LearningUpdates.complete(
         _state, session.topic, session.level,
         row: session.row,
         mistakes: session._mistakes,
         hints: session._hints,
-        now: _now());
+        now: now);
     session._completed = true;
     _sessions.remove(session);
-    _commit(result.state);
-    return result;
+    final next =
+        _withLearningReport(result.state, session, now, completed: true);
+    _commit(next);
+    return LearningUpdate(next, result.amount, result.firstClear);
   }
 
   CareSession? beginCare(String kind) {
@@ -285,8 +329,14 @@ class AppController extends ChangeNotifier {
 
   void closeSession(CommandSession session) {
     if (!identical(session._owner, this)) return;
+    final record = session is LearningSession &&
+        _valid(session) &&
+        session._answersSeen > 0;
     session._closed = true;
     _sessions.remove(session);
+    if (record) {
+      _commit(_withLearningReport(_state, session, _now(), completed: false));
+    }
   }
 
   @override
@@ -323,6 +373,12 @@ class LearningSession extends CommandSession {
   int _hints = 0;
   bool _activityRecorded = false;
   final Set<int> _answers = {};
+  int _lastQuestion = 0;
+  bool _questionSolved = false;
+  int _answersSeen = 0;
+  int _correct = 0;
+  int _questions = 0;
+  int _firstCorrect = 0;
 }
 
 class CareSession extends CommandSession {

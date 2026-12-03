@@ -209,6 +209,11 @@ void main() {
       expect(data.clearedLevels, {1});
       expect(data.shapeClearedLevels, {1});
       expect(data.v11Mistakes['かず'], 1);
+      final totals = data.learningTelemetry.levels[('かず', 1)]!;
+      expect(totals.attempts, attempt + 1);
+      expect(totals.answers, attempt + 2);
+      expect(totals.firstCorrect, attempt);
+      expect(totals.correct, attempt + 1);
       await tester.tap(find.text('おへやへ'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
