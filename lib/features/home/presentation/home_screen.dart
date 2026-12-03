@@ -1,4 +1,5 @@
 import '../../../widgets/activity_surface.dart';
+import '../../../widgets/kana_progress_panel.dart';
 import '../../../core/audio/audio_service.dart';
 import '../../audio/audio_scope.dart';
 import '../../audio/audio_settings_panel.dart';
@@ -83,6 +84,7 @@ class HomeScreenState extends State<HomeScreen> {
   static const _ink = Color(0xFF514E4B);
   final _random = Random();
   final QuestionRotation _countRotation = QuestionRotation();
+  final HiraganaQuestionFactory _kanaFactory = HiraganaQuestionFactory();
 
   bool jumping = false;
   String petMood = 'normal';
@@ -315,6 +317,7 @@ class HomeScreenState extends State<HomeScreen> {
                         ])} / ${LearningReport.topics.length * 3} レベル',
                     style: const TextStyle(
                         fontSize: 18, fontWeight: FontWeight.bold)),
+                KanaProgressPanel(data: _appState),
                 const Divider(height: 26),
                 const Text('Prototype 10以降のクリア記録',
                     style:
@@ -483,10 +486,10 @@ class HomeScreenState extends State<HomeScreen> {
                 ? 'かたち'
                 : 'いろと かたち',
         'もじ' => level == 1
-            ? 'おとを きいて えらぼう'
+            ? 'もじと おと'
             : level == 2
-                ? 'はじめの もじ'
-                : 'もじを いれよう',
+                ? 'おとを きいて えらぼう'
+                : 'にている もじ・ふくしゅう',
         _ => level == 1
             ? 'AB'
             : level == 2
@@ -524,11 +527,7 @@ class HomeScreenState extends State<HomeScreen> {
                               } else if (topic == 'かたち') {
                                 openShapeGame(level);
                               } else if (topic == 'もじ') {
-                                if (level == 1) {
-                                  _openKanaRows();
-                                } else {
-                                  openHiraganaGame(level);
-                                }
+                                _openKanaRows(level: level);
                               } else {
                                 openChoiceGame(topic, level);
                               }
@@ -612,21 +611,32 @@ class HomeScreenState extends State<HomeScreen> {
 
   int _kanaRowReward(int row) => _controller.rowReward(row);
 
-  void _openKanaRows() {
+  void _openKanaRows({int level = 1}) {
     _showStateDialog(
       learning: true,
       context: context,
       builder: (dialogContext) => ActivityDialog(
         palette: ActivityPalette.learning,
-        title: const Text('もじ LV1　ぎょうを えらぼう'),
+        title: Text('もじ LV$level　ぎょうを えらぼう'),
         content: SizedBox(
           width: 450,
           child: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('ひとつ できたら つぎの ぎょうへ！'),
+                Text(level == 1 ? 'ひとつ できたら つぎの ぎょうへ！' : 'すきな ぎょうで れんしゅうしよう！'),
                 const SizedBox(height: 12),
+                if (level > 1)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: FilledButton(
+                      onPressed: () {
+                        Navigator.pop(dialogContext);
+                        openHiraganaGame(level);
+                      },
+                      child: const Text('ぜんぶの もじ'),
+                    ),
+                  ),
                 for (var row = 0;
                     row < HiraganaQuestionFactory.rows.length;
                     row++)
@@ -636,20 +646,26 @@ class HomeScreenState extends State<HomeScreen> {
                       width: double.infinity,
                       height: 58,
                       child: FilledButton.tonal(
-                        onPressed: row > 0 && !kanaClearedRows.contains(row - 1)
+                        onPressed: level == 1 &&
+                                row > 0 &&
+                                !kanaClearedRows.contains(row - 1)
                             ? null
                             : () {
                                 Navigator.pop(dialogContext);
-                                openHiraganaGame(1, rowIndex: row);
+                                openHiraganaGame(level, rowIndex: row);
                               },
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(HiraganaQuestionFactory.rowNames[row],
                                 style: const TextStyle(fontSize: 19)),
-                            Text(row > 0 && !kanaClearedRows.contains(row - 1)
+                            Text(level == 1 &&
+                                    row > 0 &&
+                                    !kanaClearedRows.contains(row - 1)
                                 ? '🔒'
-                                : '${kanaClearedRows.contains(row) ? '✓ ' : ''}🪙${_kanaRowReward(row)}'),
+                                : level == 1
+                                    ? '${kanaClearedRows.contains(row) ? '✓ ' : ''}🪙${_kanaRowReward(row)}'
+                                    : '🪙${_reward('もじ', level)}'),
                           ],
                         ),
                       ),
@@ -709,11 +725,13 @@ class HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void openHiraganaGame(int level, {int rowIndex = 0}) {
+  void openHiraganaGame(int level, {int? rowIndex}) {
+    if (level == 1) rowIndex ??= 0;
     final session =
         _beginLearning('もじ', level, row: level == 1 ? rowIndex : null);
     if (session == null) return;
     var answerId = 0;
+    var selectionId = 0;
     _showStateDialog(
       learning: true,
       context: context,
@@ -721,13 +739,17 @@ class HomeScreenState extends State<HomeScreen> {
       builder: (_) => HiraganaGameDialog(
         level: level,
         rowIndex: rowIndex,
-        reward: level == 1 ? _kanaRowReward(rowIndex) : _reward('もじ', level),
+        progress: _appState,
+        questionFactory: _kanaFactory,
+        reward: level == 1 ? _kanaRowReward(rowIndex!) : _reward('もじ', level),
         onCompleted: () =>
             level == 1 ? _completeKanaRow(session) : _complete(session),
         onActivity: (mistakes, hints) =>
             _recordActivity(session, mistakes, hints),
         onLetterResult: (kana, firstTry, usedHint) =>
             _recordKanaLetter(session, kana, firstTry, usedHint, answerId++),
+        onAnswer: (kana, correct) => _controller
+            .recordKanaAttempt(session, kana, correct, answerId: selectionId++),
       ),
     ).whenComplete(() => _closeSession(session));
   }

@@ -17,6 +17,7 @@ class SharedPreferencesAppStore implements AppStore {
     final prefs = await _getPreferences();
     return _codec.decode({
       for (final key in SaveKeys.all) key: prefs.get(key),
+      for (final key in SaveKeys.kanaHistory) key: prefs.get(key),
       SaveKeys.outfit: prefs.get(SaveKeys.outfit),
       SaveKeys.audio: prefs.get(SaveKeys.audio),
     });

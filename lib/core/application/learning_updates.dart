@@ -10,6 +10,17 @@ class LearningUpdate {
 
 /// Pure progress/reward rules preserving level, row, and per-letter semantics.
 class LearningUpdates {
+  static AppState recordAttempt(AppState s, String kana, bool correct) =>
+      correct
+          ? s.copyWith(kanaCorrectAnswers: {
+              ...s.kanaCorrectAnswers,
+              kana: (s.kanaCorrectAnswers[kana] ?? 0) + 1,
+            })
+          : s.copyWith(kanaWrongAnswers: {
+              ...s.kanaWrongAnswers,
+              kana: (s.kanaWrongAnswers[kana] ?? 0) + 1,
+            });
+
   static LearningUpdate complete(AppState s, String topic, int level,
       {int? row,
       required int mistakes,
