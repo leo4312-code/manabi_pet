@@ -1,3 +1,4 @@
+import '../../../widgets/activity_surface.dart';
 import '../../../core/audio/audio_service.dart';
 import '../../audio/audio_scope.dart';
 import 'package:material_ui/material_ui.dart';
@@ -25,7 +26,9 @@ class PlayingFeature implements CareFeature {
     if (!_care.canStart(action)) return;
     _care.showDialog(
       context: _care.context(),
-      builder: (context) => AlertDialog(
+      builder: (context) => ActivityDialog(
+        palette: ActivityPalette.care,
+        headerArt: 'assets/backgrounds/home_room.jpg',
         title: const Text('🧸 なにで あそぶ？'),
         content: SizedBox(
           width: 350,

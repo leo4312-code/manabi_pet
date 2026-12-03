@@ -1,3 +1,4 @@
+import '../widgets/activity_surface.dart';
 import '../core/audio/audio_service.dart';
 import '../features/audio/audio_scope.dart';
 import 'dart:math';
@@ -182,7 +183,8 @@ class _ShapeGameDialogState extends State<ShapeGameDialog> {
   @override
   Widget build(BuildContext context) {
     final success = _selected == _question.correct;
-    return AlertDialog(
+    return ActivityDialog(
+      palette: ActivityPalette.learning,
       title: Text('かたち LV${widget.level}　$_round / 3'),
       content: SizedBox(
         width: 520,

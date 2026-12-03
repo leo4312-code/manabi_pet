@@ -1,3 +1,4 @@
+import '../../../widgets/activity_surface.dart';
 import '../../../core/audio/audio_service.dart';
 import '../../audio/audio_scope.dart';
 import 'dart:async';
@@ -86,6 +87,7 @@ class _ToiletDialogState extends State<ToiletDialog> {
           child: Stack(
             fit: StackFit.expand,
             children: [
+              const ActivityBackdrop(washRoom: true, tint: Color(0xFFE9F4F3)),
               if (_step == ToiletStep.complete)
                 const Center(child: Fuwamaru(mood: 'happy', effect: '✨'))
               else if (atSink) ...[
@@ -172,7 +174,8 @@ class _ToiletDialogState extends State<ToiletDialog> {
       ToiletStep.washing => 'あわで てを あらおう',
       ToiletStep.complete => 'じょうずに できたね！',
     };
-    return AlertDialog(
+    return ActivityDialog(
+      palette: ActivityPalette.care,
       title: const Text('🚽 トイレと てあらい'),
       content: SizedBox(
         width: 330,

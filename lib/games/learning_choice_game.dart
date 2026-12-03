@@ -1,3 +1,4 @@
+import '../widgets/activity_surface.dart';
 import '../core/audio/audio_service.dart';
 import '../features/audio/audio_scope.dart';
 import 'dart:math';
@@ -200,7 +201,8 @@ class _LearningChoiceGameDialogState extends State<LearningChoiceGameDialog> {
     final success = selected == question.correct;
     final title =
         widget.topic == LearningTopic.sorting ? 'なかまわけ' : 'おはなを ならべよう';
-    return AlertDialog(
+    return ActivityDialog(
+      palette: ActivityPalette.learning,
       title: Text('$title LV${widget.level}　$round / 3'),
       content: SizedBox(
         width: 550,
