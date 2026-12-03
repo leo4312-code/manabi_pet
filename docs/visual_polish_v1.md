@@ -18,6 +18,29 @@
 - 背景は `BoxFit.contain` で画像全体を表示し、余白はパネル色で埋める。お世話シーンでは、背景を既存のふわまる・設備・タッチ領域と別レイヤーに置く。ホームの部屋は基準ブランチの2:1の表示とサイズ調整を引き継いだ。
 - 共通ダイアログの主要ボタンは高さ48以上を基本とする。学習の出題・判定・報酬、既存の保存キー、音のイベント、AppController、CareCoordinatorは変更していない。依存関係とロックファイルに変更はない。
 
+## 検証結果
+
+Flutter 3.50.0 stable、Dart 3.14.0 で検証した。
+
+| コマンド | 結果 |
+| --- | --- |
+| `flutter pub get --enforce-lockfile` | 成功。ロックファイルの差分なし。 |
+| `flutter analyze` | 指摘なし。 |
+| `flutter test` | 236件成功（既存233件、追加3件）。 |
+| `flutter build web --release` | 成功。出力は `build/web`。 |
+
+追加したWidgetテストは、360 × 640、1024 × 768、1440 × 900で学習メニュー、ショップ、お風呂を開き、ダイアログが画面内に収まること、閉じるボタンが高さ48以上で押せること、背景画像に `BoxFit.contain` が指定されていること、お風呂のタッチ領域が反応可能なことを確認した。既存のテストで学習、ショップ、お世話、音、旧保存データとの互換性も検証した。
+
+### リリースビルドの表示
+
+| 画面 | 検証サイズ | スクリーンショット |
+| --- | --- | --- |
+| お風呂 | スマホ縦 390 × 720 | [お風呂](assets/visual_polish_v1/bath.png) |
+| 学習メニュー・かたちの問題 | iPad横相当 1024 × 768 | [学習メニュー](assets/visual_polish_v1/learn.png)・[かたちの問題](assets/visual_polish_v1/shapes.png) |
+| ショップ | PC 1440 × 900 | [ショップ](assets/visual_polish_v1/shop.png) |
+
+Codex CloudのChromiumで画面遷移と画像の読み込みを確認した。外部CDNの一部に接続できなかったため、撮影時はビルド同梱のCanvasKitとCloud上のNoto代替フォントを使用した。スクリーンショットの字形と字間はiPad Safariの表示と異なる場合がある。
+
 ## iPad Safariでの確認
 
 1. 横向きでホームを開き、部屋の窓・棚・床、家具、ふわまるが自然に見えることを確認する。
@@ -29,3 +52,9 @@
 ## 残課題
 
 iPad実機でのSafari表示とタッチ操作は未確認。食事・なでなで・おもちゃの演出にはホームの部屋を使用しており、それぞれの専用背景は制作していない。
+
+## GitHub
+
+- 作業ブランチは `feature/visual-polish-v1`。
+- 実装コミットは `5f62bba10deb52de7d11cdf90b2ceb76e45aa9c4`。
+- 基準ブランチ `feature/sound-design-v1` に対する [Draft PR #20](https://github.com/leo4312-code/manabi_pet/pull/20)。
