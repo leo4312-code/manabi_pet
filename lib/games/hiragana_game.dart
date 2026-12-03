@@ -1,5 +1,6 @@
 import '../core/audio/audio_service.dart';
 import '../features/audio/audio_scope.dart';
+import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
@@ -239,6 +240,9 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
   final _factory = HiraganaQuestionFactory();
   final _rotation = QuestionRotation();
   final AudioPlayer _player = AudioPlayer();
+  StreamSubscription<void>? _voiceCompletion;
+  VoidCallback? _releaseVoice;
+  int _voiceAttempt = 0;
   bool _playing = false;
   bool _heardQuestion = false;
   bool _voiceError = false;
@@ -316,12 +320,30 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
         : <HiraganaQuestion>[];
     _question = widget.level == 1 ? _rowQuestions.first : _nextQuestion();
     _player.setReleaseMode(ReleaseMode.stop);
+    _voiceCompletion = _player.onPlayerComplete.listen(
+      (_) => _endVoice(),
+      onError: (Object _) => _endVoice(),
+    );
   }
 
   @override
   void dispose() {
+    _voiceAttempt++;
+    _voiceCompletion?.cancel();
+    _endVoice();
     _player.dispose();
     super.dispose();
+  }
+
+  void _endVoice() {
+    _releaseVoice?.call();
+    _releaseVoice = null;
+  }
+
+  void _stopVoice() {
+    _voiceAttempt++;
+    _player.stop();
+    _endVoice();
   }
 
   Future<void> _playQuestion() async {
@@ -337,20 +359,23 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
       _playing = true;
       _voiceError = false;
     });
+    final attempt = ++_voiceAttempt;
+    _endVoice();
+    _releaseVoice = AudioScope.of(context)?.beginVoice();
     try {
       // The playback begins only after the child taps the button.
       // A single sound file is used, never the browser's TTS engine.
-      AudioScope.of(context)?.stopEffects();
       await _player.play(AssetSource('audio/hiragana/$file'));
-      if (mounted) {
+      if (mounted && attempt == _voiceAttempt) {
         setState(() => _heardQuestion = true);
       }
-    } catch (e) {
-      if (mounted) {
+    } catch (_) {
+      if (attempt == _voiceAttempt) _endVoice();
+      if (mounted && attempt == _voiceAttempt) {
         setState(() => _voiceError = true);
       }
     } finally {
-      if (mounted) {
+      if (mounted && attempt == _voiceAttempt) {
         setState(() => _playing = false);
       }
     }
@@ -397,12 +422,12 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
     );
     if (_round == _questionCount) {
       _finishing = true;
-      _player.stop();
+      _stopVoice();
       Navigator.of(context).pop();
       widget.onActivity?.call(_mistakes, _hintsUsed);
       widget.onCompleted();
     } else {
-      _player.stop();
+      _stopVoice();
       setState(() {
         _round++;
         _question =
@@ -412,6 +437,7 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
         _showHint = false;
         _hintCounted = false;
         _heardQuestion = false;
+        _playing = false;
         _voiceError = false;
       });
     }

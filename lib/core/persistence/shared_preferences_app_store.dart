@@ -32,7 +32,7 @@ class SharedPreferencesAppStore implements AppStore {
     }
     if (!values.containsKey(SaveKeys.audio) &&
         prefs.containsKey(SaveKeys.audio)) {
-      await prefs.setStringList(SaveKeys.audio, const []);
+      await prefs.setStringList(SaveKeys.audio, _codec.encodeAudio(data.audio));
     }
     for (final entry in values.entries) {
       final value = entry.value;

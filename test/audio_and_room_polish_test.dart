@@ -14,7 +14,11 @@ class _RecordingOutput implements AudioOutput {
   final calls = <String>[];
 
   @override
-  Future<void> startMusic() async => calls.add('startMusic');
+  Future<void> startMusic(MusicTrack track, {required bool ducked}) async =>
+      calls.add('start:${track.name}:$ducked');
+  @override
+  Future<void> setMusicDucked(MusicTrack track, bool ducked) async =>
+      calls.add('duck:${track.name}:$ducked');
   @override
   Future<void> stopMusic() async => calls.add('stopMusic');
   @override
@@ -23,6 +27,16 @@ class _RecordingOutput implements AudioOutput {
   Future<void> stopEffects() async => calls.add('stopEffects');
   @override
   Future<void> dispose() async => calls.add('dispose');
+}
+
+class _BlockedOutput extends _RecordingOutput {
+  int attempts = 0;
+
+  @override
+  Future<void> startMusic(MusicTrack track, {required bool ducked}) async {
+    attempts++;
+    throw StateError('Autoplay blocked');
+  }
 }
 
 void main() {
@@ -47,10 +61,19 @@ void main() {
     reopened.setAudioSettings((music: false, effects: true));
     await reopened.flush();
     expect((await store.load()).audio, (music: false, effects: true));
+    reopened.setAudioSettings((music: false, effects: false));
+    await reopened.flush();
+    expect((await store.load()).audio, (music: false, effects: false));
     reopened.setAudioSettings(defaultAudioSettings);
     await reopened.flush();
     expect((await store.load()).audio, defaultAudioSettings);
     reopened.dispose();
+  });
+
+  test('old explicit mute remains off with the new defaults', () async {
+    SharedPreferences.setMockInitialValues({SaveKeys.audio: <String>[]});
+    expect((await SharedPreferencesAppStore().load()).audio,
+        (music: false, effects: false));
   });
 
   test('BGM needs a gesture and stops on route, lifecycle and mute changes',
@@ -58,31 +81,31 @@ void main() {
     final output = _RecordingOutput();
     final service = AudioService(output: output);
     service.configure((music: true, effects: true));
-    service.setHomeVisible(true);
+    service.setScene(MusicTrack.home);
     await service.settle();
     expect(output.calls, isEmpty);
     service.unlock();
     await service.settle();
-    expect(output.calls, ['startMusic']);
+    expect(output.calls, ['start:home:false']);
 
-    service.setHomeVisible(false);
+    service.setScene(null);
     await service.settle();
     expect(output.calls.last, 'stopMusic');
     await service.play(SoundCue.success);
     expect(output.calls.last, 'success');
-    service.setHomeVisible(true);
+    service.setScene(MusicTrack.home);
     await service.settle();
-    expect(output.calls.last, 'startMusic');
+    expect(output.calls.last, 'start:home:false');
 
     service.setForeground(false);
     await service.settle();
-    expect(output.calls, containsAllInOrder(['startMusic', 'stopMusic']));
+    expect(output.calls, containsAllInOrder(['start:home:false', 'stopMusic']));
     await service.play(SoundCue.coin);
     expect(output.calls, isNot(contains('coin')));
     service.setForeground(true);
     await service.settle();
-    expect(output.calls.last, 'startMusic');
-    service.configure(defaultAudioSettings);
+    expect(output.calls.last, 'start:home:false');
+    service.configure((music: false, effects: false));
     await service.settle();
     expect(output.calls.where((event) => event == 'stopMusic'), hasLength(3));
     await service.play(SoundCue.tap);
@@ -91,10 +114,69 @@ void main() {
     expect(output.calls.last, 'dispose');
   });
 
+  test('route switches stop the previous player and speech ducks the new track',
+      () async {
+    final output = _RecordingOutput();
+    final service = AudioService(output: output);
+    service.setScene(MusicTrack.home);
+    service.unlock();
+    await service.settle();
+
+    service.setScene(null);
+    service.setScene(MusicTrack.learning);
+    await service.settle();
+    expect(output.calls,
+        ['start:home:false', 'stopMusic', 'start:learning:false']);
+
+    await Future.wait(List.generate(12, (_) => service.play(SoundCue.tap)));
+    expect(output.calls.where((call) => call == 'tap'), hasLength(1));
+    final release = service.beginVoice();
+    await service.settle();
+    await service.play(SoundCue.error);
+    expect(output.calls,
+        containsAllInOrder(['stopEffects', 'duck:learning:true']));
+    expect(output.calls, isNot(contains('error')));
+    release();
+    release();
+    await service.settle();
+    expect(output.calls.where((call) => call == 'duck:learning:false'),
+        hasLength(1));
+
+    service.setScene(null);
+    await service.settle();
+    expect(output.calls.last, 'stopMusic');
+    await service.dispose();
+  });
+
+  test('autoplay failure retries only on gestures and stays bounded', () async {
+    final output = _BlockedOutput();
+    final service = AudioService(output: output);
+    service.setScene(MusicTrack.home);
+    service.unlock();
+    await service.settle();
+    expect(output.attempts, 1);
+    service.setForeground(false);
+    service.setForeground(true);
+    await service.settle();
+    expect(output.attempts, 1);
+    service.unlock();
+    await service.settle();
+    for (var i = 0; i < 5; i++) {
+      service.unlock();
+    }
+    await service.settle();
+    expect(output.attempts, 2);
+    service.setScene(MusicTrack.learning);
+    await service.settle();
+    expect(output.attempts, 3);
+    await service.dispose();
+  });
+
   testWidgets('bundles every WAV and the room background', (tester) async {
     await tester.runAsync(() async {
       for (final path in [
         'assets/audio/music/home.wav',
+        'assets/audio/music/learning.wav',
         for (final cue in SoundCue.values)
           'assets/audio/effects/${cue.name}.wav',
       ]) {
@@ -140,10 +222,14 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(tester.takeException(), isNull, reason: 'audio settings');
+    output.calls.clear();
     await tester.tap(find.widgetWithText(SwitchListTile, 'BGM'));
     await tester.tap(find.widgetWithText(SwitchListTile, '効果音'));
     await tester.pump();
-    expect(output.calls, isNot(contains('startMusic')));
+    await tester.tap(find.widgetWithText(SwitchListTile, 'BGM'));
+    await tester.tap(find.widgetWithText(SwitchListTile, '効果音'));
+    await tester.pump();
+    expect(output.calls, isNot(contains('start:home:false')));
     await tester.tap(find.text('もどる').last);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -155,13 +241,14 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(tester.takeException(), isNull, reason: 'return to room');
-    expect(output.calls, contains('startMusic'));
+    expect(output.calls, contains('start:home:false'));
     final menu = find.text('まなぶ');
     await tester.ensureVisible(menu);
     await tester.tap(menu);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(output.calls, containsAll(['tap', 'stopMusic']));
+    expect(output.calls,
+        containsAll(['tap', 'stopMusic', 'start:learning:false']));
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     await service.dispose();

@@ -1,3 +1,3 @@
 typedef AudioSettings = ({bool music, bool effects});
 
-const AudioSettings defaultAudioSettings = (music: false, effects: false);
+const AudioSettings defaultAudioSettings = (music: true, effects: true);

@@ -1,3 +1,5 @@
+import '../../../core/audio/audio_service.dart';
+import '../../audio/audio_scope.dart';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
@@ -53,6 +55,7 @@ class _BathingDialogState extends State<BathingDialog>
   void _startShower() {
     if (!_session.startShower()) return;
     setState(() {});
+    AudioScope.cue(context, SoundCue.shower);
     _shower.forward(from: 0);
   }
 

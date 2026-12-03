@@ -175,10 +175,13 @@ class HomeScreenState extends State<HomeScreen> {
     required BuildContext context,
     required WidgetBuilder builder,
     bool barrierDismissible = true,
+    bool learning = false,
   }) =>
       showDialog<void>(
         context: context,
         barrierDismissible: barrierDismissible,
+        routeSettings:
+            learning ? const RouteSettings(name: learningAudioRoute) : null,
         builder: (dialogContext) => ListenableBuilder(
           listenable: _controller,
           builder: (context, _) => builder(context),
@@ -354,6 +357,7 @@ class HomeScreenState extends State<HomeScreen> {
     if (!_canInteract) return;
     _react('thinking', '💭', durationMs: 2400);
     _showStateDialog(
+      learning: true,
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('なにを まなぶ？'),
@@ -474,6 +478,7 @@ class HomeScreenState extends State<HomeScreen> {
 
   void _openLevelSelection(String topic) {
     _showStateDialog(
+      learning: true,
       context: context,
       builder: (dialogContext) {
         final cleared = _cleared(topic);
@@ -555,6 +560,7 @@ class HomeScreenState extends State<HomeScreen> {
     final session = _beginLearning('かたち', level);
     if (session == null) return;
     _showStateDialog(
+      learning: true,
       context: context,
       barrierDismissible: false,
       builder: (_) => ShapeGameDialog(
@@ -571,6 +577,7 @@ class HomeScreenState extends State<HomeScreen> {
     final session = _beginLearning(topic, level);
     if (session == null) return;
     _showStateDialog(
+      learning: true,
       context: context,
       barrierDismissible: false,
       builder: (_) => LearningChoiceGameDialog(
@@ -588,6 +595,7 @@ class HomeScreenState extends State<HomeScreen> {
 
   void _openKanaRows() {
     _showStateDialog(
+      learning: true,
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('もじ LV1　ぎょうを えらぼう'),
@@ -657,6 +665,7 @@ class HomeScreenState extends State<HomeScreen> {
     _react('happy', '✨');
     _jump();
     _showStateDialog(
+      learning: true,
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(firstRowClear ? '🌟 はじめての クリア！' : '🎉 また できたね！'),
@@ -685,6 +694,7 @@ class HomeScreenState extends State<HomeScreen> {
     if (session == null) return;
     var answerId = 0;
     _showStateDialog(
+      learning: true,
       context: context,
       barrierDismissible: false,
       builder: (_) => HiraganaGameDialog(
@@ -727,6 +737,7 @@ class HomeScreenState extends State<HomeScreen> {
     var completing = false;
 
     _showStateDialog(
+      learning: true,
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => StatefulBuilder(
@@ -853,6 +864,7 @@ class HomeScreenState extends State<HomeScreen> {
     AudioScope.cue(context, SoundCue.coin);
     final unlock = firstClear && level < 3;
     _showStateDialog(
+      learning: true,
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(firstClear ? '🌟 はじめての クリア！' : '🎉 また できたね！'),
