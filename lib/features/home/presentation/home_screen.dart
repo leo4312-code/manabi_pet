@@ -91,10 +91,6 @@ class HomeScreenState extends State<HomeScreen> {
   int _jumpSerial = 0;
   Timer? _jumpTimer;
   static const _reactionAction = CareAction('reaction', CarePolicy.incidental);
-  static const _idleAction = CareAction('idle-growth', CarePolicy.incidental);
-  Timer? _idleReactionTimer;
-  final _idleRandom = Random();
-  GrowthReaction? _lastIdleReaction;
   (int, GrowthReaction)? _growthMotion;
   late final CareFeatureRegistry careFeatures;
   String message = 'ふわまるを タップしたり なでたりしてね！';
@@ -132,7 +128,6 @@ class HomeScreenState extends State<HomeScreen> {
     _controller.addListener(_onStateChanged);
     // Errors remain available on the controller; never save fallback defaults.
     _controller.initialize().catchError((Object error) {});
-    _scheduleIdleReaction();
   }
 
   void _onStateChanged() {
@@ -170,7 +165,6 @@ class HomeScreenState extends State<HomeScreen> {
   }
 
   void _stopCare() {
-    _idleReactionTimer?.cancel();
     _cancelJump();
     if (_ownsCare) {
       _care.dispose();
@@ -187,8 +181,6 @@ class HomeScreenState extends State<HomeScreen> {
     bool barrierDismissible = true,
     bool learning = false,
   }) {
-    final current = _care.active;
-    if (current?.action == _idleAction) current!.cancel();
     return showDialog<void>(
       context: context,
       barrierDismissible: barrierDismissible,
@@ -225,36 +217,6 @@ class HomeScreenState extends State<HomeScreen> {
     }
     if (_ownsController) _controller.dispose();
     super.dispose();
-  }
-
-  void _scheduleIdleReaction() {
-    _idleReactionTimer =
-        Timer(Duration(milliseconds: 8000 + _idleRandom.nextInt(7001)), () {
-      if (!_homeDisposing && !_controller.isDisposed && !_care.isDisposed) {
-        _playIdleReaction();
-        _scheduleIdleReaction();
-      }
-    });
-  }
-
-  void _playIdleReaction() {
-    final lifecycle = WidgetsBinding.instance.lifecycleState;
-    if (!_canInteract ||
-        _care.active != null ||
-        (lifecycle != null && lifecycle != AppLifecycleState.resumed) ||
-        ModalRoute.isCurrentOf(context) != true ||
-        MediaQuery.disableAnimationsOf(context)) {
-      return;
-    }
-    final available = GrowthReaction.unlocked(friendship)
-        .where((reaction) => reaction != _lastIdleReaction)
-        .toList();
-    final reaction = available[_idleRandom.nextInt(available.length)];
-    final lease = _startCare(_idleAction);
-    if (lease == null) return;
-    _lastIdleReaction = reaction;
-    _animateGrowthReaction(lease, reaction);
-    lease.scheduleEnd(reaction.duration);
   }
 
   void _animateGrowthReaction(CareLease lease, GrowthReaction reaction) {
@@ -1135,6 +1097,8 @@ class HomeScreenState extends State<HomeScreen> {
                           ),
                           const SizedBox(height: 16),
                           HomeRoom(
+                            careCoordinator: _care,
+                            roamingEnabled: _canInteract,
                             // Leave vertical space for the header and menu.
                             maxSceneHeight: constraints.maxHeight * .50,
                             friendship: friendship,
