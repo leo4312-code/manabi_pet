@@ -142,7 +142,7 @@ void main() {
     expect(tester.state(find.byType(PetInteraction)), same(gesture));
     expect(tester.state(find.byType(Fuwamaru)), same(character));
     expect(home.friendship, 21);
-    expect(find.text('🪴'), findsOneWidget);
+    expect(find.byKey(const ValueKey('home-room-plant')), findsOneWidget);
     expect(store.loadCalls, 1);
     expect(store.saves.length, 4);
     await tester.pump(const Duration(milliseconds: 1500));

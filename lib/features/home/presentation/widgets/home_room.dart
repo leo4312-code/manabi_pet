@@ -118,8 +118,10 @@ class HomeRoom extends StatelessWidget {
     const footAnchor = Alignment(0, .72);
     // The skirting board ends at about 77% of the artwork height.
     const floorTop = .77;
-    final furnitureSize = height * .17;
-    final floorInset = height * (1 - floorTop) * .39;
+    final sideFurnitureWidth = height * .20;
+    final floorHeight = height * (1 - floorTop);
+    final floorInset = floorHeight * .39;
+    final rugFrontInset = height * .04;
     return Stack(
       alignment: Alignment.bottomCenter,
       children: [
@@ -127,26 +129,42 @@ class HomeRoom extends StatelessWidget {
           Positioned(
             left: width * .12,
             bottom: floorInset,
-            child: Text('💡', style: TextStyle(fontSize: furnitureSize)),
+            width: sideFurnitureWidth,
+            height: height * .23,
+            child: Image.asset(
+              'assets/furniture/lamp_lit.png',
+              key: const ValueKey('home-room-lamp'),
+              semanticLabel: 'ランプ',
+              fit: BoxFit.contain,
+              alignment: Alignment.bottomCenter,
+            ),
           ),
         if (hasPlant && plantPlaced)
           Positioned(
             right: width * .13,
             bottom: floorInset,
-            child: Text('🪴', style: TextStyle(fontSize: furnitureSize)),
+            width: sideFurnitureWidth,
+            height: height * .19,
+            child: Image.asset(
+              'assets/furniture/plant.png',
+              key: const ValueKey('home-room-plant'),
+              semanticLabel: 'おはな',
+              fit: BoxFit.contain,
+              alignment: Alignment.bottomCenter,
+            ),
           ),
         if (hasRug && rugPlaced)
           Positioned(
-            bottom: floorInset,
-            child: Container(
+            // Keep the back edge on the floor and the front edge below the feet.
+            bottom: rugFrontInset,
+            width: width * .49,
+            height: floorHeight - rugFrontInset,
+            child: Image.asset(
+              'assets/furniture/rug.png',
               key: const ValueKey('home-room-rug'),
-              width: width * .49,
-              height: height * .10,
-              decoration: BoxDecoration(
-                color: const Color(0xFFE8C7E4),
-                borderRadius: BorderRadius.circular(100),
-                border: Border.all(color: const Color(0xFFD5ACD1), width: 2),
-              ),
+              semanticLabel: 'ラグ',
+              fit: BoxFit.contain,
+              alignment: Alignment.bottomCenter,
             ),
           ),
         Positioned(
