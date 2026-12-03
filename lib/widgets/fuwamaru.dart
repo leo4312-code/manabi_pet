@@ -16,12 +16,14 @@ class Fuwamaru extends StatefulWidget {
       this.friendship = 0,
       this.outfit = const {},
       this.heldItem = '',
+      this.grounded = false,
       this.growthMotion});
   final String mood;
   final String effect;
   final int friendship;
   final String heldItem;
   final (int, GrowthReaction)? growthMotion;
+  final bool grounded;
   final Map<OutfitSlot, Accessory> outfit;
 
   @override
@@ -56,9 +58,10 @@ class _FuwamaruState extends State<Fuwamaru> with TickerProviderStateMixin {
     _idle = AnimationController(
       vsync: this,
       duration: _idleDuration,
-    )..repeat();
+    );
     _growth = AnimationController(vsync: this);
     _animation = Listenable.merge([_idle, _growth]);
+    _updateIdle();
     _updateGrowth();
   }
 
@@ -66,9 +69,9 @@ class _FuwamaruState extends State<Fuwamaru> with TickerProviderStateMixin {
   void didUpdateWidget(covariant Fuwamaru oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.growthMotion != oldWidget.growthMotion) _updateGrowth();
-    if (_idle.duration != _idleDuration) {
-      _idle.duration = _idleDuration;
-      _idle.repeat();
+    if (widget.grounded != oldWidget.grounded ||
+        _idle.duration != _idleDuration) {
+      _updateIdle();
     }
   }
 
@@ -77,6 +80,15 @@ class _FuwamaruState extends State<Fuwamaru> with TickerProviderStateMixin {
     _idle.dispose();
     _growth.dispose();
     super.dispose();
+  }
+
+  void _updateIdle() {
+    if (widget.grounded) {
+      _idle.stop();
+    } else {
+      _idle.duration = _idleDuration;
+      _idle.repeat();
+    }
   }
 
   String _assetPath(String mood) {
@@ -118,7 +130,9 @@ class _FuwamaruState extends State<Fuwamaru> with TickerProviderStateMixin {
     return AnimatedBuilder(
       animation: _animation,
       builder: (context, child) {
-        final bob = sin(_idle.value * 2 * pi) * (sleeping ? 2.0 : 3.0);
+        final bob = widget.grounded
+            ? 0.0
+            : sin(_idle.value * 2 * pi) * (sleeping ? 2.0 : 3.0);
         final art = SizedBox(
           width: 250,
           height: 205,

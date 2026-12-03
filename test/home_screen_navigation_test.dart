@@ -63,7 +63,7 @@ void main() {
     ('おひるね', '🌙 ふわまるの おひるね', 'やめて おへやへ'),
     ('おみせ', '🛍️ ふわまるの おみせ', 'おへやへ'),
     ('あそぶ', '🧸 なにで あそぶ？', 'もどる'),
-    ('おへや', '🏡 おへやを かざろう', 'おへやへ'),
+    ('もようがえ', '🏡 もようがえ', 'おへやへ'),
   ]) {
     testWidgets('home menu ${menu.$1} opens and returns without reloading',
         (tester) async {
@@ -205,8 +205,8 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final store = await showHome(tester);
-    await openMenu(tester, 'おへや');
-    expect(find.text('🏡 おへやを かざろう'), findsOneWidget);
+    await openMenu(tester, 'もようがえ');
+    expect(find.text('🏡 もようがえ'), findsOneWidget);
     await closeMenu(tester, 'おへやへ');
     expect(tester.takeException(), isNull);
     expect(store.saves, isEmpty);

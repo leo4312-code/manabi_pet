@@ -1,5 +1,6 @@
 import 'dart:convert';
 import '../model/outfit.dart';
+import '../model/room_furniture.dart';
 import '../audio/audio_settings.dart';
 import 'app_save_data.dart';
 import 'save_keys.dart';
@@ -11,6 +12,11 @@ class LegacySaveCodec {
   AppSaveData decode(Map<String, Object?> raw) => AppSaveData(
         audio: _audio(raw[SaveKeys.audio]),
         outfit: _outfit(raw[SaveKeys.outfit]),
+        alternateFurniture: {
+          if (raw[SaveKeys.alternateFurniture] case final List<Object?> ids)
+            for (final item in RoomFurniture.values)
+              if (ids.contains(item.name)) item,
+        },
         coins: (raw[SaveKeys.coins] as int?) ?? 20,
         friendship: (raw[SaveKeys.friendship] as int?) ?? 0,
         apples: (raw[SaveKeys.apples] as int?) ?? 1,
@@ -90,6 +96,11 @@ class LegacySaveCodec {
       SaveKeys.plantPlaced: data.plantPlaced,
       SaveKeys.rugPlaced: data.rugPlaced,
       SaveKeys.lampPlaced: data.lampPlaced,
+      if (data.alternateFurniture.isNotEmpty)
+        SaveKeys.alternateFurniture: [
+          for (final item in RoomFurniture.values)
+            if (data.alternateFurniture.contains(item)) item.name,
+        ],
       SaveKeys.clearedLevels: data.clearedLevels.map((v) => '$v').toList(),
       SaveKeys.shapeClearedLevels:
           data.shapeClearedLevels.map((v) => '$v').toList(),

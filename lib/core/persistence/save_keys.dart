@@ -16,6 +16,7 @@ class SaveKeys {
   static const plantPlaced = 'plant_placed';
   static const rugPlaced = 'rug_placed';
   static const lampPlaced = 'lamp_placed';
+  static const alternateFurniture = 'manabi_room_alternate_v1';
   static const clearedLevels = 'cleared_levels';
   static const shapeClearedLevels = 'shape_cleared_levels';
   static const sortingClearedLevels = 'sorting_cleared_levels';

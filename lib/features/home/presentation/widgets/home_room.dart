@@ -3,6 +3,9 @@ import 'package:manabi_pet/services/growth_reaction.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:manabi_pet/widgets/fuwamaru.dart';
 import 'package:manabi_pet/features/care/petting/pet_interaction.dart';
+import '../../../../core/care/care_coordinator.dart';
+import '../../room_layout.dart';
+import 'free_roaming_pet.dart';
 
 /// Room rendering. Gesture and character State objects stay in stable positions.
 class HomeRoom extends StatelessWidget {
@@ -11,14 +14,13 @@ class HomeRoom extends StatelessWidget {
     required this.maxSceneHeight,
     required this.friendship,
     required this.friendshipLabel,
-    required this.hasPlant,
-    required this.plantPlaced,
-    required this.hasRug,
-    required this.rugPlaced,
-    required this.hasLamp,
-    required this.lampPlaced,
+    required this.furniture,
+    required this.alternateFurniture,
+    this.decorating = false,
     required this.jumping,
     this.growthMotion,
+    this.careCoordinator,
+    this.roamingEnabled = false,
     required this.mood,
     required this.effect,
     required this.heldItem,
@@ -31,14 +33,13 @@ class HomeRoom extends StatelessWidget {
   final double maxSceneHeight;
   final int friendship;
   final String friendshipLabel;
-  final bool hasPlant;
-  final bool plantPlaced;
-  final bool hasRug;
-  final bool rugPlaced;
-  final bool hasLamp;
-  final bool lampPlaced;
+  final Set<RoomFurniture> furniture;
+  final Set<RoomFurniture> alternateFurniture;
+  final bool decorating;
   final bool jumping;
   final (int, GrowthReaction)? growthMotion;
+  final CareCoordinator? careCoordinator;
+  final bool roamingEnabled;
   final String mood;
   final String effect;
   final String heldItem;
@@ -106,72 +107,44 @@ class HomeRoom extends StatelessWidget {
       );
 
   Widget _scene(Size size) {
-    final height = size.height;
-    final width = size.width;
-    const compactSceneWidth = 340.0;
-    const wideSceneWidth = 800.0;
-    final wideFraction =
-        ((width - compactSceneWidth) / (wideSceneWidth - compactSceneWidth))
-            .clamp(0.0, 1.0);
-    final petArtScale = 1.0 - .16 * wideFraction;
+    final layout = RoomLayout(size,
+        furniture: furniture, alternateFurniture: alternateFurniture);
     // The normal sprite's feet sit at about 86% of its widget height.
     const footAnchor = Alignment(0, .72);
-    // The skirting board ends at about 77% of the artwork height.
-    const floorTop = .77;
-    final sideFurnitureWidth = height * .20;
-    final floorHeight = height * (1 - floorTop);
-    final floorInset = floorHeight * .39;
-    final rugFrontInset = height * .04;
     return Stack(
       alignment: Alignment.bottomCenter,
       children: [
-        if (hasLamp && lampPlaced)
-          Positioned(
-            left: width * .12,
-            bottom: floorInset,
-            width: sideFurnitureWidth,
-            height: height * .23,
-            child: Image.asset(
-              'assets/furniture/lamp_lit.png',
-              key: const ValueKey('home-room-lamp'),
-              semanticLabel: 'ランプ',
-              fit: BoxFit.contain,
-              alignment: Alignment.bottomCenter,
+        for (final item in [
+          RoomFurniture.rug,
+          RoomFurniture.lamp,
+          RoomFurniture.plant
+        ])
+          if (furniture.contains(item))
+            Positioned.fromRect(
+              rect: layout.furnitureBounds(item),
+              child: Image.asset(
+                switch (item) {
+                  RoomFurniture.lamp => 'assets/furniture/lamp_lit.png',
+                  RoomFurniture.plant => 'assets/furniture/plant.png',
+                  RoomFurniture.rug => 'assets/furniture/rug.png',
+                },
+                key: ValueKey('home-room-${item.name}'),
+                semanticLabel: switch (item) {
+                  RoomFurniture.lamp => 'ランプ',
+                  RoomFurniture.plant => 'おはな',
+                  RoomFurniture.rug => 'ラグ',
+                },
+                fit: BoxFit.contain,
+                alignment: Alignment.bottomCenter,
+              ),
             ),
-          ),
-        if (hasPlant && plantPlaced)
-          Positioned(
-            right: width * .13,
-            bottom: floorInset,
-            width: sideFurnitureWidth,
-            height: height * .19,
-            child: Image.asset(
-              'assets/furniture/plant.png',
-              key: const ValueKey('home-room-plant'),
-              semanticLabel: 'おはな',
-              fit: BoxFit.contain,
-              alignment: Alignment.bottomCenter,
-            ),
-          ),
-        if (hasRug && rugPlaced)
-          Positioned(
-            // Keep the back edge on the floor and the front edge below the feet.
-            bottom: rugFrontInset,
-            width: width * .49,
-            height: floorHeight - rugFrontInset,
-            child: Image.asset(
-              'assets/furniture/rug.png',
-              key: const ValueKey('home-room-rug'),
-              semanticLabel: 'ラグ',
-              fit: BoxFit.contain,
-              alignment: Alignment.bottomCenter,
-            ),
-          ),
-        Positioned(
-          key: const ValueKey('home-room-pet'),
-          bottom: height * .025,
-          height: height * .92,
-          child: PetInteraction(
+        FreeRoamingPet(
+          layout: layout,
+          coordinator: careCoordinator,
+          enabled: roamingEnabled,
+          centered: decorating,
+          friendship: friendship,
+          builder: (idleMotion, grounded) => PetInteraction(
             onTap: onTap,
             onPet: onPet,
             pettingEnabled: pettingEnabled,
@@ -183,14 +156,15 @@ class HomeRoom extends StatelessWidget {
                 curve: Curves.easeOutBack,
                 transform: Matrix4.translationValues(0, jumping ? -20 : 0, 0),
                 child: Transform.scale(
-                  scale: petArtScale,
+                  scale: layout.petArtScale,
                   alignment: footAnchor,
                   child: Fuwamaru(
                     mood: mood,
                     effect: effect,
                     friendship: friendship,
                     heldItem: heldItem,
-                    growthMotion: growthMotion,
+                    growthMotion: growthMotion ?? idleMotion,
+                    grounded: grounded,
                     outfit: outfit,
                   ),
                 ),

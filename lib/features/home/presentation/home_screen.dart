@@ -1,3 +1,6 @@
+import '../application/free_roaming_controller.dart';
+import '../room_layout.dart';
+import 'widgets/room_decoration_panel.dart';
 import '../../../widgets/activity_surface.dart';
 import '../../../core/audio/audio_service.dart';
 import '../../audio/audio_scope.dart';
@@ -91,10 +94,6 @@ class HomeScreenState extends State<HomeScreen> {
   int _jumpSerial = 0;
   Timer? _jumpTimer;
   static const _reactionAction = CareAction('reaction', CarePolicy.incidental);
-  static const _idleAction = CareAction('idle-growth', CarePolicy.incidental);
-  Timer? _idleReactionTimer;
-  final _idleRandom = Random();
-  GrowthReaction? _lastIdleReaction;
   (int, GrowthReaction)? _growthMotion;
   late final CareFeatureRegistry careFeatures;
   String message = 'ふわまるを タップしたり なでたりしてね！';
@@ -132,7 +131,6 @@ class HomeScreenState extends State<HomeScreen> {
     _controller.addListener(_onStateChanged);
     // Errors remain available on the controller; never save fallback defaults.
     _controller.initialize().catchError((Object error) {});
-    _scheduleIdleReaction();
   }
 
   void _onStateChanged() {
@@ -170,7 +168,6 @@ class HomeScreenState extends State<HomeScreen> {
   }
 
   void _stopCare() {
-    _idleReactionTimer?.cancel();
     _cancelJump();
     if (_ownsCare) {
       _care.dispose();
@@ -187,8 +184,6 @@ class HomeScreenState extends State<HomeScreen> {
     bool barrierDismissible = true,
     bool learning = false,
   }) {
-    final current = _care.active;
-    if (current?.action == _idleAction) current!.cancel();
     return showDialog<void>(
       context: context,
       barrierDismissible: barrierDismissible,
@@ -225,36 +220,6 @@ class HomeScreenState extends State<HomeScreen> {
     }
     if (_ownsController) _controller.dispose();
     super.dispose();
-  }
-
-  void _scheduleIdleReaction() {
-    _idleReactionTimer =
-        Timer(Duration(milliseconds: 8000 + _idleRandom.nextInt(7001)), () {
-      if (!_homeDisposing && !_controller.isDisposed && !_care.isDisposed) {
-        _playIdleReaction();
-        _scheduleIdleReaction();
-      }
-    });
-  }
-
-  void _playIdleReaction() {
-    final lifecycle = WidgetsBinding.instance.lifecycleState;
-    if (!_canInteract ||
-        _care.active != null ||
-        (lifecycle != null && lifecycle != AppLifecycleState.resumed) ||
-        ModalRoute.isCurrentOf(context) != true ||
-        MediaQuery.disableAnimationsOf(context)) {
-      return;
-    }
-    final available = GrowthReaction.unlocked(friendship)
-        .where((reaction) => reaction != _lastIdleReaction)
-        .toList();
-    final reaction = available[_idleRandom.nextInt(available.length)];
-    final lease = _startCare(_idleAction);
-    if (lease == null) return;
-    _lastIdleReaction = reaction;
-    _animateGrowthReaction(lease, reaction);
-    lease.scheduleEnd(reaction.duration);
   }
 
   void _animateGrowthReaction(CareLease lease, GrowthReaction reaction) {
@@ -1049,129 +1014,107 @@ class HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  static const _decorateAction =
+      CareAction('room-decoration', CarePolicy.exclusiveModal);
+
+  bool get _decorating => _care.active?.action == _decorateAction;
+
   void openRoom() {
-    if (_care.isModalActive) return;
-    if (!_canInteract) return;
-    _showStateDialog(
-        context: context,
-        builder: (dialogContext) => StatefulBuilder(
-              builder: (context, refresh) => ActivityDialog(
-                palette: ActivityPalette.shop,
-                title: const Text('🏡 おへやを かざろう'),
-                content: SizedBox(
-                    width: 400,
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      const Text('かざりを タップして きりかえよう',
-                          style: TextStyle(fontSize: 16)),
-                      const SizedBox(height: 12),
-                      _roomToggle('🪴 おはな', hasPlant, plantPlaced, () {
-                        if (!_controller.setRoomPlacement(
-                            'plant', !plantPlaced)) {
-                          return;
-                        }
-                        refresh(() {});
-                      }),
-                      _roomToggle('🧶 ラグ', hasRug, rugPlaced, () {
-                        if (!_controller.setRoomPlacement('rug', !rugPlaced)) {
-                          return;
-                        }
-                        refresh(() {});
-                      }),
-                      _roomToggle('💡 ランプ', hasLamp, lampPlaced, () {
-                        if (!_controller.setRoomPlacement(
-                            'lamp', !lampPlaced)) {
-                          return;
-                        }
-                        refresh(() {});
-                      }),
-                    ])),
-                actions: [
-                  TextButton(
-                      onPressed: () => Navigator.pop(dialogContext),
-                      child: const Text('おへやへ'))
-                ],
-              ),
-            ));
+    final active = _care.active;
+    if (!_canInteract ||
+        ModalRoute.isCurrentOf(context) != true ||
+        (active != null && active.action != FreeRoamingController.action)) {
+      return;
+    }
+    _startCare(_decorateAction);
   }
 
-  Widget _roomToggle(
-          String title, bool owned, bool placed, VoidCallback onTap) =>
-      Padding(
-          padding: const EdgeInsets.symmetric(vertical: 5),
-          child: SizedBox(
-              width: double.infinity,
-              height: 58,
-              child: FilledButton.tonal(
-                  onPressed: owned ? onTap : null,
-                  child: Text(
-                      !owned
-                          ? '$title（まだ もってないよ）'
-                          : '$title  ${placed ? '✓ かざってる' : 'かざる'}',
-                      style: const TextStyle(fontSize: 17)))));
+  void _arrangeFurniture(RoomFurniture item, RoomSpot? spot) {
+    if (_decorating) _controller.arrangeFurniture(item, spot);
+  }
+
+  void _finishDecorating() {
+    if (_decorating) _care.active?.end();
+  }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        backgroundColor: _cream,
-        body: SafeArea(
-          child: loading
-              ? const Center(child: CircularProgressIndicator())
-              : LayoutBuilder(
-                  builder: (context, constraints) => SingleChildScrollView(
-                    child: ConstrainedBox(
-                      constraints:
-                          BoxConstraints(minHeight: constraints.maxHeight),
-                      child: Padding(
-                        padding: EdgeInsets.all(
-                            constraints.maxWidth < 600 ? 12 : 20),
-                        child: Column(children: [
-                          HomeHeader(
-                            coins: coins,
-                            apples: apples,
-                            friendship: friendship,
-                            friendshipLabel:
-                                PetCatalog.friendshipStage(friendship),
-                            ink: _ink,
-                            onParentReport: _openParentReport,
-                          ),
-                          const SizedBox(height: 16),
-                          HomeRoom(
-                            // Leave vertical space for the header and menu.
-                            maxSceneHeight: constraints.maxHeight * .50,
-                            friendship: friendship,
-                            friendshipLabel:
-                                PetCatalog.friendshipStage(friendship),
-                            hasPlant: hasPlant,
-                            plantPlaced: plantPlaced,
-                            hasRug: hasRug,
-                            rugPlaced: rugPlaced,
-                            hasLamp: hasLamp,
-                            lampPlaced: lampPlaced,
-                            jumping: jumping,
-                            growthMotion: _growthMotion,
-                            mood: petMood,
-                            effect: petEffect,
-                            heldItem: petHeldItem,
-                            outfit: _appState.outfit,
-                            message: message,
-                            pettingEnabled: careFeatures.petting.enabled,
-                            onTap: careFeatures.petting.tap,
-                            onPet: careFeatures.petting.stroke,
-                          ),
-                          const SizedBox(height: 20),
-                          HomeMenu(
-                            ink: _ink,
-                            onLearning: openLearning,
-                            onCare: careFeatures.openMenu,
-                            nap: careFeatures.napping.shortcut,
-                            onShop: openShop,
-                            toys: careFeatures.playing.shortcut,
-                            onRoom: openRoom,
-                          ),
-                        ]),
+  Widget build(BuildContext context) => PopScope(
+        canPop: !_decorating,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _finishDecorating();
+        },
+        child: Scaffold(
+          backgroundColor: _cream,
+          body: SafeArea(
+            child: loading
+                ? const Center(child: CircularProgressIndicator())
+                : LayoutBuilder(
+                    builder: (context, constraints) => SingleChildScrollView(
+                      child: ConstrainedBox(
+                        constraints:
+                            BoxConstraints(minHeight: constraints.maxHeight),
+                        child: Padding(
+                          padding: EdgeInsets.all(
+                              constraints.maxWidth < 600 ? 12 : 20),
+                          child: Column(children: [
+                            HomeHeader(
+                              coins: coins,
+                              apples: apples,
+                              friendship: friendship,
+                              friendshipLabel:
+                                  PetCatalog.friendshipStage(friendship),
+                              ink: _ink,
+                              onParentReport: _openParentReport,
+                            ),
+                            const SizedBox(height: 16),
+                            HomeRoom(
+                              careCoordinator: _care,
+                              roamingEnabled: _canInteract && !_decorating,
+                              decorating: _decorating,
+                              // Leave vertical space for the header and menu.
+                              maxSceneHeight: constraints.maxHeight * .50,
+                              friendship: friendship,
+                              friendshipLabel:
+                                  PetCatalog.friendshipStage(friendship),
+                              furniture: {
+                                for (final item in RoomFurniture.values)
+                                  if (_appState.roomSpot(item) != null) item,
+                              },
+                              alternateFurniture: _appState.alternateFurniture,
+                              jumping: jumping,
+                              growthMotion: _growthMotion,
+                              mood: petMood,
+                              effect: petEffect,
+                              heldItem: petHeldItem,
+                              outfit: _appState.outfit,
+                              message: message,
+                              pettingEnabled: careFeatures.petting.enabled,
+                              onTap: careFeatures.petting.tap,
+                              onPet: careFeatures.petting.stroke,
+                            ),
+                            const SizedBox(height: 20),
+                            if (_decorating)
+                              RoomDecorationPanel(
+                                data: _appState,
+                                onArrange: _arrangeFurniture,
+                                onDone: _finishDecorating,
+                              )
+                            else
+                              HomeMenu(
+                                ink: _ink,
+                                onLearning: openLearning,
+                                onCare: careFeatures.openMenu,
+                                nap: careFeatures.napping.shortcut,
+                                onShop: openShop,
+                                toys: careFeatures.playing.shortcut,
+                                onRoom: openRoom,
+                              ),
+                          ]),
+                        ),
                       ),
                     ),
                   ),
-                ),
+          ),
         ),
       );
 }

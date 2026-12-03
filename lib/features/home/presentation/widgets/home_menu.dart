@@ -90,7 +90,7 @@ class HomeMenu extends StatelessWidget {
                   width: buttonWidth,
                   compact: compact,
                   emoji: '🏡',
-                  label: 'おへや',
+                  label: 'もようがえ',
                   action: onRoom,
                   color: const Color(0xFFFFE7B3),
                   ink: ink),

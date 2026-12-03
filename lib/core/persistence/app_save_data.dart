@@ -1,10 +1,12 @@
 import '../model/outfit.dart';
+import '../model/room_furniture.dart';
 import '../audio/audio_settings.dart';
 
 /// Immutable persistence values shared with the controller's current AppState.
 class AppSaveData {
   AppSaveData({
     Map<OutfitSlot, Accessory> outfit = const {},
+    Set<RoomFurniture> alternateFurniture = const {},
     this.audio = defaultAudioSettings,
     this.coins = 20,
     this.friendship = 0,
@@ -41,6 +43,13 @@ class AppSaveData {
     Map<int, DateTime> kanaRowLastCleared = const {},
   })  : outfit = Map.unmodifiable(outfit),
         plantPlaced = plantPlaced ?? hasPlant,
+        alternateFurniture = Set.unmodifiable(alternateFurniture.where(
+          (item) => switch (item) {
+            RoomFurniture.lamp => hasLamp && lampPlaced,
+            RoomFurniture.plant => hasPlant && (plantPlaced ?? hasPlant),
+            RoomFurniture.rug => hasRug && rugPlaced,
+          },
+        )),
         clearedLevels = Set<int>.unmodifiable(clearedLevels),
         shapeClearedLevels = Set<int>.unmodifiable(shapeClearedLevels),
         sortingClearedLevels = Set<int>.unmodifiable(sortingClearedLevels),
@@ -65,6 +74,20 @@ class AppSaveData {
             Map<int, DateTime>.unmodifiable(kanaRowLastCleared);
 
   final Map<OutfitSlot, Accessory> outfit;
+  final Set<RoomFurniture> alternateFurniture;
+
+  RoomSpot? roomSpot(RoomFurniture item) {
+    final visible = switch (item) {
+      RoomFurniture.lamp => hasLamp && lampPlaced,
+      RoomFurniture.plant => hasPlant && plantPlaced,
+      RoomFurniture.rug => hasRug && rugPlaced,
+    };
+    if (!visible) return null;
+    return alternateFurniture.contains(item)
+        ? RoomSpot.alternate
+        : RoomSpot.original;
+  }
+
   final AudioSettings audio;
   final int coins;
   final int friendship;
