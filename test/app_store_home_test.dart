@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:manabi_pet/features/home/presentation/home_screen.dart'
+    show HomeScreenState;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:manabi_pet/core/persistence/app_save_data.dart';
@@ -28,11 +30,11 @@ void main() {
     final store = FakeAppStore(codec.decode(legacyFixture('full', 'input')));
     await tester.pumpWidget(ManabiPetApp(store: store));
     await tester.pump();
-    final dynamic home = tester.state(find.byType(HomeScreen));
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
     expect(inspectSaveData(home), legacyInitialState('full'));
     expect(store.loadCalls, 1);
     expect(store.saves, isEmpty);
-    home.reactToTap();
+    home.careFeatures.petting.tap();
     await tester.pump();
     expect(store.saves.length, 1);
     final expected = legacyInitialState('full')..['friendship'] = 34;
@@ -62,7 +64,7 @@ void main() {
     result.complete(codec.decode(legacyFixture('full', 'input')));
     await tester.pump();
     expect(find.byType(CircularProgressIndicator), findsNothing);
-    final dynamic home = tester.state(find.byType(HomeScreen));
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
     expect(inspectSaveData(home), legacyInitialState('full'));
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -85,9 +87,9 @@ void main() {
     final store = FakeAppStore(AppSaveData(), saveAck: ack.future);
     await tester.pumpWidget(ManabiPetApp(store: store));
     await tester.pump();
-    final dynamic home = tester.state(find.byType(HomeScreen));
-    home.reactToTap();
-    home.reactToTap();
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
+    home.careFeatures.petting.tap();
+    home.careFeatures.petting.tap();
     await tester.pump();
     expect(home.friendship, 2);
     expect(store.saves.map((data) => data.friendship), [1]);
@@ -123,12 +125,12 @@ void main() {
     final store = FakeAppStore(AppSaveData(friendship: 10));
     await tester.pumpWidget(ManabiPetApp(store: store));
     await tester.pump();
-    final dynamic home = tester.state(find.byType(HomeScreen));
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
     for (final nap in [false, true]) {
       if (nap) {
-        home.openNap();
+        home.careFeatures.napping.open();
       } else {
-        home.openBath();
+        home.careFeatures.bathing.open();
       }
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
@@ -137,7 +139,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
     }
     expect(store.saves, isEmpty);
-    home.openBath();
+    home.careFeatures.bathing.open();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await rubBath(tester);
@@ -167,7 +169,7 @@ void main() {
     final store = FakeAppStore(AppSaveData());
     await tester.pumpWidget(ManabiPetApp(store: store));
     await tester.pump();
-    final dynamic home = tester.state(find.byType(HomeScreen));
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
     home.openShop();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -189,7 +191,7 @@ void main() {
     final store = FakeAppStore(AppSaveData());
     await tester.pumpWidget(ManabiPetApp(store: store));
     await tester.pump();
-    final dynamic home = tester.state(find.byType(HomeScreen));
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
     home.openShapeGame(1);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -244,7 +246,7 @@ void main() {
     final store = FakeAppStore(AppSaveData());
     await tester.pumpWidget(ManabiPetApp(store: store));
     await tester.pump();
-    final dynamic home = tester.state(find.byType(HomeScreen));
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
     home.openHiraganaGame(1);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

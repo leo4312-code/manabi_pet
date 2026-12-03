@@ -1,0 +1,118 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/application/app_controller.dart';
+import '../../core/care/care_coordinator.dart';
+
+abstract interface class CareFeature {
+  CareAction get action;
+}
+
+typedef CareReaction = CareLease? Function(
+  String mood,
+  String effect, {
+  int durationMs,
+  String heldItem,
+  CareLease? lease,
+});
+
+typedef CareDialog = Future<void> Function(
+    {required BuildContext context,
+    required WidgetBuilder builder,
+    bool barrierDismissible});
+
+/// Provides a feature with the shared care protocol and presentation hooks.
+class CareContext {
+  const CareContext({
+    required this.controller,
+    required this.coordinator,
+    required this.context,
+    required this.canInteract,
+    required this.isMounted,
+    required this.isDisposing,
+    required this.begin,
+    required this.showDialog,
+    required this.resetPresentation,
+    required this.setMessage,
+    required this.react,
+    required this.jump,
+  });
+
+  final AppController controller;
+  final CareCoordinator coordinator;
+  final BuildContext Function() context;
+  final bool Function() canInteract;
+  final bool Function() isMounted;
+  final bool Function() isDisposing;
+  final CareLease? Function(CareAction) begin;
+  final CareDialog showDialog;
+  final ValueChanged<String> resetPresentation;
+  final ValueChanged<String> setMessage;
+  final CareReaction react;
+  final VoidCallback jump;
+
+  bool canStart(CareAction action) =>
+      canInteract() && coordinator.canStart(action);
+
+  /// Holds the lease until the route closes and closes the receipt on release.
+  Future<void> runModal({
+    required CareAction action,
+    required String openingMessage,
+    required Widget Function(CareLease lease, CareSession session) builder,
+    required ValueChanged<bool> onClosed,
+  }) async {
+    final lease = begin(action);
+    if (lease == null) return;
+    final session = controller.beginCare(action.id);
+    if (session == null) {
+      lease.cancel();
+      return;
+    }
+    ModalRoute<dynamic>? route;
+    lease.onRelease(() {
+      controller.closeSession(session);
+      if (!isDisposing() &&
+          isMounted() &&
+          route?.isCurrent == true &&
+          (lease.endReason == CareEndReason.cancelled ||
+              lease.endReason == CareEndReason.disposed)) {
+        route?.navigator?.removeRoute(route!);
+      }
+    });
+    resetPresentation(openingMessage);
+    try {
+      await showDialog(
+        context: context(),
+        barrierDismissible: false,
+        builder: (context) {
+          route = ModalRoute.of(context);
+          return builder(lease, session);
+        },
+      );
+    } finally {
+      if (lease.isCompleted) {
+        lease.end();
+      } else {
+        lease.cancel();
+      }
+      if (isMounted() && coordinator.isLatestEnded(lease)) {
+        onClosed(lease.isCompleted);
+      }
+    }
+  }
+}
+
+class CareShortcut {
+  const CareShortcut({
+    required this.emoji,
+    required this.label,
+    required this.color,
+    required this.open,
+    this.enabled = true,
+  });
+
+  final String emoji;
+  final String label;
+  final Color color;
+  final VoidCallback open;
+  final bool enabled;
+}

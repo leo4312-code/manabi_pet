@@ -14,7 +14,7 @@ void main() {
     final store = FakeAppStore(AppSaveData());
     await tester.pumpWidget(ManabiPetApp(store: store));
     await tester.pump();
-    final dynamic home = tester.state(find.byType(HomeScreen));
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
     final AppController c = home.controller;
     home.openShop();
     await tester.pump();
@@ -36,10 +36,10 @@ void main() {
     final store = FakeAppStore(AppSaveData());
     await tester.pumpWidget(ManabiPetApp(store: store));
     await tester.pump();
-    final dynamic home = tester.state(find.byType(HomeScreen));
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
     final AppController c = home.controller;
     final original = c.state;
-    home.reactToTap();
+    home.careFeatures.petting.tap();
     await tester.pump();
     await tester.pumpWidget(ManabiPetApp(store: store));
     await tester.pump();
@@ -48,7 +48,7 @@ void main() {
     expect(home.friendship, 1);
     expect(original.friendship, 0);
     expect(home.clearedLevels, same(c.state.clearedLevels));
-    expect(() => home.coins = 999, throwsNoSuchMethodError);
+    expect(() => (home as dynamic).coins = 999, throwsNoSuchMethodError);
     expect(c.state.coins, 20);
     expect(store.loadCalls, 1);
     await c.flush();
@@ -65,8 +65,8 @@ void main() {
     final c = AppController(store);
     await tester.pumpWidget(MaterialApp(home: HomeScreen(controller: c)));
     await tester.pump();
-    final dynamic home = tester.state(find.byType(HomeScreen));
-    home.openBath();
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
+    home.careFeatures.bathing.open();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     final staleCallback =

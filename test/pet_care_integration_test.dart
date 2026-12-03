@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:manabi_pet/features/home/presentation/home_screen.dart'
+    show HomeScreenState;
 import 'package:material_ui/material_ui.dart';
 import 'package:manabi_pet/main.dart';
 import 'package:manabi_pet/services/bathing_session.dart';
@@ -142,13 +144,13 @@ void main() {
     await tester.tap(find.text('🍎 りんご　× 1'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    final dynamic home = tester.state(find.byType(HomeScreen));
-    home.reactToTap();
-    home.reactToPetting();
-    home.playBall();
-    home.openToys();
-    home.openBath();
-    home.openNap();
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
+    home.careFeatures.petting.tap();
+    home.careFeatures.petting.stroke();
+    home.careFeatures.playing.play('ball');
+    home.careFeatures.playing.open();
+    home.careFeatures.bathing.open();
+    home.careFeatures.napping.open();
     await stroke(tester);
     expect(homePet(tester).friendship, 13);
     expect(homePet(tester).mood, 'eating');
@@ -171,8 +173,8 @@ void main() {
       (tester) async {
     await showApp(tester, {'friendship': 10, 'apples': 1, 'strawberries': 1});
     Future<DateTime> feed(String label) async {
-      final dynamic home = tester.state(find.byType(HomeScreen));
-      home.openCare();
+      final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
+      home.careFeatures.openMenu();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
       final started = tester.binding.clock.now();
@@ -190,10 +192,10 @@ void main() {
     expect(homePet(tester).mood, 'eating');
     expect(homePet(tester).heldItem, 'strawberry');
     expect(find.textContaining('いちご おいしい'), findsOneWidget);
-    final dynamic home = tester.state(find.byType(HomeScreen));
-    home.openBath();
-    home.openNap();
-    home.reactToPetting();
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
+    home.careFeatures.bathing.open();
+    home.careFeatures.napping.open();
+    home.careFeatures.petting.stroke();
     await tester.pump();
     expect(homePet(tester).friendship, 16);
     expect(find.byType(BathingDialog), findsNothing);
@@ -211,10 +213,10 @@ void main() {
   testWidgets('latest jump survives an earlier tap animation timer',
       (tester) async {
     await showApp(tester, {'friendship': 10});
-    final dynamic home = tester.state(find.byType(HomeScreen));
-    home.reactToTap();
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
+    home.careFeatures.petting.tap();
     await tester.pump(const Duration(milliseconds: 100));
-    home.reactToTap();
+    home.careFeatures.petting.tap();
     await tester.pump(const Duration(milliseconds: 330));
     expect(home.jumping, isTrue);
     expect(homePet(tester).friendship, 12);
@@ -229,8 +231,8 @@ void main() {
         'active ${nap ? 'nap' : 'bath'} excludes other care, including after completion',
         (tester) async {
       await showApp(tester, {'friendship': 10, 'apples': 2, 'has_ball': true});
-      final dynamic home = tester.state(find.byType(HomeScreen));
-      home.reactToPetting();
+      final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
+      home.careFeatures.petting.stroke();
       await tester.pump();
       if (nap) {
         await startNapFromHome(tester);
@@ -239,13 +241,13 @@ void main() {
       }
       await tester.pump(const Duration(milliseconds: 1800));
       void attemptOtherCare() {
-        home.reactToTap();
-        home.reactToPetting();
-        home.playBall();
-        home.feed();
-        home.openToys();
-        home.openNap();
-        home.openBath();
+        home.careFeatures.petting.tap();
+        home.careFeatures.petting.stroke();
+        home.careFeatures.playing.play('ball');
+        home.careFeatures.openMenu();
+        home.careFeatures.playing.open();
+        home.careFeatures.napping.open();
+        home.careFeatures.bathing.open();
       }
 
       attemptOtherCare();
@@ -281,7 +283,7 @@ void main() {
       expect(find.byType(NapDialog), nap ? findsNothing : findsOneWidget);
       expect(find.byType(BathingDialog), nap ? findsOneWidget : findsNothing);
       await closeModal(tester);
-      home.reactToPetting();
+      home.careFeatures.petting.stroke();
       await tester.pump();
       expect(homePet(tester).friendship, expected + 1);
       await tester.pump(const Duration(milliseconds: 1500));
@@ -296,11 +298,11 @@ void main() {
       final finger = await tester.startGesture(tester.getCenter(pet));
       await finger.moveBy(const Offset(30, 0));
       await finger.moveBy(const Offset(5, 0));
-      final dynamic home = tester.state(find.byType(HomeScreen));
+      final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
       if (nap) {
-        home.openNap();
+        home.careFeatures.napping.open();
       } else {
-        home.openBath();
+        home.careFeatures.bathing.open();
       }
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));

@@ -1,4 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:manabi_pet/features/home/presentation/home_screen.dart'
+    show HomeScreenState;
 import 'package:material_ui/material_ui.dart';
 import 'package:manabi_pet/main.dart';
 import 'package:manabi_pet/services/nap_session.dart';
@@ -70,8 +72,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     expect(homePet(tester).friendship, 10);
-    final dynamic home = tester.state(find.byType(HomeScreen));
-    home.reactToTap();
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
+    home.careFeatures.petting.tap();
     await tester.pump();
     expect(homePet(tester).friendship, 11);
     final prefs = await SharedPreferences.getInstance();
@@ -90,8 +92,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('🍎 りんご　× 1'));
     await tester.pump();
-    final dynamic home = tester.state(find.byType(HomeScreen));
-    home.openNap();
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
+    home.careFeatures.napping.open();
     await tester.pump();
     expect(find.byType(NapDialog), findsNothing);
     expect(
@@ -122,27 +124,27 @@ void main() {
         {'friendship': 10, 'has_ball': true});
     await tester.pumpWidget(const ManabiPetApp());
     await tester.pump();
-    final dynamic home = tester.state(find.byType(HomeScreen));
-    home.reactToTap();
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
+    home.careFeatures.petting.tap();
     await tester.pump();
-    home.openNap();
-    home.openNap();
+    home.careFeatures.napping.open();
+    home.careFeatures.napping.open();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 1800));
-    home.reactToTap();
-    home.playBall();
+    home.careFeatures.petting.tap();
+    home.careFeatures.playing.play('ball');
     await tester.pump();
     expect(find.byType(NapDialog), findsOneWidget);
     expect(homePet(tester).friendship, 11);
     await tester.tap(find.text('☀️ おこす'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 3));
-    home.reactToTap();
-    home.playBall();
+    home.careFeatures.petting.tap();
+    home.careFeatures.playing.play('ball');
     await tester.pump();
     expect(homePet(tester).friendship, 13);
     await returnFromNap(tester);
-    home.playBall();
+    home.careFeatures.playing.play('ball');
     await tester.pump();
     expect(homePet(tester).friendship, 15);
     await tester.pump(const Duration(milliseconds: 1500));

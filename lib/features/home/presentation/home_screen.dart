@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math';
+import 'package:manabi_pet/app/care_feature_registry.dart';
 import 'package:manabi_pet/core/model/app_state.dart';
+import 'package:manabi_pet/features/care/care_feature.dart';
 import 'package:manabi_pet/core/application/app_controller.dart';
 import 'package:manabi_pet/core/persistence/app_store.dart';
 import 'package:manabi_pet/core/persistence/shared_preferences_app_store.dart';
@@ -8,15 +10,9 @@ import 'package:manabi_pet/games/shape_game.dart';
 import 'package:manabi_pet/games/learning_choice_game.dart';
 import 'package:manabi_pet/games/hiragana_game.dart';
 import 'package:manabi_pet/services/pet_catalog.dart';
-import 'package:manabi_pet/services/pet_reaction.dart';
 import 'package:manabi_pet/core/care/care_coordinator.dart';
-import 'package:manabi_pet/services/fuwamaru_expressions.dart';
 import 'package:manabi_pet/services/learning_report.dart';
 import 'package:manabi_pet/services/question_rotation.dart';
-import 'package:manabi_pet/services/petting_service.dart';
-import 'package:manabi_pet/services/nap_session.dart';
-import 'package:manabi_pet/widgets/bathing_dialog.dart';
-import 'package:manabi_pet/widgets/nap_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'widgets/home_header.dart';
 import 'widgets/home_room.dart';
@@ -30,10 +26,10 @@ class HomeScreen extends StatefulWidget {
   final CareCoordinator? careCoordinator;
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<HomeScreen> createState() => HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class HomeScreenState extends State<HomeScreen> {
   late final AppController _controller;
   late final bool _ownsController;
   late final CareCoordinator _care;
@@ -82,7 +78,6 @@ class _HomeScreenState extends State<HomeScreen> {
   static const _ink = Color(0xFF514E4B);
   final _random = Random();
   final QuestionRotation _countRotation = QuestionRotation();
-  final PettingReactions _pettingReactions = PettingReactions();
 
   bool jumping = false;
   String petMood = 'normal';
@@ -90,16 +85,8 @@ class _HomeScreenState extends State<HomeScreen> {
   String petHeldItem = '';
   int _jumpSerial = 0;
   Timer? _jumpTimer;
-  static const _tapAction = CareAction('tap', CarePolicy.incidental);
-  static const _petAction = CareAction('petting', CarePolicy.incidental);
-  static const _toyAction = CareAction('toy', CarePolicy.incidental);
   static const _reactionAction = CareAction('reaction', CarePolicy.incidental);
-  static const _feedingAction =
-      CareAction('feeding', CarePolicy.replaceableTimed);
-  static const _bathAction = CareAction('bathing', CarePolicy.exclusiveModal);
-  static const _napAction = CareAction('napping', CarePolicy.exclusiveModal);
-  final NapWakeReactions _napWakeReactions = NapWakeReactions();
-  int _tapExpressionCount = 0;
+  late final CareFeatureRegistry careFeatures;
   String message = 'ふわまるを タップしたり なでたりしてね！';
   // Completion counts are collected from Prototype 10 onward only.
   // From Prototype 11 onward: completed sessions only, not historical inference.
@@ -115,6 +102,20 @@ class _HomeScreenState extends State<HomeScreen> {
         AppController(widget.store ?? SharedPreferencesAppStore());
     _ownsCare = widget.careCoordinator == null;
     _care = widget.careCoordinator ?? CareCoordinator();
+    careFeatures = CareFeatureRegistry(CareContext(
+      controller: _controller,
+      coordinator: _care,
+      context: () => context,
+      canInteract: () => _canInteract,
+      isMounted: () => mounted,
+      isDisposing: () => _homeDisposing,
+      begin: _startCare,
+      showDialog: _showStateDialog,
+      resetPresentation: _resetCarePresentation,
+      setMessage: (value) => setState(() => message = value),
+      react: _react,
+      jump: _jump,
+    ));
     _care.addListener(_onStateChanged);
     _controller.addDisposeListener(_stopCare);
     _controller.addListener(_onStateChanged);
@@ -137,6 +138,17 @@ class _HomeScreenState extends State<HomeScreen> {
       lease.onRelease(() => _ownedLeases.remove(lease));
     }
     return lease;
+  }
+
+  void _resetCarePresentation(String value) {
+    _cancelJump();
+    setState(() {
+      petMood = 'normal';
+      petEffect = '';
+      petHeldItem = '';
+      jumping = false;
+      message = value;
+    });
   }
 
   void _cancelJump() {
@@ -173,13 +185,6 @@ class _HomeScreenState extends State<HomeScreen> {
   LearningSession? _beginLearning(String topic, int level, {int? row}) {
     if (!mounted) return null;
     final session = _controller.beginLearning(topic, level, row: row);
-    if (session != null) _uiSessions.add(session);
-    return session;
-  }
-
-  CareSession? _beginCare(String kind) {
-    if (!mounted) return null;
-    final session = _controller.beginCare(kind);
     if (session != null) _uiSessions.add(session);
     return session;
   }
@@ -241,38 +246,6 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     });
     return operation;
-  }
-
-  void reactToTap() {
-    final lease = _startCare(_tapAction);
-    if (lease == null) return;
-    if (!lease.complete(commit: _controller.tapPet)) {
-      lease.cancel();
-      return;
-    }
-    setState(() => message = PetReaction.tapMessage(friendship));
-    _tapExpressionCount += 1;
-    final expression = FuwamaruExpressions.forTap(_tapExpressionCount);
-    final effect = switch (expression) {
-      'shy' => '💕',
-      'surprised' => '✨',
-      _ => '💖',
-    };
-    _react(expression, effect, lease: lease);
-    _jump();
-  }
-
-  void reactToPetting() {
-    final lease = _startCare(_petAction);
-    if (lease == null) return;
-    if (!lease.complete(commit: _controller.pet)) {
-      lease.cancel();
-      return;
-    }
-    final reaction = _pettingReactions.next();
-    setState(() => message = reaction.message);
-    _react(reaction.mood, '💕',
-        lease: lease, durationMs: PettingReaction.duration.inMilliseconds);
   }
 
   Set<int> _cleared(String topic) => _appState.clearedFor(topic);
@@ -971,62 +944,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void playBall() => _playToy('ball');
-
-  void _playToy(String toy) {
-    if (!_canInteract || !_care.canStart(_toyAction)) return;
-    if (!_owned(toy)) {
-      setState(() => message = 'おもちゃは おみせで かえるよ！');
-      return;
-    }
-    final lease = _startCare(_toyAction);
-    if (lease == null) return;
-    if (!lease.complete(commit: () => _controller.playToy(toy))) {
-      lease.cancel();
-      return;
-    }
-    setState(() => message = PetReaction.toyMessage(toy, friendship));
-    _react('happy', PetReaction.toyEffect(toy), lease: lease);
-    _jump();
-  }
-
-  void openToys() {
-    if (!_canInteract) return;
-    if (!_care.canStart(_toyAction)) return;
-    _showStateDialog(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-              title: const Text('🧸 なにで あそぶ？'),
-              content: SizedBox(
-                  width: 350,
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    _bigAction('⚽ ボールで あそぶ', hasBall, () {
-                      Navigator.pop(dialogContext);
-                      _playToy('ball');
-                    }),
-                    const SizedBox(height: 10),
-                    _bigAction('🧸 くまさんと あそぶ', hasTeddy, () {
-                      Navigator.pop(dialogContext);
-                      _playToy('teddy');
-                    }),
-                  ])),
-              actions: [
-                TextButton(
-                    onPressed: () => Navigator.pop(dialogContext),
-                    child: const Text('もどる'))
-              ],
-            ));
-  }
-
-  Widget _bigAction(String title, bool enabled, VoidCallback action) =>
-      SizedBox(
-          width: double.infinity,
-          height: 65,
-          child: FilledButton.tonal(
-              onPressed: enabled ? action : null,
-              child: Text(enabled ? title : '$title（おみせで かえるよ）',
-                  style: const TextStyle(fontSize: 16))));
-
   void openRoom() {
     if (_care.isModalActive) return;
     if (!_canInteract) return;
@@ -1086,198 +1003,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           : '$title  ${placed ? '✓ かざってる' : 'かざる'}',
                       style: const TextStyle(fontSize: 17)))));
 
-  Future<void> openBath() async {
-    final lease = _startCare(_bathAction);
-    if (lease == null) return;
-    final session = _beginCare('bathing');
-    if (session == null) {
-      lease.cancel();
-      return;
-    }
-    ModalRoute<dynamic>? route;
-    lease.onRelease(() {
-      _closeSession(session);
-      if (!_homeDisposing &&
-          mounted &&
-          route?.isCurrent == true &&
-          (lease.endReason == CareEndReason.cancelled ||
-              lease.endReason == CareEndReason.disposed)) {
-        route?.navigator?.removeRoute(route!);
-      }
-    });
-    _cancelJump();
-    setState(() {
-      petMood = 'normal';
-      petEffect = '';
-      petHeldItem = '';
-      jumping = false;
-      message = 'おふろで きれいにしよう！';
-    });
-    try {
-      await _showStateDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) {
-          route = ModalRoute.of(context);
-          return BathingDialog(
-              onCompleted: () => _completeBath(lease, session));
-        },
-      );
-    } finally {
-      if (lease.isCompleted) {
-        lease.end();
-      } else {
-        lease.cancel();
-      }
-      if (mounted && _care.isLatestEnded(lease)) {
-        setState(() => message =
-            lease.isCompleted ? 'ぴかぴか！ おふろ きもちよかったよ！' : 'また いっしょに おふろに はいろうね！');
-        if (lease.isCompleted) _react('happy', '✨');
-      }
-    }
-  }
-
-  void _completeBath(CareLease lease, CareSession session) {
-    if (!_canInteract) return;
-    lease.complete(commit: () => _controller.completeBath(session));
-  }
-
-  Future<void> openNap() async {
-    final lease = _startCare(_napAction);
-    if (lease == null) return;
-    final session = _beginCare('napping');
-    if (session == null) {
-      lease.cancel();
-      return;
-    }
-    ModalRoute<dynamic>? route;
-    lease.onRelease(() {
-      _closeSession(session);
-      if (!_homeDisposing &&
-          mounted &&
-          route?.isCurrent == true &&
-          (lease.endReason == CareEndReason.cancelled ||
-              lease.endReason == CareEndReason.disposed)) {
-        route?.navigator?.removeRoute(route!);
-      }
-    });
-    _cancelJump();
-    setState(() {
-      petMood = 'normal';
-      petEffect = '';
-      petHeldItem = '';
-      jumping = false;
-      message = 'ふわまると のんびり おひるねしよう！';
-    });
-    try {
-      await _showStateDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (context) {
-          route = ModalRoute.of(context);
-          return NapDialog(
-              reactions: _napWakeReactions,
-              onCompleted: (message) => _completeNap(lease, session, message));
-        },
-      );
-    } finally {
-      if (lease.isCompleted) {
-        lease.end();
-      } else {
-        lease.cancel();
-      }
-      if (mounted && _care.isLatestEnded(lease)) {
-        if (!lease.isCompleted) setState(() => message = 'また のんびり おひるねしようね！');
-        if (lease.isCompleted) _react('happy', '✨');
-      }
-    }
-  }
-
-  void _completeNap(CareLease lease, CareSession session, String wakeMessage) {
-    if (!_canInteract) return;
-    if (lease.complete(commit: () => _controller.completeNap(session))) {
-      setState(() => message = wakeMessage);
-    }
-  }
-
-  void openCare() {
-    if (!_canInteract) return;
-    if (_care.isModalActive) return;
-    _showStateDialog(
-        context: context,
-        builder: (dialogContext) => StatefulBuilder(
-              builder: (context, refresh) => AlertDialog(
-                title: const Text('🍽️ ふわまるの おせわ'),
-                content: SizedBox(
-                    width: 360,
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      _careRow('🍎 りんご', apples, 'apple', dialogContext),
-                      _careRow(
-                          '🍓 いちご', strawberries, 'strawberry', dialogContext),
-                      _careRow('🍰 ケーキ', cakes, 'cake', dialogContext),
-                      const Divider(height: 24),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 62,
-                        child: FilledButton.tonal(
-                          onPressed: !_care.canStart(_bathAction)
-                              ? null
-                              : () {
-                                  Navigator.pop(dialogContext);
-                                  openBath();
-                                },
-                          child: const Text('🛁 おふろ（むりょう）',
-                              style: TextStyle(fontSize: 20)),
-                        ),
-                      ),
-                    ])),
-                actions: [
-                  TextButton(
-                      onPressed: () => Navigator.pop(dialogContext),
-                      child: const Text('もどる'))
-                ],
-              ),
-            ));
-  }
-
-  Widget _careRow(
-          String label, int count, String id, BuildContext dialogContext) =>
-      Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: SizedBox(
-              height: 62,
-              width: double.infinity,
-              child: FilledButton.tonal(
-                  onPressed: count > 0
-                      ? () {
-                          Navigator.pop(dialogContext);
-                          _feedItem(id);
-                        }
-                      : null,
-                  child: Text('$label　× $count',
-                      style: const TextStyle(fontSize: 20)))));
-
-  void _feedItem(String id) {
-    if (!_canInteract || !_care.canStart(_feedingAction)) return;
-    if ((id == 'apple' && apples <= 0) ||
-        (id == 'strawberry' && strawberries <= 0) ||
-        (id == 'cake' && cakes <= 0)) {
-      return;
-    }
-    final lease = _startCare(_feedingAction);
-    if (lease == null) return;
-    if (!lease.complete(commit: () => _controller.feed(id))) {
-      lease.cancel();
-      return;
-    }
-    setState(() => message = PetReaction.foodMessage(id, friendship));
-    _react('eating', PetReaction.foodEffect(id),
-        lease: lease, heldItem: id, durationMs: 2400);
-    _jump();
-  }
-
-  void feed() => openCare();
-
   @override
   Widget build(BuildContext context) => Scaffold(
         backgroundColor: _cream,
@@ -1317,22 +1042,19 @@ class _HomeScreenState extends State<HomeScreen> {
                             effect: petEffect,
                             heldItem: petHeldItem,
                             message: message,
-                            pettingEnabled:
-                                _canInteract && _care.canStart(_petAction),
-                            onTap: reactToTap,
-                            onPet: reactToPetting,
+                            pettingEnabled: careFeatures.petting.enabled,
+                            onTap: careFeatures.petting.tap,
+                            onPet: careFeatures.petting.stroke,
                           ),
                           const SizedBox(height: 20),
                           HomeMenu(
                             ink: _ink,
                             onLearning: openLearning,
-                            onCare: feed,
-                            onNap: openNap,
+                            onCare: careFeatures.openMenu,
+                            nap: careFeatures.napping.shortcut,
                             onShop: openShop,
-                            onToys: openToys,
+                            toys: careFeatures.playing.shortcut,
                             onRoom: openRoom,
-                            napEnabled:
-                                _canInteract && _care.canStart(_napAction),
                           ),
                         ]),
                       ),
