@@ -7,7 +7,9 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:audioplayers/audioplayers.dart';
 
-import '../services/question_rotation.dart';
+import '../services/kana_catalog.dart';
+import '../services/kana_progress.dart';
+import '../core/persistence/app_save_data.dart';
 
 /// Hiragana sound-identification practice using all 46 basic kana.
 /// Each item has exactly one correct option; prompts do not require reading
@@ -36,181 +38,127 @@ class HiraganaQuestionFactory {
   HiraganaQuestionFactory([Random? random]) : random = random ?? Random();
 
   final Random random;
-  static const kana = [
-    'あ',
-    'い',
-    'う',
-    'え',
-    'お',
-    'か',
-    'き',
-    'く',
-    'け',
-    'こ',
-    'さ',
-    'し',
-    'す',
-    'せ',
-    'そ',
-    'た',
-    'ち',
-    'つ',
-    'て',
-    'と',
-    'な',
-    'に',
-    'ぬ',
-    'ね',
-    'の',
-    'は',
-    'ひ',
-    'ふ',
-    'へ',
-    'ほ',
-    'ま',
-    'み',
-    'む',
-    'め',
-    'も',
-    'や',
-    'ゆ',
-    'よ',
-    'ら',
-    'り',
-    'る',
-    'れ',
-    'ろ',
-    'わ',
-    'を',
-    'ん',
+  static const kana = KanaCatalog.kana;
+  static const rows = KanaCatalog.rows;
+  static const rowNames = KanaCatalog.rowNames;
+  String? _lastPresented;
+
+  static const similarGroups = [
+    ['あ', 'お'],
+    ['い', 'り'],
+    ['う', 'ら'],
+    ['え', 'ん', 'れ', 'わ', 'ね'],
+    ['か', 'や'],
+    ['き', 'さ', 'ち'],
+    ['く', 'へ'],
+    ['け', 'は', 'ほ'],
+    ['こ', 'に'],
+    ['し', 'つ'],
+    ['す', 'む'],
+    ['せ', 'も'],
+    ['そ', 'て', 'を'],
+    ['た', 'な'],
+    ['ぬ', 'め', 'ね'],
+    ['の', 'め'],
+    ['ひ', 'ゆ'],
+    ['ふ', 'う'],
+    ['ま', 'よ'],
+    ['み', 'む'],
+    ['や', 'ゆ'],
+    ['ら', 'ろ', 'る'],
+    ['と', 'ち'],
   ];
 
-  /// LV1 rows are fixed, but the order of questions and choices is random.
-  static const List<List<String>> rows = [
-    ['あ', 'い', 'う', 'え', 'お'],
-    ['か', 'き', 'く', 'け', 'こ'],
-    ['さ', 'し', 'す', 'せ', 'そ'],
-    ['た', 'ち', 'つ', 'て', 'と'],
-    ['な', 'に', 'ぬ', 'ね', 'の'],
-    ['は', 'ひ', 'ふ', 'へ', 'ほ'],
-    ['ま', 'み', 'む', 'め', 'も'],
-    ['や', 'ゆ', 'よ'],
-    ['ら', 'り', 'る', 'れ', 'ろ'],
-    ['わ', 'を', 'ん'],
-  ];
+  List<HiraganaQuestion> createRowSession(int rowIndex,
+          {int level = 1, AppSaveData? progress}) =>
+      createSession(level, rowIndex: rowIndex, progress: progress);
 
-  static const rowNames = [
-    'あ行',
-    'か行',
-    'さ行',
-    'た行',
-    'な行',
-    'は行',
-    'ま行',
-    'や行',
-    'ら行',
-    'わ行',
-  ];
-
-  /// Create the full question set for one LV1 attempt. Every kana occurs
-  /// exactly once; no ordered recitation can reveal the next correct answer.
-  List<HiraganaQuestion> createRowSession(int rowIndex) {
-    if (rowIndex < 0 || rowIndex >= rows.length) {
-      throw RangeError.range(rowIndex, 0, rows.length - 1);
+  /// A bounded session samples without replacement, favoring review evidence.
+  List<HiraganaQuestion> createSession(int level,
+      {int? rowIndex, AppSaveData? progress}) {
+    RangeError.checkValueInInterval(level, 1, 3);
+    if (level == 1) rowIndex ??= 0;
+    if (rowIndex != null) RangeError.checkValueInInterval(rowIndex, 0, 9);
+    final pool = rowIndex == null ? kana : rows[rowIndex];
+    final remaining = List<String>.from(pool);
+    final count = level == 1 ? remaining.length : 3;
+    final questions = <HiraganaQuestion>[];
+    for (var i = 0; i < count; i++) {
+      final candidates =
+          remaining.where((item) => i != 0 || item != _lastPresented).toList();
+      final choices = candidates.isEmpty ? remaining : candidates;
+      final correct = _pick(choices, level == 3 ? progress : null);
+      remaining.remove(correct);
+      questions.add(forKana(level, correct, optionsPool: pool));
     }
-    final characters = List<String>.from(rows[rowIndex])..shuffle(random);
-    return characters.map((correct) {
-      final options = List<String>.from(rows[rowIndex])..shuffle(random);
-      return HiraganaQuestion(
-        prompt: 'こえを きいて えらぼう！',
-        visual: '🔊',
-        options: options,
-        correct: correct,
-        hint: 'もういちど おとを きいてみよう！',
-        audioKana: correct,
-      );
-    }).toList();
+    _lastPresented = questions.last.correct;
+    return questions;
   }
 
-  static const _firstSounds = [
-    ('あ', '🍬', 'あめ'),
-    ('い', '🐕', 'いぬ'),
-    ('う', '🐄', 'うし'),
-    ('え', '🦐', 'えび'),
-    ('お', '👹', 'おに'),
-    ('か', '🐢', 'かめ'),
-    ('き', '🦊', 'きつね'),
-    ('く', '🐻', 'くま'),
-    ('こ', '🐨', 'こあら'),
-    ('さ', '🐟', 'さかな'),
-    ('し', '🦌', 'しか'),
-    ('た', '🐙', 'たこ'),
-    ('ね', '🐈', 'ねこ'),
-    ('は', '🌸', 'はな'),
-    ('ほ', '⭐', 'ほし'),
-    ('や', '⛰️', 'やま'),
-    ('り', '🍎', 'りんご'),
-  ];
-
-  static const _words = [
-    ('あお', '🔵', 'あ', 'お'),
-    ('いえ', '🏠', 'い', 'え'),
-    ('うえ', '⬆️', 'う', 'え'),
-    ('あい', '❤️', 'あ', 'い'),
-    ('いぬ', '🐕', 'い', 'ぬ'),
-    ('うし', '🐄', 'う', 'し'),
-    ('かめ', '🐢', 'か', 'め'),
-    ('くま', '🐻', 'く', 'ま'),
-    ('さる', '🐒', 'さ', 'る'),
-    ('たこ', '🐙', 'た', 'こ'),
-    ('ねこ', '🐈', 'ね', 'こ'),
-    ('はな', '🌸', 'は', 'な'),
-    ('ほし', '⭐', 'ほ', 'し'),
-    ('やま', '⛰️', 'や', 'ま'),
-    ('ゆき', '❄️', 'ゆ', 'き'),
-  ];
+  void rememberPresented(String kana) => _lastPresented = kana;
 
   HiraganaQuestion create(int level) {
-    if (level < 1 || level > 3) {
-      throw RangeError.range(level, 1, 3);
+    RangeError.checkValueInInterval(level, 1, 3);
+    final pool = kana.where((item) => item != _lastPresented).toList();
+    final correct = pool[random.nextInt(pool.length)];
+    _lastPresented = correct;
+    return forKana(level, correct);
+  }
+
+  String _pick(List<String> pool, AppSaveData? progress) {
+    if (progress == null) return pool[random.nextInt(pool.length)];
+    final weights = [
+      for (final item in pool) KanaProgress.reviewWeight(progress, item)
+    ];
+    var ticket =
+        random.nextInt(weights.fold<int>(0, (sum, value) => sum + value));
+    for (var i = 0; i < pool.length; i++) {
+      ticket -= weights[i];
+      if (ticket < 0) return pool[i];
     }
-    if (level == 1) {
-      final correct = kana[random.nextInt(kana.length)];
-      return HiraganaQuestion(
-        prompt: 'こえを きいて えらぼう！',
-        visual: '🔊',
-        options: _choices(correct),
-        correct: correct,
-        hint: 'もういちど、こえを きいてみよう！',
-        audioKana: correct,
-      );
-    }
-    if (level == 2) {
-      final sample = _firstSounds[random.nextInt(_firstSounds.length)];
-      return HiraganaQuestion(
-        prompt: 'はじめの おとは どれかな？',
-        visual: sample.$2,
-        options: _choices(sample.$1),
-        correct: sample.$1,
-        hint: 'ことばの さいしょの おとを きこう！',
-        audioKana: sample.$1,
-      );
-    }
-    final sample = _words[random.nextInt(_words.length)];
+    return pool.last;
+  }
+
+  HiraganaQuestion forKana(int level, String correct,
+      {List<String>? optionsPool}) {
+    RangeError.checkValueInInterval(level, 1, 3);
+    if (!kana.contains(correct)) throw ArgumentError.value(correct, 'correct');
+    final pool = optionsPool ?? kana;
+    final options = level == 1 && optionsPool != null
+        ? (List<String>.from(pool)..shuffle(random))
+        : _choices(correct, level == 3 ? kana : pool, similar: level == 3);
     return HiraganaQuestion(
-      prompt: 'さいごの おとを いれよう！',
-      visual: '${sample.$2}   ${sample.$3} ◯',
-      options: _choices(sample.$4),
-      correct: sample.$4,
-      hint: 'ことばの さいごの おとを きこう！',
-      audioKana: sample.$4,
+      prompt: level == 1
+          ? 'おとを きいて おなじ もじを えらぼう！'
+          : level == 2
+              ? 'こえを きいて えらぼう！'
+              : 'にている もじから えらぼう！',
+      visual: level == 1 ? correct : '🔊',
+      options: options,
+      correct: correct,
+      hint: '$correct を さがしてみよう！',
+      audioKana: correct,
     );
   }
 
-  List<String> _choices(String correct) {
-    final others = kana.where((item) => item != correct).toList()
-      ..shuffle(random);
-    return <String>[correct, ...others.take(2)]..shuffle(random);
+  List<String> _choices(String correct, List<String> pool,
+      {bool similar = false}) {
+    // お and を share their pronunciation; an audio-only item cannot offer both.
+    bool allowed(String item) =>
+        item != correct &&
+        !((correct == 'お' && item == 'を') || (correct == 'を' && item == 'お'));
+    final others = pool.where(allowed).toList()..shuffle(random);
+    final preferred = similar
+        ? similarGroups
+            .where((group) => group.contains(correct))
+            .expand((group) => group)
+            .where(allowed)
+            .toSet()
+            .toList()
+        : <String>[];
+    preferred.shuffle(random);
+    final distractors = <String>{...preferred, ...others};
+    return <String>[correct, ...distractors.take(2)]..shuffle(random);
   }
 }
 
@@ -221,11 +169,17 @@ class HiraganaGameDialog extends StatefulWidget {
     required this.reward,
     required this.onCompleted,
     this.onActivity,
-    this.rowIndex = 0,
+    this.rowIndex,
     this.onLetterResult,
+    this.onAnswer,
+    this.progress,
+    this.questionFactory,
   });
 
-  final int rowIndex;
+  final int? rowIndex;
+  final AppSaveData? progress;
+  final HiraganaQuestionFactory? questionFactory;
+  final void Function(String kana, bool correct)? onAnswer;
   final void Function(String kana, bool firstTry, bool usedHint)?
       onLetterResult;
   final int level;
@@ -238,18 +192,20 @@ class HiraganaGameDialog extends StatefulWidget {
 }
 
 class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
-  final _factory = HiraganaQuestionFactory();
-  final _rotation = QuestionRotation();
+  late final HiraganaQuestionFactory _factory;
   final AudioPlayer _player = AudioPlayer();
   StreamSubscription<void>? _voiceCompletion;
   VoidCallback? _releaseVoice;
+  Timer? _voiceGuard;
+  Timer? _playDeadline;
+  Completer<void>? _playWaiter;
   int _voiceAttempt = 0;
   bool _playing = false;
   bool _heardQuestion = false;
   bool _voiceError = false;
 
   late HiraganaQuestion _question;
-  late final List<HiraganaQuestion> _rowQuestions;
+  late final List<HiraganaQuestion> _questions;
   int _questionMistakes = 0;
   String? _selected;
   int _round = 1;
@@ -259,68 +215,18 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
   bool _hintCounted = false;
   bool _finishing = false;
 
-  HiraganaQuestion _nextQuestion() => _rotation.next(
-        () => _factory.create(widget.level),
-        (q) => '${q.prompt}|${q.visual}|${q.correct}',
-      );
-
-  static const Map<String, String> _audioFiles = {
-    'あ': 'a.wav',
-    'い': 'i.wav',
-    'う': 'u.wav',
-    'え': 'e.wav',
-    'お': 'o.wav',
-    'か': 'ka.wav',
-    'き': 'ki.wav',
-    'く': 'ku.wav',
-    'け': 'ke.wav',
-    'こ': 'ko.wav',
-    'さ': 'sa.wav',
-    'し': 'shi.wav',
-    'す': 'su.wav',
-    'せ': 'se.wav',
-    'そ': 'so.wav',
-    'た': 'ta.wav',
-    'ち': 'chi.wav',
-    'つ': 'tsu.wav',
-    'て': 'te.wav',
-    'と': 'to.wav',
-    'な': 'na.wav',
-    'に': 'ni.wav',
-    'ぬ': 'nu.wav',
-    'ね': 'ne.wav',
-    'の': 'no.wav',
-    'は': 'ha.wav',
-    'ひ': 'hi.wav',
-    'ふ': 'fu.wav',
-    'へ': 'he.wav',
-    'ほ': 'ho.wav',
-    'ま': 'ma.wav',
-    'み': 'mi.wav',
-    'む': 'mu.wav',
-    'め': 'me.wav',
-    'も': 'mo.wav',
-    'や': 'ya.wav',
-    'ゆ': 'yu.wav',
-    'よ': 'yo.wav',
-    'ら': 'ra.wav',
-    'り': 'ri.wav',
-    'る': 'ru.wav',
-    'れ': 're.wav',
-    'ろ': 'ro.wav',
-    'わ': 'wa.wav',
-    'を': 'wo.wav',
-    'ん': 'n.wav',
-  };
-
   @override
   void initState() {
     super.initState();
-    _rowQuestions = widget.level == 1
-        ? _factory.createRowSession(widget.rowIndex)
-        : <HiraganaQuestion>[];
-    _question = widget.level == 1 ? _rowQuestions.first : _nextQuestion();
-    _player.setReleaseMode(ReleaseMode.stop);
+    // Kana only needs completion events, not per-frame position polling.
+    _player.positionUpdater = null;
+    _factory = widget.questionFactory ?? HiraganaQuestionFactory();
+    _questions = _factory.createSession(widget.level,
+        rowIndex: widget.rowIndex, progress: widget.progress);
+    _question = _questions.first;
+    _factory.rememberPresented(_question.correct);
+    unawaited(
+        _player.setReleaseMode(ReleaseMode.stop).catchError((Object _) {}));
     _voiceCompletion = _player.onPlayerComplete.listen(
       (_) => _endVoice(),
       onError: (Object _) => _endVoice(),
@@ -330,28 +236,61 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
   @override
   void dispose() {
     _voiceAttempt++;
+    _cancelVoiceStart();
     _voiceCompletion?.cancel();
     _endVoice();
-    _player.dispose();
+    unawaited(_player.dispose().catchError((Object _) {}));
     super.dispose();
   }
 
   void _endVoice() {
+    _voiceGuard?.cancel();
+    _voiceGuard = null;
     _releaseVoice?.call();
     _releaseVoice = null;
   }
 
   void _stopVoice() {
     _voiceAttempt++;
-    _player.stop();
+    _cancelVoiceStart();
+    unawaited(_player.stop().catchError((Object _) {}));
     _endVoice();
+  }
+
+  Future<void> _startVoice(String file) {
+    final waiter = Completer<void>();
+    _playWaiter = waiter;
+    _playDeadline = Timer(const Duration(seconds: 4), () {
+      if (!waiter.isCompleted) {
+        waiter.completeError(TimeoutException('Kana audio did not start'));
+      }
+    });
+    _player
+        .play(AssetSource('audio/hiragana/$file'),
+            volume: KanaCatalog.volumeFor(_question.audioKana))
+        .then((_) {
+      if (!waiter.isCompleted) waiter.complete();
+    }, onError: (Object error, StackTrace stack) {
+      if (!waiter.isCompleted) waiter.completeError(error, stack);
+    });
+    return waiter.future;
+  }
+
+  void _cancelVoiceStart() {
+    _playDeadline?.cancel();
+    _playDeadline = null;
+    final waiter = _playWaiter;
+    _playWaiter = null;
+    if (waiter != null && !waiter.isCompleted) {
+      waiter.completeError(StateError('Kana playback cancelled'));
+    }
   }
 
   Future<void> _playQuestion() async {
     if (_finishing || _playing) {
       return;
     }
-    final file = _audioFiles[_question.audioKana];
+    final file = KanaCatalog.audioFiles[_question.audioKana];
     if (file == null) {
       setState(() => _voiceError = true);
       return;
@@ -363,20 +302,25 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
     final attempt = ++_voiceAttempt;
     _endVoice();
     _releaseVoice = AudioScope.of(context)?.beginVoice();
+    _voiceGuard = Timer(const Duration(seconds: 6), _endVoice);
     try {
       // The playback begins only after the child taps the button.
       // A single sound file is used, never the browser's TTS engine.
-      await _player.play(AssetSource('audio/hiragana/$file'));
+      await _startVoice(file);
       if (mounted && attempt == _voiceAttempt) {
         setState(() => _heardQuestion = true);
       }
     } catch (_) {
-      if (attempt == _voiceAttempt) _endVoice();
+      if (attempt == _voiceAttempt) {
+        _endVoice();
+        unawaited(_player.stop().catchError((Object _) {}));
+      }
       if (mounted && attempt == _voiceAttempt) {
         setState(() => _voiceError = true);
       }
     } finally {
       if (mounted && attempt == _voiceAttempt) {
+        _cancelVoiceStart();
         setState(() => _playing = false);
       }
     }
@@ -398,6 +342,7 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
     }
     AudioScope.cue(context,
         value == _question.correct ? SoundCue.success : SoundCue.error);
+    widget.onAnswer?.call(_question.correct, value == _question.correct);
     setState(() {
       _selected = value;
       if (value != _question.correct) {
@@ -431,8 +376,8 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
       _stopVoice();
       setState(() {
         _round++;
-        _question =
-            widget.level == 1 ? _rowQuestions[_round - 1] : _nextQuestion();
+        _question = _questions[_round - 1];
+        _factory.rememberPresented(_question.correct);
         _questionMistakes = 0;
         _selected = null;
         _showHint = false;
@@ -444,16 +389,17 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
     }
   }
 
-  int get _questionCount => widget.level == 1 ? _rowQuestions.length : 3;
+  int get _questionCount => _questions.length;
 
   @override
   Widget build(BuildContext context) {
     final success = _selected == _question.correct;
+    final row = widget.rowIndex ?? (widget.level == 1 ? 0 : null);
     return ActivityDialog(
       palette: ActivityPalette.learning,
-      title: Text(widget.level == 1
-          ? 'もじ LV1 ${HiraganaQuestionFactory.rowNames[widget.rowIndex]}　$_round / $_questionCount'
-          : 'もじ LV${widget.level}　$_round / 3'),
+      title: Text('もじ LV${widget.level} '
+          '${row == null ? '' : HiraganaQuestionFactory.rowNames[row]}'
+          '　$_round / $_questionCount'),
       content: SizedBox(
         width: 530,
         child: SingleChildScrollView(
@@ -473,7 +419,10 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
                   color: const Color(0xFFFFF5E4),
                   borderRadius: BorderRadius.circular(18),
                 ),
-                child: Text(_question.visual,
+                child: Text(
+                    _voiceError && _heardQuestion
+                        ? _question.correct
+                        : _question.visual,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                         fontSize: 44, fontWeight: FontWeight.bold)),
@@ -486,12 +435,21 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
                     ? 'さいせいちゅう'
                     : (_heardQuestion ? 'もういちど きく' : 'おとを きく')),
               ),
-              if (_voiceError)
-                const Padding(
+              if (_voiceError) ...[
+                Padding(
                   padding: EdgeInsets.only(top: 8),
-                  child: Text('おとが でません。おとなに きいてね。',
+                  child: Text(
+                      '「${_question.audioKana}」のおとが でません。もういちど きくか、もじで れんしゅうしてね。',
                       style: TextStyle(fontSize: 14)),
                 ),
+                TextButton(
+                  onPressed: () {
+                    _hint();
+                    setState(() => _heardQuestion = true);
+                  },
+                  child: const Text('もじを みて つづける'),
+                ),
+              ],
               if (!_heardQuestion)
                 const Padding(
                   padding: EdgeInsets.only(top: 8),

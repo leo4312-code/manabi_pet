@@ -232,6 +232,18 @@ class AppController extends ChangeNotifier {
     return true;
   }
 
+  /// Each selection is saved immediately, including an unfinished question.
+  bool recordKanaAttempt(LearningSession session, String kana, bool correct,
+      {required int answerId}) {
+    if (!_valid(session) ||
+        session.topic != 'もじ' ||
+        !session._answerAttempts.add(answerId)) {
+      return false;
+    }
+    _commit(LearningUpdates.recordAttempt(_state, kana, correct));
+    return true;
+  }
+
   LearningUpdate? completeLearning(LearningSession session) {
     if (!_valid(session)) return null;
     final result = LearningUpdates.complete(
@@ -312,6 +324,7 @@ class LearningSession extends CommandSession {
   int _hints = 0;
   bool _activityRecorded = false;
   final Set<int> _answers = {};
+  final Set<int> _answerAttempts = {};
 }
 
 class CareSession extends CommandSession {

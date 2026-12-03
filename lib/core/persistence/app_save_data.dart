@@ -33,6 +33,8 @@ class AppSaveData {
     Map<String, int> kanaAttempts = const {},
     Map<String, int> kanaFirstTryCorrect = const {},
     Map<String, int> kanaHintUses = const {},
+    Map<String, int> kanaCorrectAnswers = const {},
+    Map<String, int> kanaWrongAnswers = const {},
     Map<int, DateTime> lastCleared = const {},
     Map<int, DateTime> shapeLastCleared = const {},
     Map<int, DateTime> sortingLastCleared = const {},
@@ -54,6 +56,8 @@ class AppSaveData {
         kanaFirstTryCorrect =
             Map<String, int>.unmodifiable(kanaFirstTryCorrect),
         kanaHintUses = Map<String, int>.unmodifiable(kanaHintUses),
+        kanaCorrectAnswers = Map<String, int>.unmodifiable(kanaCorrectAnswers),
+        kanaWrongAnswers = Map<String, int>.unmodifiable(kanaWrongAnswers),
         lastCleared = Map<int, DateTime>.unmodifiable(lastCleared),
         shapeLastCleared = Map<int, DateTime>.unmodifiable(shapeLastCleared),
         sortingLastCleared =
@@ -93,6 +97,8 @@ class AppSaveData {
   final Map<String, int> kanaAttempts;
   final Map<String, int> kanaFirstTryCorrect;
   final Map<String, int> kanaHintUses;
+  final Map<String, int> kanaCorrectAnswers;
+  final Map<String, int> kanaWrongAnswers;
   final Map<int, DateTime> lastCleared;
   final Map<int, DateTime> shapeLastCleared;
   final Map<int, DateTime> sortingLastCleared;
