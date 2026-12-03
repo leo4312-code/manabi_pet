@@ -37,7 +37,7 @@ void main() {
     expect(store.saves.length, 1);
     final expected = legacyInitialState('full')..['friendship'] = 34;
     expect(inspectSaveData(store.saves.single), expected);
-    home.clearedLevels.add(9);
+    expect(() => home.clearedLevels.add(9), throwsUnsupportedError);
     expect(store.saves.single.clearedLevels, isNot(contains(9)));
     await tester.pump(const Duration(milliseconds: 1500));
     await tester.pumpWidget(const SizedBox.shrink());
@@ -90,8 +90,10 @@ void main() {
     home.reactToTap();
     await tester.pump();
     expect(home.friendship, 2);
-    expect(store.saves.map((data) => data.friendship), [1, 2]);
+    expect(store.saves.map((data) => data.friendship), [1]);
     ack.complete();
+    await home.controller.flush();
+    expect(store.saves.map((data) => data.friendship), [1, 2]);
     await tester.pump(const Duration(milliseconds: 1500));
     await tester.pumpWidget(const SizedBox.shrink());
   });

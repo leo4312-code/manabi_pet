@@ -123,20 +123,18 @@ void main() {
 
   testWidgets('home, gesture and character states survive parent rebuilds',
       (tester) async {
-    final store = await showHome(tester);
+    final store =
+        FakeAppStore(AppSaveData(coins: 200, apples: 3, friendship: 20));
+    await tester.pumpWidget(ManabiPetApp(store: store));
+    await tester.pump();
     final dynamic home = tester.state(find.byType(HomeScreen));
     final gesture = tester.state(find.byType(PetInteraction));
     final character = tester.state(find.byType(Fuwamaru));
     home.reactToTap();
     await tester.pump();
-    home.setState(() {
-      home.hasPlant = true;
-      home.plantPlaced = true;
-      home.hasRug = true;
-      home.rugPlaced = true;
-      home.hasLamp = true;
-      home.lampPlaced = true;
-    });
+    expect(home.controller.purchase('plant'), isTrue);
+    expect(home.controller.purchase('rug'), isTrue);
+    expect(home.controller.purchase('lamp'), isTrue);
     await tester.pump();
     await tester.pumpWidget(ManabiPetApp(store: store));
     await tester.pump();
@@ -146,7 +144,7 @@ void main() {
     expect(home.friendship, 21);
     expect(find.text('🪴'), findsOneWidget);
     expect(store.loadCalls, 1);
-    expect(store.saves.length, 1);
+    expect(store.saves.length, 4);
     await tester.pump(const Duration(milliseconds: 1500));
     await tester.pumpWidget(const SizedBox.shrink());
   });

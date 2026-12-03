@@ -1,0 +1,207 @@
+import 'package:flutter/foundation.dart';
+import '../persistence/app_save_data.dart';
+
+const _absent = Object();
+
+/// The single immutable current state. Persistence snapshots use the same values.
+final class AppState extends AppSaveData {
+  AppState({
+    super.coins,
+    super.friendship,
+    super.apples,
+    super.strawberries,
+    super.cakes,
+    super.hasBall,
+    super.hasPlant,
+    super.hasTeddy,
+    super.hasRug,
+    super.hasLamp,
+    super.plantPlaced,
+    super.rugPlaced,
+    super.lampPlaced,
+    super.latestTopic,
+    super.latestActivity,
+    super.clearedLevels,
+    super.shapeClearedLevels,
+    super.sortingClearedLevels,
+    super.patternClearedLevels,
+    super.kanaClearedLevels,
+    super.kanaClearedRows,
+    super.sessionCompletions,
+    super.v11Mistakes,
+    super.v11Hints,
+    super.kanaAttempts,
+    super.kanaFirstTryCorrect,
+    super.kanaHintUses,
+    super.lastCleared,
+    super.shapeLastCleared,
+    super.sortingLastCleared,
+    super.patternLastCleared,
+    super.kanaLastCleared,
+    super.kanaRowLastCleared,
+  });
+
+  factory AppState.fromSaveData(AppSaveData data) => AppState(
+        coins: data.coins,
+        friendship: data.friendship,
+        apples: data.apples,
+        strawberries: data.strawberries,
+        cakes: data.cakes,
+        hasBall: data.hasBall,
+        hasPlant: data.hasPlant,
+        hasTeddy: data.hasTeddy,
+        hasRug: data.hasRug,
+        hasLamp: data.hasLamp,
+        plantPlaced: data.plantPlaced,
+        rugPlaced: data.rugPlaced,
+        lampPlaced: data.lampPlaced,
+        latestTopic: data.latestTopic,
+        latestActivity: data.latestActivity,
+        clearedLevels: data.clearedLevels,
+        shapeClearedLevels: data.shapeClearedLevels,
+        sortingClearedLevels: data.sortingClearedLevels,
+        patternClearedLevels: data.patternClearedLevels,
+        kanaClearedLevels: data.kanaClearedLevels,
+        kanaClearedRows: data.kanaClearedRows,
+        sessionCompletions: data.sessionCompletions,
+        v11Mistakes: data.v11Mistakes,
+        v11Hints: data.v11Hints,
+        kanaAttempts: data.kanaAttempts,
+        kanaFirstTryCorrect: data.kanaFirstTryCorrect,
+        kanaHintUses: data.kanaHintUses,
+        lastCleared: data.lastCleared,
+        shapeLastCleared: data.shapeLastCleared,
+        sortingLastCleared: data.sortingLastCleared,
+        patternLastCleared: data.patternLastCleared,
+        kanaLastCleared: data.kanaLastCleared,
+        kanaRowLastCleared: data.kanaRowLastCleared,
+      );
+
+  AppSaveData toSaveData() => this;
+
+  AppState copyWith({
+    int? coins,
+    int? friendship,
+    int? apples,
+    int? strawberries,
+    int? cakes,
+    bool? hasBall,
+    bool? hasPlant,
+    bool? hasTeddy,
+    bool? hasRug,
+    bool? hasLamp,
+    bool? plantPlaced,
+    bool? rugPlaced,
+    bool? lampPlaced,
+    Object? latestTopic = _absent,
+    Object? latestActivity = _absent,
+    Set<int>? clearedLevels,
+    Set<int>? shapeClearedLevels,
+    Set<int>? sortingClearedLevels,
+    Set<int>? patternClearedLevels,
+    Set<int>? kanaClearedLevels,
+    Set<int>? kanaClearedRows,
+    Map<String, int>? sessionCompletions,
+    Map<String, int>? v11Mistakes,
+    Map<String, int>? v11Hints,
+    Map<String, int>? kanaAttempts,
+    Map<String, int>? kanaFirstTryCorrect,
+    Map<String, int>? kanaHintUses,
+    Map<int, DateTime>? lastCleared,
+    Map<int, DateTime>? shapeLastCleared,
+    Map<int, DateTime>? sortingLastCleared,
+    Map<int, DateTime>? patternLastCleared,
+    Map<int, DateTime>? kanaLastCleared,
+    Map<int, DateTime>? kanaRowLastCleared,
+  }) =>
+      AppState(
+        coins: coins ?? this.coins,
+        friendship: friendship ?? this.friendship,
+        apples: apples ?? this.apples,
+        strawberries: strawberries ?? this.strawberries,
+        cakes: cakes ?? this.cakes,
+        hasBall: hasBall ?? this.hasBall,
+        hasPlant: hasPlant ?? this.hasPlant,
+        hasTeddy: hasTeddy ?? this.hasTeddy,
+        hasRug: hasRug ?? this.hasRug,
+        hasLamp: hasLamp ?? this.hasLamp,
+        plantPlaced: plantPlaced ?? this.plantPlaced,
+        rugPlaced: rugPlaced ?? this.rugPlaced,
+        lampPlaced: lampPlaced ?? this.lampPlaced,
+        latestTopic: identical(latestTopic, _absent)
+            ? this.latestTopic
+            : latestTopic as String?,
+        latestActivity: identical(latestActivity, _absent)
+            ? this.latestActivity
+            : latestActivity as DateTime?,
+        clearedLevels: clearedLevels ?? this.clearedLevels,
+        shapeClearedLevels: shapeClearedLevels ?? this.shapeClearedLevels,
+        sortingClearedLevels: sortingClearedLevels ?? this.sortingClearedLevels,
+        patternClearedLevels: patternClearedLevels ?? this.patternClearedLevels,
+        kanaClearedLevels: kanaClearedLevels ?? this.kanaClearedLevels,
+        kanaClearedRows: kanaClearedRows ?? this.kanaClearedRows,
+        sessionCompletions: sessionCompletions ?? this.sessionCompletions,
+        v11Mistakes: v11Mistakes ?? this.v11Mistakes,
+        v11Hints: v11Hints ?? this.v11Hints,
+        kanaAttempts: kanaAttempts ?? this.kanaAttempts,
+        kanaFirstTryCorrect: kanaFirstTryCorrect ?? this.kanaFirstTryCorrect,
+        kanaHintUses: kanaHintUses ?? this.kanaHintUses,
+        lastCleared: lastCleared ?? this.lastCleared,
+        shapeLastCleared: shapeLastCleared ?? this.shapeLastCleared,
+        sortingLastCleared: sortingLastCleared ?? this.sortingLastCleared,
+        patternLastCleared: patternLastCleared ?? this.patternLastCleared,
+        kanaLastCleared: kanaLastCleared ?? this.kanaLastCleared,
+        kanaRowLastCleared: kanaRowLastCleared ?? this.kanaRowLastCleared,
+      );
+
+  bool hasSameValues(AppState other) =>
+      coins == other.coins &&
+      friendship == other.friendship &&
+      apples == other.apples &&
+      strawberries == other.strawberries &&
+      cakes == other.cakes &&
+      hasBall == other.hasBall &&
+      hasPlant == other.hasPlant &&
+      hasTeddy == other.hasTeddy &&
+      hasRug == other.hasRug &&
+      hasLamp == other.hasLamp &&
+      plantPlaced == other.plantPlaced &&
+      rugPlaced == other.rugPlaced &&
+      lampPlaced == other.lampPlaced &&
+      latestTopic == other.latestTopic &&
+      latestActivity == other.latestActivity &&
+      setEquals(clearedLevels, other.clearedLevels) &&
+      setEquals(shapeClearedLevels, other.shapeClearedLevels) &&
+      setEquals(sortingClearedLevels, other.sortingClearedLevels) &&
+      setEquals(patternClearedLevels, other.patternClearedLevels) &&
+      setEquals(kanaClearedLevels, other.kanaClearedLevels) &&
+      setEquals(kanaClearedRows, other.kanaClearedRows) &&
+      mapEquals(sessionCompletions, other.sessionCompletions) &&
+      mapEquals(v11Mistakes, other.v11Mistakes) &&
+      mapEquals(v11Hints, other.v11Hints) &&
+      mapEquals(kanaAttempts, other.kanaAttempts) &&
+      mapEquals(kanaFirstTryCorrect, other.kanaFirstTryCorrect) &&
+      mapEquals(kanaHintUses, other.kanaHintUses) &&
+      mapEquals(lastCleared, other.lastCleared) &&
+      mapEquals(shapeLastCleared, other.shapeLastCleared) &&
+      mapEquals(sortingLastCleared, other.sortingLastCleared) &&
+      mapEquals(patternLastCleared, other.patternLastCleared) &&
+      mapEquals(kanaLastCleared, other.kanaLastCleared) &&
+      mapEquals(kanaRowLastCleared, other.kanaRowLastCleared);
+
+  Set<int> clearedFor(String topic) => switch (topic) {
+        'かたち' => shapeClearedLevels,
+        'なかまわけ' => sortingClearedLevels,
+        'ならびかた' => patternClearedLevels,
+        'もじ' => kanaClearedLevels,
+        _ => clearedLevels,
+      };
+
+  Map<int, DateTime> lastClearedFor(String topic) => switch (topic) {
+        'かたち' => shapeLastCleared,
+        'なかまわけ' => sortingLastCleared,
+        'ならびかた' => patternLastCleared,
+        'もじ' => kanaLastCleared,
+        _ => lastCleared,
+      };
+}
