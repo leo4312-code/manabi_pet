@@ -7,6 +7,7 @@ import 'package:manabi_pet/features/care/petting/pet_interaction.dart';
 class HomeRoom extends StatelessWidget {
   const HomeRoom({
     super.key,
+    required this.maxSceneHeight,
     required this.friendship,
     required this.friendshipLabel,
     required this.hasPlant,
@@ -25,6 +26,7 @@ class HomeRoom extends StatelessWidget {
     required this.onTap,
     required this.onPet,
   });
+  final double maxSceneHeight;
   final int friendship;
   final String friendshipLabel;
   final bool hasPlant;
@@ -43,72 +45,125 @@ class HomeRoom extends StatelessWidget {
   final VoidCallback onTap;
   final VoidCallback onPet;
 
+  static const _artAspectRatio = 2.0; // 1440 × 720 source image.
+  static const _sidePadding = 16.0;
+
   @override
-  Widget build(BuildContext context) => Container(
-        width: double.infinity,
-        constraints: const BoxConstraints(minHeight: 320),
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [Color(0xFFDEF1F7), Color(0xFFF7EFE3)],
+  Widget build(BuildContext context) => Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: maxSceneHeight * _artAspectRatio + 2 * _sidePadding,
           ),
-          image: const DecorationImage(
-            image: AssetImage('assets/backgrounds/home_room.jpg'),
-            fit: BoxFit.cover,
-            alignment: Alignment.bottomCenter,
-            opacity: .78,
-          ),
-          borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: const Color(0xFFC7E2E8), width: 3),
-        ),
-        child: Column(children: [
-          const Text('ふわまるの おへや',
-              style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF668A89))),
-          const SizedBox(height: 4),
-          Text('⭐ $friendshipLabel',
-              style: const TextStyle(fontSize: 15, color: Color(0xFF668A89))),
-          SizedBox(
+          child: Container(
             width: double.infinity,
-            height: 225,
-            child: Stack(alignment: Alignment.bottomCenter, children: [
-              // Decorations are independent of the pet; they respect previous
-              // ownership and placement flags stored in shared_preferences.
-              if (hasLamp && lampPlaced)
-                const Positioned(
-                    top: 2,
-                    left: 16,
-                    child: Text('💡', style: TextStyle(fontSize: 43))),
-              if (hasPlant && plantPlaced)
-                const Positioned(
-                    bottom: 22,
-                    right: 12,
-                    child: Text('🪴', style: TextStyle(fontSize: 47))),
-              if (hasRug && rugPlaced)
-                Positioned(
-                    bottom: 0,
-                    child: Container(
-                      width: 238,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFE8C7E4),
-                        borderRadius: BorderRadius.circular(100),
-                        border: Border.all(
-                            color: const Color(0xFFD5ACD1), width: 2),
-                      ),
-                    )),
-              PetInteraction(
-                onTap: onTap,
-                onPet: onPet,
-                pettingEnabled: pettingEnabled,
-                child: AnimatedContainer(
-                  duration: const Duration(milliseconds: 250),
-                  curve: Curves.easeOutBack,
-                  transform: Matrix4.translationValues(0, jumping ? -20 : 0, 0),
+            padding:
+                const EdgeInsets.fromLTRB(_sidePadding, 12, _sidePadding, 12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF7EFE3),
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(color: const Color(0xFFC7E2E8), width: 3),
+            ),
+            child: Column(children: [
+              const Text('ふわまるの おへや',
+                  style: TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF668A89))),
+              Text('⭐ $friendshipLabel',
+                  style:
+                      const TextStyle(fontSize: 15, color: Color(0xFF668A89))),
+              const SizedBox(height: 8),
+              AspectRatio(
+                key: const ValueKey('home-room-art'),
+                aspectRatio: _artAspectRatio,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF4DF),
+                    image: const DecorationImage(
+                      image: AssetImage('assets/backgrounds/home_room.jpg'),
+                      fit: BoxFit.contain,
+                      opacity: .85,
+                    ),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: LayoutBuilder(
+                    builder: (_, constraints) => _scene(constraints.biggest),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(message,
+                  textAlign: TextAlign.center,
+                  style:
+                      const TextStyle(fontSize: 17, color: Color(0xFF6A6563))),
+            ]),
+          ),
+        ),
+      );
+
+  Widget _scene(Size size) {
+    final height = size.height;
+    final width = size.width;
+    const compactSceneWidth = 340.0;
+    const wideSceneWidth = 800.0;
+    final wideFraction =
+        ((width - compactSceneWidth) / (wideSceneWidth - compactSceneWidth))
+            .clamp(0.0, 1.0);
+    final petArtScale = 1.0 - .16 * wideFraction;
+    // The normal sprite's feet sit at about 86% of its widget height.
+    const footAnchor = Alignment(0, .72);
+    // The skirting board ends at about 77% of the artwork height.
+    const floorTop = .77;
+    final furnitureSize = height * .17;
+    final floorInset = height * (1 - floorTop) * .39;
+    return Stack(
+      alignment: Alignment.bottomCenter,
+      children: [
+        if (hasLamp && lampPlaced)
+          Positioned(
+            left: width * .12,
+            bottom: floorInset,
+            child: Text('💡', style: TextStyle(fontSize: furnitureSize)),
+          ),
+        if (hasPlant && plantPlaced)
+          Positioned(
+            right: width * .13,
+            bottom: floorInset,
+            child: Text('🪴', style: TextStyle(fontSize: furnitureSize)),
+          ),
+        if (hasRug && rugPlaced)
+          Positioned(
+            bottom: floorInset,
+            child: Container(
+              key: const ValueKey('home-room-rug'),
+              width: width * .49,
+              height: height * .10,
+              decoration: BoxDecoration(
+                color: const Color(0xFFE8C7E4),
+                borderRadius: BorderRadius.circular(100),
+                border: Border.all(color: const Color(0xFFD5ACD1), width: 2),
+              ),
+            ),
+          ),
+        Positioned(
+          key: const ValueKey('home-room-pet'),
+          bottom: height * .025,
+          height: height * .92,
+          child: PetInteraction(
+            onTap: onTap,
+            onPet: onPet,
+            pettingEnabled: pettingEnabled,
+            child: FittedBox(
+              // Scale the art without changing the gesture coordinate space.
+              fit: BoxFit.contain,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                curve: Curves.easeOutBack,
+                transform: Matrix4.translationValues(0, jumping ? -20 : 0, 0),
+                child: Transform.scale(
+                  scale: petArtScale,
+                  alignment: footAnchor,
                   child: Fuwamaru(
                     mood: mood,
                     effect: effect,
@@ -118,12 +173,10 @@ class HomeRoom extends StatelessWidget {
                   ),
                 ),
               ),
-            ]),
+            ),
           ),
-          const SizedBox(height: 8),
-          Text(message,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 19, color: Color(0xFF6A6563))),
-        ]),
-      );
+        ),
+      ],
+    );
+  }
 }

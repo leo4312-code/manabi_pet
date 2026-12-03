@@ -1037,7 +1037,8 @@ class HomeScreenState extends State<HomeScreen> {
                       constraints:
                           BoxConstraints(minHeight: constraints.maxHeight),
                       child: Padding(
-                        padding: const EdgeInsets.all(20),
+                        padding: EdgeInsets.all(
+                            constraints.maxWidth < 600 ? 12 : 20),
                         child: Column(children: [
                           HomeHeader(
                             coins: coins,
@@ -1050,6 +1051,8 @@ class HomeScreenState extends State<HomeScreen> {
                           ),
                           const SizedBox(height: 16),
                           HomeRoom(
+                            // Leave vertical space for the header and menu.
+                            maxSceneHeight: constraints.maxHeight * .50,
                             friendship: friendship,
                             friendshipLabel:
                                 PetCatalog.friendshipStage(friendship),
