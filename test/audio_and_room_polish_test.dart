@@ -213,7 +213,7 @@ void main() {
     expect(tester.takeException(), isNull, reason: 'initial room');
     expect(room, hasLength(1));
     expect(find.byType(Fuwamaru), findsOneWidget);
-    expect(find.text('💡'), findsOneWidget);
+    expect(find.byKey(const ValueKey('home-room-lamp')), findsOneWidget);
     await tester.longPress(find.text('🔒 おとな'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:manabi_pet/app/app.dart';
 import 'package:manabi_pet/core/persistence/app_save_data.dart';
@@ -7,6 +8,19 @@ import 'package:material_ui/material_ui.dart';
 import 'support/fake_app_store.dart';
 
 void main() {
+  testWidgets('furniture sprites are bundled transparent PNGs', (tester) async {
+    await tester.runAsync(() async {
+      for (final name in ['rug', 'lamp_lit', 'lamp_unlit', 'plant']) {
+        final data = await rootBundle.load('assets/furniture/$name.png');
+        expect(data.getUint32(0), 0x89504e47, reason: name);
+        expect(data.getUint8(25), 6, reason: '$name uses an RGBA channel');
+        if (name.startsWith('lamp_')) {
+          expect((data.getUint32(16), data.getUint32(20)), (272, 392));
+        }
+      }
+    });
+  });
+
   const sizes = {
     'iPad landscape': Size(1180, 820),
     'compact iPad landscape': Size(1024, 768),
@@ -63,12 +77,25 @@ void main() {
           closeTo(hitRect.top + .86 * hitRect.height, .01));
       expect(rect.contains(petRect.topLeft), isTrue);
       expect(rect.contains(petRect.bottomRight), isTrue);
-      for (final furniture in [
-        find.text('💡'),
-        find.text('🪴'),
-        find.byKey(const ValueKey('home-room-rug')),
-      ]) {
-        expect(rect.contains(tester.getCenter(furniture)), isTrue);
+      const furnitureAssets = {
+        'lamp': 'lamp_lit',
+        'plant': 'plant',
+        'rug': 'rug',
+      };
+      for (final furniture in furnitureAssets.entries) {
+        final finder = find.byKey(ValueKey('home-room-${furniture.key}'));
+        final image = tester.widget<Image>(finder);
+        expect(
+            image.image, AssetImage('assets/furniture/${furniture.value}.png'));
+        expect(image.fit, BoxFit.contain);
+        final bounds = tester.getRect(finder);
+        expect(rect.contains(bounds.topLeft), isTrue);
+        expect(rect.contains(bounds.bottomRight), isTrue);
+        expect(bounds.bottom, greaterThan(rect.top + rect.height * .77));
+        if (furniture.key == 'rug') {
+          expect(bounds.top, closeTo(rect.top + rect.height * .77, .01));
+          expect(bounds.center.dx, closeTo(petRect.center.dx, .01));
+        }
       }
       final viewport = Offset.zero & entry.value;
       for (final label in ['まなぶ', 'おせわ', 'おひるね', 'おみせ', 'あそぶ', 'おへや']) {
