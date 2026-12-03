@@ -1,109 +1,10 @@
 import '../widgets/activity_surface.dart';
 import '../core/audio/audio_service.dart';
 import '../features/audio/audio_scope.dart';
-import 'dart:math';
-import '../services/question_rotation.dart';
 import 'package:material_ui/material_ui.dart';
+import 'learning_questions.dart';
 
-/// A visual multiple-choice learning question. Correct answer is stored by ID,
-/// so options remain valid after shuffling.
-class LearningQuestion {
-  const LearningQuestion(
-      {required this.prompt,
-      required this.visual,
-      required this.options,
-      required this.correct,
-      required this.hint});
-  final String prompt;
-  final String visual;
-  final List<String> options;
-  final String correct;
-  final String hint;
-}
-
-enum LearningTopic { sorting, pattern }
-
-class LearningQuestionFactory {
-  LearningQuestionFactory([Random? random]) : random = random ?? Random();
-  final Random random;
-  static const colors = ['🔴', '🔵', '🟡'];
-  static const shapes = ['●', '▲', '■'];
-
-  LearningQuestion create(LearningTopic topic, int level) {
-    if (level < 1 || level > 3) throw RangeError.range(level, 1, 3);
-    return topic == LearningTopic.sorting ? _sorting(level) : _pattern(level);
-  }
-
-  LearningQuestion _sorting(int level) {
-    // Answering by attributes rather than drag and drop is intentional.
-    if (level == 1) {
-      final target = colors[random.nextInt(colors.length)];
-      final options = colors.toList()..shuffle(random);
-      return LearningQuestion(
-          prompt: 'おなじ いろは どれ？',
-          visual: target,
-          options: options,
-          correct: target,
-          hint: 'うえの いろと おなじ ものを さがそう！');
-    }
-    if (level == 2) {
-      final target = shapes[random.nextInt(shapes.length)];
-      final options = shapes.toList()..shuffle(random);
-      return LearningQuestion(
-          prompt: 'おなじ かたちは どれ？',
-          visual: target,
-          options: options,
-          correct: target,
-          hint: 'まる・さんかく・しかくを よくみてね！');
-    }
-    // Level 3 explicitly combines color and shape: identical shape alone is insufficient.
-    final ci = random.nextInt(colors.length);
-    final si = random.nextInt(shapes.length);
-    final color = ['あか', 'あお', 'きいろ'][ci];
-    final shape = ['まる', 'さんかく', 'しかく'][si];
-    final correct = '${colors[ci]}${shapes[si]}';
-    final options = <String>[
-      correct,
-      '${colors[(ci + 1) % 3]}${shapes[si]}',
-      '${colors[ci]}${shapes[(si + 1) % 3]}',
-    ]..shuffle(random);
-    return LearningQuestion(
-        prompt: '$colorの $shapeは どれ？',
-        visual: correct,
-        options: options,
-        correct: correct,
-        hint: 'いろと かたちの りょうほうを みてね！');
-  }
-
-  LearningQuestion _pattern(int level) {
-    final symbols = ['🌷', '🌻', '🌼', '🌸', '🌺']..shuffle(random);
-    final a = symbols[0], b = symbols[1], c = symbols[2];
-    late List<String> sequence;
-    late String answer;
-    if (level == 1) {
-      sequence = [a, b, a, b];
-      answer = a; // ABAB A
-    } else if (level == 2) {
-      if (random.nextBool()) {
-        sequence = [a, a, b, a, a];
-        answer = b;
-      } else {
-        sequence = [a, b, b, a, b];
-        answer = b;
-      }
-    } else {
-      sequence = [a, b, c, a, b];
-      answer = c; // ABCAB C
-    }
-    final options = [a, b, c]..shuffle(random);
-    return LearningQuestion(
-        prompt: 'つぎの おはなは どれ？',
-        visual: '${sequence.join('  ')}  ❓',
-        options: options,
-        correct: answer,
-        hint: 'おなじ ならびが くりかえされているよ！');
-  }
-}
+export 'learning_questions.dart';
 
 class LearningChoiceGameDialog extends StatefulWidget {
   const LearningChoiceGameDialog(
@@ -112,8 +13,10 @@ class LearningChoiceGameDialog extends StatefulWidget {
       required this.level,
       required this.reward,
       required this.onCompleted,
-      this.onActivity});
+      this.onActivity,
+      this.factory});
   final LearningTopic topic;
+  final LearningQuestionFactory? factory;
   final int level;
   final int reward;
   final VoidCallback onCompleted;
@@ -125,15 +28,14 @@ class LearningChoiceGameDialog extends StatefulWidget {
 }
 
 class _LearningChoiceGameDialogState extends State<LearningChoiceGameDialog> {
-  final factory = LearningQuestionFactory();
-  final QuestionRotation rotation = QuestionRotation();
+  late final factory = widget.factory ?? LearningQuestionFactory();
   int mistakes = 0;
   int hintsUsed = 0;
   bool hintCounted = false;
 
-  LearningQuestion _nextQuestion() => rotation.next(
-      () => factory.create(widget.topic, widget.level),
-      (q) => '${q.prompt}|${q.visual}|${q.correct}');
+  int get _roundCount => widget.topic == LearningTopic.counting ? 1 : 3;
+  LearningQuestion _nextQuestion() =>
+      factory.create(widget.topic, widget.level);
 
   void _showHelp() {
     setState(() {
@@ -180,7 +82,7 @@ class _LearningChoiceGameDialogState extends State<LearningChoiceGameDialog> {
     if (selected != question.correct || finishing) {
       return;
     }
-    if (round == 3) {
+    if (round == _roundCount) {
       finishing = true;
       Navigator.of(context).pop();
       widget.onActivity?.call(mistakes, hintsUsed);
@@ -199,11 +101,14 @@ class _LearningChoiceGameDialogState extends State<LearningChoiceGameDialog> {
   @override
   Widget build(BuildContext context) {
     final success = selected == question.correct;
-    final title =
-        widget.topic == LearningTopic.sorting ? 'なかまわけ' : 'おはなを ならべよう';
+    final title = switch (widget.topic) {
+      LearningTopic.sorting => 'なかまわけ',
+      LearningTopic.pattern => 'おはなを ならべよう',
+      LearningTopic.counting => 'かず',
+    };
     return ActivityDialog(
       palette: ActivityPalette.learning,
-      title: Text('$title LV${widget.level}　$round / 3'),
+      title: Text('$title LV${widget.level}　$round / $_roundCount'),
       content: SizedBox(
         width: 550,
         child: SingleChildScrollView(
@@ -212,6 +117,10 @@ class _LearningChoiceGameDialogState extends State<LearningChoiceGameDialog> {
                 textAlign: TextAlign.center,
                 style:
                     const TextStyle(fontSize: 23, fontWeight: FontWeight.bold)),
+            if (question.example case final example?)
+              Text('おてほん　$example',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 22)),
             const SizedBox(height: 14),
             Container(
               width: double.infinity,
@@ -280,7 +189,7 @@ class _LearningChoiceGameDialogState extends State<LearningChoiceGameDialog> {
         TextButton(onPressed: _showHelp, child: const Text('ヒント')),
         FilledButton(
             onPressed: success ? next : null,
-            child: Text(round == 3 ? 'できた！' : 'つぎへ')),
+            child: Text(round == _roundCount ? 'できた！' : 'つぎへ')),
       ],
     );
   }
