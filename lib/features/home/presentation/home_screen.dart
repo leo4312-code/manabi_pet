@@ -6,7 +6,6 @@ import '../../../core/audio/audio_service.dart';
 import '../../audio/audio_scope.dart';
 import '../../audio/audio_settings_panel.dart';
 import 'dart:async';
-import 'dart:math';
 import 'package:manabi_pet/app/care_feature_registry.dart';
 import 'package:manabi_pet/core/model/app_state.dart';
 import 'package:manabi_pet/features/care/care_feature.dart';
@@ -14,13 +13,13 @@ import 'package:manabi_pet/core/application/app_controller.dart';
 import 'package:manabi_pet/core/persistence/app_store.dart';
 import 'package:manabi_pet/core/persistence/shared_preferences_app_store.dart';
 import 'package:manabi_pet/games/shape_game.dart';
+import 'package:manabi_pet/games/shape_questions.dart';
 import 'package:manabi_pet/games/learning_choice_game.dart';
 import 'package:manabi_pet/games/hiragana_game.dart';
 import 'package:manabi_pet/services/pet_catalog.dart';
 import 'package:manabi_pet/services/growth_reaction.dart';
 import 'package:manabi_pet/core/care/care_coordinator.dart';
 import 'package:manabi_pet/services/learning_report.dart';
-import 'package:manabi_pet/services/question_rotation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'widgets/home_header.dart';
 import 'widgets/home_room.dart';
@@ -84,8 +83,8 @@ class HomeScreenState extends State<HomeScreen> {
   Map<int, DateTime> get kanaRowLastCleared => _appState.kanaRowLastCleared;
   static const _cream = Color(0xFFFFF8EC);
   static const _ink = Color(0xFF514E4B);
-  final _random = Random();
-  final QuestionRotation _countRotation = QuestionRotation();
+  final _learningQuestions = LearningQuestionFactory();
+  final _shapeQuestions = ShapeQuestionFactory();
 
   bool jumping = false;
   String petMood = 'normal';
@@ -275,7 +274,6 @@ class HomeScreenState extends State<HomeScreen> {
 
   Set<int> _cleared(String topic) => _appState.clearedFor(topic);
   int _reward(String topic, int level) => _controller.rewardFor(topic, level);
-  int _rewardFor(int level) => _reward('かず', level);
 
   void _recordActivity(LearningSession session, int mistakes, int hints) {
     _controller.recordActivity(session, mistakes, hints);
@@ -388,7 +386,7 @@ class HomeScreenState extends State<HomeScreen> {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               _progressSummary(),
               const SizedBox(height: 12),
-              _subjectButton('🍎 かずを まなぼう', 'りんごを かぞえる', 'かず', dialogContext),
+              _subjectButton('🍎 かずを まなぼう', 'かぞえる・くらべる', 'かず', dialogContext),
               const SizedBox(height: 8),
               _subjectButton(
                   '🔶 かたちを まなぼう', 'まる・さんかく・しかく', 'かたち', dialogContext),
@@ -470,31 +468,11 @@ class HomeScreenState extends State<HomeScreen> {
       );
 
   String _levelTitle(String topic, int level) => switch (topic) {
-        'かず' => level == 1
-            ? '1〜3'
-            : level == 2
-                ? '1〜5'
-                : '1〜10',
-        'かたち' => level == 1
-            ? 'かたち'
-            : level == 2
-                ? 'いろと かたち'
-                : 'おおきさ',
-        'なかまわけ' => level == 1
-            ? 'いろ'
-            : level == 2
-                ? 'かたち'
-                : 'いろと かたち',
-        'もじ' => level == 1
-            ? 'おとを きいて えらぼう'
-            : level == 2
-                ? 'はじめの もじ'
-                : 'もじを いれよう',
-        _ => level == 1
-            ? 'AB'
-            : level == 2
-                ? 'AAB・ABB'
-                : 'ABC',
+        'かず' => ['1〜5', '1〜10・くらべる', 'ふえる・へる'][level - 1],
+        'かたち' => ['かたち', 'おおきさ・むき', 'かたちの くみあわせ'][level - 1],
+        'なかまわけ' => ['おなじ なかま', 'いろ・かたち・つかいかた', 'なかまはずれ・くみあわせ'][level - 1],
+        'もじ' => ['おとを きいて えらぼう', 'はじめの もじ', 'もじを いれよう'][level - 1],
+        _ => ['2〜3この ならび', '4〜5この きまり', 'きまりの つづき'][level - 1],
       };
 
   void _openLevelSelection(String topic) {
@@ -586,6 +564,7 @@ class HomeScreenState extends State<HomeScreen> {
       context: context,
       barrierDismissible: false,
       builder: (_) => ShapeGameDialog(
+        factory: _shapeQuestions,
         level: level,
         reward: _reward('かたち', level),
         onCompleted: () => _complete(session),
@@ -603,7 +582,12 @@ class HomeScreenState extends State<HomeScreen> {
       context: context,
       barrierDismissible: false,
       builder: (_) => LearningChoiceGameDialog(
-        topic: topic == 'なかまわけ' ? LearningTopic.sorting : LearningTopic.pattern,
+        topic: switch (topic) {
+          'かず' => LearningTopic.counting,
+          'なかまわけ' => LearningTopic.sorting,
+          _ => LearningTopic.pattern,
+        },
+        factory: _learningQuestions,
         level: level,
         reward: _reward(topic, level),
         onCompleted: () => _complete(session),
@@ -735,154 +719,7 @@ class HomeScreenState extends State<HomeScreen> {
     ).whenComplete(() => _closeSession(session));
   }
 
-  void openCountingGame(int level) {
-    final session = _beginLearning('かず', level);
-    if (session == null) return;
-    final maxCount = level == 1
-        ? 3
-        : level == 2
-            ? 5
-            : 10;
-    final target = _countRotation.next(
-      () => _random.nextInt(maxCount) + 1,
-      (value) => 'count:$level:$value',
-    );
-    final available = max(
-        target + 2,
-        level == 1
-            ? 5
-            : level == 2
-                ? 7
-                : 12);
-    final selected = <int>{};
-    var hint = false;
-    var hintCounted = false;
-    var hintUses = 0;
-    var completing = false;
-
-    _showStateDialog(
-      learning: true,
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, update) => ActivityDialog(
-          palette: ActivityPalette.learning,
-          title: Text('かず LV$level　りんごを $targetこ えらぼう'),
-          content: SizedBox(
-            width: 500,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('タップして えらんでね', style: TextStyle(fontSize: 18)),
-                const SizedBox(height: 12),
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: List.generate(available, (index) {
-                    final active = selected.contains(index);
-                    return Semantics(
-                      label: 'りんご ${index + 1} ${active ? '選択中' : '未選択'}',
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(18),
-                        onTap: () => update(() {
-                          if (active) {
-                            selected.remove(index);
-                          } else if (selected.length < target) {
-                            selected.add(index);
-                            AudioScope.cue(
-                                context,
-                                selected.length == target
-                                    ? SoundCue.success
-                                    : SoundCue.tap);
-                          }
-                        }),
-                        child: Container(
-                          width: 70,
-                          height: 76,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color:
-                                active ? const Color(0xFFFFE0A3) : Colors.white,
-                            borderRadius: BorderRadius.circular(18),
-                            border: Border.all(
-                                color: active
-                                    ? const Color(0xFFEA9E35)
-                                    : const Color(0xFFE8D9BE),
-                                width: 3),
-                          ),
-                          child: Text(active ? '✅' : '🍎',
-                              style: const TextStyle(fontSize: 35)),
-                        ),
-                      ),
-                    );
-                  }),
-                ),
-                const SizedBox(height: 12),
-                Text('${selected.length} / $target',
-                    style: const TextStyle(
-                        fontSize: 28, fontWeight: FontWeight.bold)),
-                if (hint)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 6),
-                    child: Column(children: [
-                      const Text('ひとつずつ かぞえて みよう！',
-                          style: TextStyle(fontSize: 17)),
-                      Text(
-                          List.generate(target, (i) => '${i + 1}')
-                              .join('  ・  '),
-                          style: const TextStyle(
-                              fontSize: 22, fontWeight: FontWeight.bold)),
-                    ]),
-                  ),
-                const SizedBox(height: 4),
-                Text('クリアでもらえる：🪙 ${_rewardFor(level)}',
-                    style: const TextStyle(fontSize: 16)),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-                onPressed: () => update(() {
-                      selected.clear();
-                      hint = false;
-                    }),
-                child: const Text('やりなおす')),
-            TextButton(
-                onPressed: () => update(() {
-                      hint = true;
-                      if (!hintCounted) {
-                        hintUses++;
-                        hintCounted = true;
-                      }
-                    }),
-                child: const Text('ヒント')),
-            TextButton(
-                onPressed: () => Navigator.pop(dialogContext),
-                child: const Text('もどる')),
-            FilledButton(
-              onPressed: selected.length == target && !completing
-                  ? () {
-                      completing = true;
-                      Navigator.pop(dialogContext);
-                      _recordActivity(session, 0, hintUses);
-                      final result = _controller.completeLearning(session);
-                      if (result == null) return;
-                      final firstClear = result.firstClear,
-                          reward = result.amount;
-                      setState(() => message = 'できたね！ 🪙 $reward コイン もらったよ！');
-                      _react('happy', '🌟');
-                      _jump();
-                      _showReward(reward, level, firstClear: firstClear);
-                    }
-                  : null,
-              child: const Text('できた！'),
-            ),
-          ],
-        ),
-      ),
-    ).whenComplete(() => _closeSession(session));
-  }
+  void openCountingGame(int level) => openChoiceGame('かず', level);
 
   void _showReward(int reward, int level,
       {String subject = 'かず', bool firstClear = false}) {
