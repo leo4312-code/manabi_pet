@@ -1,3 +1,4 @@
+import 'kana_progress.dart';
 import '../core/model/app_state.dart';
 import '../core/model/learning_telemetry.dart';
 
@@ -54,8 +55,8 @@ class LearningReport {
 
   static ({int practiced, List<String> review}) kanaSummary(
       AppState data, Iterable<String> letters) {
-    final practiced =
-        letters.where((kana) => (data.kanaAttempts[kana] ?? 0) > 0);
+    final practiced = letters.where((kana) =>
+        KanaProgress.status(data, kana) != KanaPracticeStatus.unpracticed);
     return (
       practiced: practiced.length,
       review: [
@@ -65,11 +66,8 @@ class LearningReport {
     );
   }
 
-  static bool kanaNeedsReview(AppState data, String kana) {
-    final attempts = data.kanaAttempts[kana] ?? 0;
-    return attempts > 0 &&
-        (data.kanaFirstTryCorrect[kana] ?? 0) / attempts < .8;
-  }
+  static bool kanaNeedsReview(AppState data, String kana) =>
+      KanaProgress.status(data, kana) == KanaPracticeStatus.review;
 
   static List<LearningVisit> recent(AppState data) {
     final visits = <LearningVisit>[...data.learningTelemetry.recent];

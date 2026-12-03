@@ -57,6 +57,8 @@ class LegacySaveCodec {
         kanaAttempts: _kanaCounts(raw[SaveKeys.kanaAttempts]),
         kanaFirstTryCorrect: _kanaCounts(raw[SaveKeys.kanaFirstTryCorrect]),
         kanaHintUses: _kanaCounts(raw[SaveKeys.kanaHintUses]),
+        kanaCorrectAnswers: _newKanaCounts(raw[SaveKeys.kanaCorrectAnswers]),
+        kanaWrongAnswers: _newKanaCounts(raw[SaveKeys.kanaWrongAnswers]),
         lastCleared: _dates(raw, SaveKeys.levels,
             (level) => SaveKeys.lastClear('counting', level)),
         shapeLastCleared: _dates(raw, SaveKeys.levels,
@@ -70,7 +72,8 @@ class LegacySaveCodec {
         kanaRowLastCleared: _dates(raw, SaveKeys.rows, SaveKeys.rowLastClear),
       );
 
-  /// Only values the old _save wrote are emitted. Absence is not deletion.
+  /// Old keys remain unchanged; new counters are emitted only when populated.
+  /// Absence is not deletion.
   Map<String, Object> encode(AppSaveData data) {
     final values = <String, Object>{
       if (data.audio != defaultAudioSettings)
@@ -122,6 +125,10 @@ class LegacySaveCodec {
       SaveKeys.kanaAttempts: jsonEncode(data.kanaAttempts),
       SaveKeys.kanaFirstTryCorrect: jsonEncode(data.kanaFirstTryCorrect),
       SaveKeys.kanaHintUses: jsonEncode(data.kanaHintUses),
+      if (data.kanaCorrectAnswers.isNotEmpty)
+        SaveKeys.kanaCorrectAnswers: jsonEncode(data.kanaCorrectAnswers),
+      if (data.kanaWrongAnswers.isNotEmpty)
+        SaveKeys.kanaWrongAnswers: jsonEncode(data.kanaWrongAnswers),
       for (final entry in data.lastCleared.entries)
         SaveKeys.lastClear('counting', entry.key):
             entry.value.toIso8601String(),
@@ -181,4 +188,9 @@ class LegacySaveCodec {
       return {};
     }
   }
+
+  Map<String, int> _newKanaCounts(Object? value) => value is String
+      ? Map.fromEntries(
+          _kanaCounts(value).entries.where((entry) => entry.value >= 0))
+      : {};
 }

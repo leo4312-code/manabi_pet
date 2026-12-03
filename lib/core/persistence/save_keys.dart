@@ -27,6 +27,9 @@ class SaveKeys {
   static const kanaFirstTryCorrect = 'kana_letter_first_try_v1';
   static const kanaHintUses = 'kana_letter_hints_v1';
   static const learningTelemetry = 'manabi_learning_report_v2';
+  static const kanaCorrectAnswers = 'kana_letter_correct_v2';
+  static const kanaWrongAnswers = 'kana_letter_wrong_v2';
+  static const kanaHistory = {kanaCorrectAnswers, kanaWrongAnswers};
   static const latestTopic = 'v10_latest_topic';
   static const latestActivity = 'v10_latest_activity';
   static const topicIds = {

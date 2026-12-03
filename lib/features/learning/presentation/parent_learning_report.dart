@@ -1,3 +1,4 @@
+import '../../../widgets/kana_progress_panel.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/model/app_state.dart';
@@ -73,17 +74,7 @@ class ParentLearningReport extends StatelessWidget {
                 LinearProgressIndicator(value: kana.practiced / 46),
                 const SizedBox(height: 8),
                 Text('復習候補　${_join(kana.review)}'),
-                const Text('ヒントなしの初回正答が80％未満の文字を表示します。'),
-                for (final (index, row) in HiraganaQuestionFactory.rows.indexed)
-                  ExpansionTile(
-                    tilePadding: EdgeInsets.zero,
-                    title: Text(HiraganaQuestionFactory.rowNames[index]),
-                    subtitle: Text(
-                        '${row.where((letter) => (data.kanaAttempts[letter] ?? 0) > 0).length} / ${row.length} 文字を練習'),
-                    children: [
-                      for (final letter in row) _Letter(data, letter),
-                    ],
-                  ),
+                KanaProgressPanel(data: data),
                 const _Heading('最近の学習履歴'),
                 if (recent.isEmpty && !showLegacyLatest)
                   const Text('学習の記録はまだありません。'),
@@ -206,30 +197,6 @@ class _Level extends StatelessWidget {
             ),
         ],
       ),
-    );
-  }
-}
-
-class _Letter extends StatelessWidget {
-  const _Letter(this.data, this.kana);
-
-  final AppState data;
-  final String kana;
-
-  @override
-  Widget build(BuildContext context) {
-    final attempts = data.kanaAttempts[kana] ?? 0;
-    final first = (data.kanaFirstTryCorrect[kana] ?? 0)
-        .clamp(0, attempts > 0 ? attempts : 0);
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(kana),
-      subtitle: Text(attempts <= 0
-          ? '練習の記録なし'
-          : '練習 $attempts回 ・ ヒントなし初回正解 $first回 ・ ヒント ${data.kanaHintUses[kana] ?? 0}回'),
-      trailing: LearningReport.kanaNeedsReview(data, kana)
-          ? const Icon(Icons.refresh, semanticLabel: '復習候補')
-          : null,
     );
   }
 }

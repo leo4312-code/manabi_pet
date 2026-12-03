@@ -22,25 +22,27 @@ void main() {
   test('all 46 basic hiragana are available for sound questions', () {
     expect(HiraganaQuestionFactory.kana.length, 46);
     expect(HiraganaQuestionFactory.kana.toSet().length, 46);
-    expect(HiraganaQuestionFactory.kana, containsAll(['あ', 'か', 'し', 'つ', 'ふ', 'を', 'ん']));
+    expect(HiraganaQuestionFactory.kana,
+        containsAll(['あ', 'か', 'し', 'つ', 'ふ', 'を', 'ん']));
   });
 
-  test('level one does not expose the answer as visual text', () {
+  test('level one pairs the visible letter with its sound', () {
     final factory = HiraganaQuestionFactory(Random(24));
     for (var i = 0; i < 50; i++) {
       final q = factory.create(1);
-      expect(q.visual, '🔊');
-      expect(q.prompt, 'こえを きいて えらぼう！');
+      expect(q.visual, q.correct);
+      expect(q.prompt, 'おとを きいて おなじ もじを えらぼう！');
       expect(q.audioKana, q.correct);
     }
   });
 
-  test('level two prompt and visual do not reveal the word', () {
+  test('level two asks for a letter using audio only', () {
     final factory = HiraganaQuestionFactory(Random(25));
     for (var i = 0; i < 50; i++) {
       final q = factory.create(2);
       expect(q.visual.runes.length, lessThan(5));
-      expect(q.prompt, 'はじめの おとは どれかな？');
+      expect(q.visual, '🔊');
+      expect(q.prompt, 'こえを きいて えらぼう！');
     }
   });
 
@@ -57,8 +59,8 @@ void main() {
       for (final q in questions) {
         expect(q.audioKana, q.correct);
         expect(q.options.toSet(), expected.toSet());
-        expect(q.visual, '🔊');
-        expect(q.prompt, 'こえを きいて えらぼう！');
+        expect(q.visual, q.correct);
+        expect(q.prompt, 'おとを きいて おなじ もじを えらぼう！');
       }
       all.addAll(expected);
     }
@@ -70,7 +72,8 @@ void main() {
     final factory = HiraganaQuestionFactory(Random(89));
     final sessions = List.generate(12, (_) => factory.createRowSession(0));
     final orders = sessions.map((s) => s.map((q) => q.correct).join()).toSet();
-    final choices = sessions.expand((s) => s.map((q) => q.options.join())).toSet();
+    final choices =
+        sessions.expand((s) => s.map((q) => q.options.join())).toSet();
     expect(orders.length, greaterThan(1));
     expect(choices.length, greaterThan(1));
   });

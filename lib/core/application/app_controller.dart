@@ -1,3 +1,4 @@
+import '../../services/kana_catalog.dart';
 import '../entitlements/entitlement_service.dart';
 import '../model/room_furniture.dart';
 import 'package:flutter/foundation.dart';
@@ -260,21 +261,28 @@ class AppController extends ChangeNotifier {
   bool recordKanaAnswer(
       LearningSession session, String kana, bool firstTry, bool usedHint,
       {required int answerId}) {
-    if (!_valid(session) ||
-        session.topic != 'もじ' ||
-        (!entitlements.isFull &&
-            !const {'あ', 'い', 'う', 'え', 'お'}.contains(kana)) ||
-        !session._answers.add(answerId)) {
+    if (!_canRecordKana(session, kana) || !session._answers.add(answerId)) {
       return false;
     }
     _commit(LearningUpdates.answer(_state, kana, firstTry, usedHint));
     return true;
   }
 
-  void recordLearningAnswer(
+  bool _canRecordKana(LearningSession session, String kana) =>
+      _valid(session) &&
+      session.topic == 'もじ' &&
+      entitlements.allowsLearning(session.level, kanaRow: session.row) &&
+      KanaCatalog.kana.contains(kana) &&
+      (session.row == null || KanaCatalog.rows[session.row!].contains(kana)) &&
+      (entitlements.isFull || KanaCatalog.rows.first.contains(kana));
+
+  bool recordLearningAnswer(
       LearningSession session, int question, bool correct) {
-    if (!_valid(session) || question < 1 || question < session._lastQuestion) {
-      return;
+    if (!_valid(session) ||
+        !entitlements.allowsLearning(session.level, kanaRow: session.row) ||
+        question < 1 ||
+        question < session._lastQuestion) {
+      return false;
     }
     final first = question != session._lastQuestion;
     if (first) {
@@ -284,12 +292,13 @@ class AppController extends ChangeNotifier {
       if (correct) session._firstCorrect++;
     }
     // Some games allow changing the selection after a correct answer.
-    if (session._questionSolved) return;
+    if (session._questionSolved) return false;
     session._answersSeen++;
     if (correct) {
       session._correct++;
       session._questionSolved = true;
     }
+    return true;
   }
 
   AppState _withLearningReport(
@@ -310,6 +319,21 @@ class AppController extends ChangeNotifier {
       questions: session._questions,
       firstCorrect: session._firstCorrect
     )));
+  }
+
+  /// A kana selection updates the per-letter counters once. The report's
+  /// session totals are accumulated by the same receipt and saved at session end.
+  bool recordKanaAttempt(LearningSession session, String kana, bool correct,
+      {required int answerId, int? question}) {
+    if (!_canRecordKana(session, kana) ||
+        session._answerAttempts.contains(answerId) ||
+        (question != null &&
+            !recordLearningAnswer(session, question, correct))) {
+      return false;
+    }
+    session._answerAttempts.add(answerId);
+    _commit(LearningUpdates.recordAttempt(_state, kana, correct));
+    return true;
   }
 
   LearningUpdate? completeLearning(LearningSession session) {
@@ -417,6 +441,7 @@ class LearningSession extends CommandSession {
   int _correct = 0;
   int _questions = 0;
   int _firstCorrect = 0;
+  final Set<int> _answerAttempts = {};
 }
 
 class CareSession extends CommandSession {

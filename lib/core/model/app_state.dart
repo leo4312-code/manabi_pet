@@ -41,6 +41,8 @@ final class AppState extends AppSaveData {
     super.kanaAttempts,
     super.kanaFirstTryCorrect,
     super.kanaHintUses,
+    super.kanaCorrectAnswers,
+    super.kanaWrongAnswers,
     super.lastCleared,
     super.shapeLastCleared,
     super.sortingLastCleared,
@@ -81,6 +83,8 @@ final class AppState extends AppSaveData {
         kanaAttempts: data.kanaAttempts,
         kanaFirstTryCorrect: data.kanaFirstTryCorrect,
         kanaHintUses: data.kanaHintUses,
+        kanaCorrectAnswers: data.kanaCorrectAnswers,
+        kanaWrongAnswers: data.kanaWrongAnswers,
         lastCleared: data.lastCleared,
         shapeLastCleared: data.shapeLastCleared,
         sortingLastCleared: data.sortingLastCleared,
@@ -123,6 +127,8 @@ final class AppState extends AppSaveData {
     Map<String, int>? kanaAttempts,
     Map<String, int>? kanaFirstTryCorrect,
     Map<String, int>? kanaHintUses,
+    Map<String, int>? kanaCorrectAnswers,
+    Map<String, int>? kanaWrongAnswers,
     Map<int, DateTime>? lastCleared,
     Map<int, DateTime>? shapeLastCleared,
     Map<int, DateTime>? sortingLastCleared,
@@ -166,6 +172,8 @@ final class AppState extends AppSaveData {
         kanaAttempts: kanaAttempts ?? this.kanaAttempts,
         kanaFirstTryCorrect: kanaFirstTryCorrect ?? this.kanaFirstTryCorrect,
         kanaHintUses: kanaHintUses ?? this.kanaHintUses,
+        kanaCorrectAnswers: kanaCorrectAnswers ?? this.kanaCorrectAnswers,
+        kanaWrongAnswers: kanaWrongAnswers ?? this.kanaWrongAnswers,
         lastCleared: lastCleared ?? this.lastCleared,
         shapeLastCleared: shapeLastCleared ?? this.shapeLastCleared,
         sortingLastCleared: sortingLastCleared ?? this.sortingLastCleared,
@@ -206,6 +214,8 @@ final class AppState extends AppSaveData {
       mapEquals(kanaAttempts, other.kanaAttempts) &&
       mapEquals(kanaFirstTryCorrect, other.kanaFirstTryCorrect) &&
       mapEquals(kanaHintUses, other.kanaHintUses) &&
+      mapEquals(kanaCorrectAnswers, other.kanaCorrectAnswers) &&
+      mapEquals(kanaWrongAnswers, other.kanaWrongAnswers) &&
       mapEquals(lastCleared, other.lastCleared) &&
       mapEquals(shapeLastCleared, other.shapeLastCleared) &&
       mapEquals(sortingLastCleared, other.sortingLastCleared) &&
