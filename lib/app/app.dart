@@ -56,8 +56,12 @@ class _ManabiPetAppState extends State<ManabiPetApp>
       : _controller.state.audio);
 
   @override
-  void didChangeAppLifecycleState(AppLifecycleState state) =>
-      _audio.setForeground(state == AppLifecycleState.resumed);
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _audio.setForeground(state == AppLifecycleState.resumed);
+    if (state == AppLifecycleState.resumed && !_controller.isLoading) {
+      _controller.entitlements.refreshApple();
+    }
+  }
 
   @override
   void dispose() {

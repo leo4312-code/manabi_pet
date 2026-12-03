@@ -58,6 +58,7 @@ class AppController extends ChangeNotifier {
       _disposed ? Future.value() : (_initialization ??= _load());
 
   Future<void> _load() async {
+    entitlements.refreshApple();
     try {
       final data = await _store.load();
       if (entitlements.canMockPurchase) {
