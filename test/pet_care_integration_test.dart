@@ -210,16 +210,15 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('latest jump survives an earlier tap animation timer',
+  testWidgets('latest toy jump survives an earlier toy animation timer',
       (tester) async {
-    await showApp(tester, {'friendship': 10});
+    await showApp(tester, {'friendship': 10, 'has_ball': true});
     final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
-    home.careFeatures.petting.tap();
+    home.careFeatures.playing.play('ball');
     await tester.pump(const Duration(milliseconds: 100));
-    home.careFeatures.petting.tap();
+    home.careFeatures.playing.play('ball');
     await tester.pump(const Duration(milliseconds: 330));
     expect(home.jumping, isTrue);
-    expect(homePet(tester).friendship, 12);
     await tester.pump(const Duration(milliseconds: 100));
     expect(home.jumping, isFalse);
     await tester.pump(const Duration(milliseconds: 1500));

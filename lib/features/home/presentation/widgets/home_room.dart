@@ -1,4 +1,5 @@
 import 'package:manabi_pet/core/model/outfit.dart';
+import 'package:manabi_pet/services/growth_reaction.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:manabi_pet/widgets/fuwamaru.dart';
 import 'package:manabi_pet/features/care/petting/pet_interaction.dart';
@@ -17,6 +18,7 @@ class HomeRoom extends StatelessWidget {
     required this.hasLamp,
     required this.lampPlaced,
     required this.jumping,
+    this.growthMotion,
     required this.mood,
     required this.effect,
     required this.heldItem,
@@ -36,6 +38,7 @@ class HomeRoom extends StatelessWidget {
   final bool hasLamp;
   final bool lampPlaced;
   final bool jumping;
+  final (int, GrowthReaction)? growthMotion;
   final String mood;
   final String effect;
   final String heldItem;
@@ -169,6 +172,7 @@ class HomeRoom extends StatelessWidget {
                     effect: effect,
                     friendship: friendship,
                     heldItem: heldItem,
+                    growthMotion: growthMotion,
                     outfit: outfit,
                   ),
                 ),
