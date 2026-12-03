@@ -1,3 +1,4 @@
+import 'support/full_entitlements.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:manabi_pet/app/app.dart';
 import 'package:manabi_pet/core/application/app_controller.dart';
@@ -22,7 +23,8 @@ void main() {
       'counts first attempts and retries from raw answers and ignores stale taps',
       () async {
     final store = FakeAppStore(AppSaveData());
-    final controller = AppController(store, now: () => now);
+    final controller =
+        AppController(store, entitlements: fullEntitlements(), now: () => now);
     await controller.initialize();
     final session = controller.beginLearning('かたち', 1)!;
     controller.recordLearningAnswer(session, 1, false);
@@ -63,7 +65,8 @@ void main() {
     SharedPreferences.setMockInitialValues(
         {SaveKeys.hasRug: true, SaveKeys.coins: 40});
     final store = SharedPreferencesAppStore();
-    final controller = AppController(store, now: () => now);
+    final controller =
+        AppController(store, entitlements: fullEntitlements(), now: () => now);
     await controller.initialize();
     for (var i = 0; i < 23; i++) {
       final session = controller.beginLearning('かず', 1)!;
@@ -153,7 +156,8 @@ void main() {
       await tester.binding.setSurfaceSize(size);
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final store = FakeAppStore(AppSaveData());
-      await tester.pumpWidget(ManabiPetApp(store: store));
+      await tester.pumpWidget(
+          ManabiPetApp(entitlements: fullEntitlements(), store: store));
       await tester.pump();
       await tester.longPress(find.text('🔒 おとな'));
       await tester.pump();

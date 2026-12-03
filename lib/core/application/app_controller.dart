@@ -1,3 +1,4 @@
+import '../entitlements/entitlement_service.dart';
 import '../model/room_furniture.dart';
 import 'package:flutter/foundation.dart';
 import '../model/app_state.dart';
@@ -12,9 +13,16 @@ import 'learning_updates.dart';
 
 /// Owns all persisted values and serializes immutable save snapshots.
 class AppController extends ChangeNotifier {
-  AppController(this._store, {DateTime Function()? now})
-      : _now = now ?? DateTime.now;
+  AppController(this._store,
+      {DateTime Function()? now, EntitlementService? entitlements})
+      : _now = now ?? DateTime.now,
+        entitlements = entitlements ?? EntitlementService.forBuild(),
+        _ownsEntitlements = entitlements == null {
+    this.entitlements.addListener(_notify);
+  }
   final AppStore _store;
+  final EntitlementService entitlements;
+  final bool _ownsEntitlements;
   final DateTime Function() _now;
   AppState _state = AppState();
   bool _loaded = false;
@@ -52,6 +60,12 @@ class AppController extends ChangeNotifier {
   Future<void> _load() async {
     try {
       final data = await _store.load();
+      if (entitlements.canMockPurchase) {
+        // A failing debug entitlement store must not prevent ordinary play.
+        try {
+          await entitlements.restore();
+        } catch (_) {}
+      }
       if (_disposed) return;
       _state = AppState.fromSaveData(data);
       _loaded = true;
@@ -153,7 +167,13 @@ class AppController extends ChangeNotifier {
   }
 
   bool arrangeFurniture(RoomFurniture item, RoomSpot? spot) {
-    if (!_ready) return false;
+    if (!_ready || !entitlements.allowsRoomSpot(spot)) return false;
+    // The original slot is already displayed while a saved alternate is locked.
+    if (!entitlements.isFull &&
+        spot == RoomSpot.original &&
+        _state.roomSpot(item) == RoomSpot.alternate) {
+      return false;
+    }
     final next = InventoryUpdates.place(_state, item, spot);
     if (next == null) return false;
     _commit(next);
@@ -167,7 +187,11 @@ class AppController extends ChangeNotifier {
   }
 
   bool setAccessory(OutfitSlot slot, Accessory? item) {
-    if (!_ready || (item != null && item.slot != slot)) return false;
+    if (!_ready ||
+        !entitlements.allowsAccessory(item) ||
+        (item != null && item.slot != slot)) {
+      return false;
+    }
     if (_state.outfit[slot] == item) return false;
     final outfit = {..._state.outfit};
     if (item == null) {
@@ -211,6 +235,7 @@ class AppController extends ChangeNotifier {
         throw ArgumentError('Only kana LV1 has rows');
       }
     }
+    if (!entitlements.allowsLearning(level, kanaRow: row)) return null;
     final session = LearningSession._(this, topic, level, row);
     _sessions.add(session);
     return session;
@@ -236,6 +261,8 @@ class AppController extends ChangeNotifier {
       {required int answerId}) {
     if (!_valid(session) ||
         session.topic != 'もじ' ||
+        (!entitlements.isFull &&
+            !const {'あ', 'い', 'う', 'え', 'お'}.contains(kana)) ||
         !session._answers.add(answerId)) {
       return false;
     }
@@ -285,7 +312,10 @@ class AppController extends ChangeNotifier {
   }
 
   LearningUpdate? completeLearning(LearningSession session) {
-    if (!_valid(session)) return null;
+    if (!_valid(session) ||
+        !entitlements.allowsLearning(session.level, kanaRow: session.row)) {
+      return null;
+    }
     final now = _now();
     final result = LearningUpdates.complete(
         _state, session.topic, session.level,
@@ -306,6 +336,7 @@ class AppController extends ChangeNotifier {
     if (!['bathing', 'napping', 'toilet'].contains(kind)) {
       throw ArgumentError.value(kind);
     }
+    if (!entitlements.allowsCare(kind)) return null;
     final session = CareSession._(this, kind);
     _sessions.add(session);
     return session;
@@ -321,7 +352,11 @@ class AppController extends ChangeNotifier {
       _completeCare(session, 'toilet', toiletFriendshipReward);
 
   bool _completeCare(CareSession session, String kind, int amount) {
-    if (!_valid(session) || session.kind != kind) return false;
+    if (!_valid(session) ||
+        session.kind != kind ||
+        !entitlements.allowsCare(kind)) {
+      return false;
+    }
     session._completed = true;
     _sessions.remove(session);
     return _friendship(amount);
@@ -349,6 +384,8 @@ class AppController extends ChangeNotifier {
     _sessions.clear();
     final listeners = List<VoidCallback>.of(_disposeListeners);
     _disposeListeners.clear();
+    entitlements.removeListener(_notify);
+    if (_ownsEntitlements) entitlements.dispose();
     for (final listener in listeners) {
       listener();
     }

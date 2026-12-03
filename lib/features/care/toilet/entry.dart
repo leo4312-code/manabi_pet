@@ -12,7 +12,9 @@ class ToiletFeature implements CareFeature {
   final action = const CareAction('toilet', CarePolicy.exclusiveModal);
 
   Widget menuItem(BuildContext context) => CareMenuButton(
-        label: '🚽 トイレ',
+        label: _care.controller.entitlements.allowsCare(action.id)
+            ? '🚽 トイレ'
+            : '🔒 トイレ（完全版）',
         onPressed: _care.canStart(action)
             ? () {
                 Navigator.pop(context);

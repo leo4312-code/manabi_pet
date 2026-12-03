@@ -1,3 +1,4 @@
+import '../core/entitlements/entitlement_service.dart';
 import 'dart:async';
 
 import '../core/audio/audio_service.dart';
@@ -14,10 +15,12 @@ class ManabiPetApp extends StatefulWidget {
       {super.key,
       this.store,
       this.controller,
+      this.entitlements,
       this.careCoordinator,
       this.audioService});
   final AppStore? store;
   final AppController? controller;
+  final EntitlementService? entitlements;
   final CareCoordinator? careCoordinator;
   final AudioService? audioService;
 
@@ -37,7 +40,8 @@ class _ManabiPetAppState extends State<ManabiPetApp>
     super.initState();
     _ownsController = widget.controller == null;
     _controller = widget.controller ??
-        AppController(widget.store ?? SharedPreferencesAppStore());
+        AppController(widget.store ?? SharedPreferencesAppStore(),
+            entitlements: widget.entitlements);
     _audio = widget.audioService ?? AudioService();
     _audioObserver = AudioRouteObserver(_audio);
     _controller.addListener(_syncAudio);

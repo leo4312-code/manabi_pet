@@ -1,3 +1,4 @@
+import 'support/full_entitlements.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:manabi_pet/app/app.dart';
 import 'package:manabi_pet/core/care/care_coordinator.dart';
@@ -10,6 +11,7 @@ import 'support/fake_app_store.dart';
 void main() {
   Future<HomeScreenState> showHome(WidgetTester tester) async {
     await tester.pumpWidget(ManabiPetApp(
+      entitlements: fullEntitlements(),
       store: FakeAppStore(
         AppSaveData(apples: 2, strawberries: 1, cakes: 1, hasBall: true),
       ),
