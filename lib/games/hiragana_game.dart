@@ -1,3 +1,4 @@
+import '../widgets/activity_surface.dart';
 import '../core/audio/audio_service.dart';
 import '../features/audio/audio_scope.dart';
 import 'dart:async';
@@ -448,7 +449,8 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
   @override
   Widget build(BuildContext context) {
     final success = _selected == _question.correct;
-    return AlertDialog(
+    return ActivityDialog(
+      palette: ActivityPalette.learning,
       title: Text(widget.level == 1
           ? 'もじ LV1 ${HiraganaQuestionFactory.rowNames[widget.rowIndex]}　$_round / $_questionCount'
           : 'もじ LV${widget.level}　$_round / 3'),

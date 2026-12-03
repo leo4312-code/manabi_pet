@@ -1,3 +1,4 @@
+import '../../../widgets/activity_surface.dart';
 import '../../../core/audio/audio_service.dart';
 import '../../audio/audio_scope.dart';
 import '../../audio/audio_settings_panel.dart';
@@ -359,7 +360,9 @@ class HomeScreenState extends State<HomeScreen> {
     _showStateDialog(
       learning: true,
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => ActivityDialog(
+        palette: ActivityPalette.learning,
+        headerArt: 'assets/backgrounds/study_room.jpg',
         title: const Text('なにを まなぶ？'),
         content: SizedBox(
           width: 510,
@@ -482,7 +485,8 @@ class HomeScreenState extends State<HomeScreen> {
       context: context,
       builder: (dialogContext) {
         final cleared = _cleared(topic);
-        return AlertDialog(
+        return ActivityDialog(
+          palette: ActivityPalette.learning,
           title: Text('$topicを まなぼう'),
           content: SizedBox(
             width: 450,
@@ -597,7 +601,8 @@ class HomeScreenState extends State<HomeScreen> {
     _showStateDialog(
       learning: true,
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => ActivityDialog(
+        palette: ActivityPalette.learning,
         title: const Text('もじ LV1　ぎょうを えらぼう'),
         content: SizedBox(
           width: 450,
@@ -667,7 +672,8 @@ class HomeScreenState extends State<HomeScreen> {
     _showStateDialog(
       learning: true,
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => ActivityDialog(
+        palette: ActivityPalette.learning,
         title: Text(firstRowClear ? '🌟 はじめての クリア！' : '🎉 また できたね！'),
         content: Text(
           '${HiraganaQuestionFactory.rowNames[row]} クリア！\n'
@@ -741,7 +747,8 @@ class HomeScreenState extends State<HomeScreen> {
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (context, update) => AlertDialog(
+        builder: (context, update) => ActivityDialog(
+          palette: ActivityPalette.learning,
           title: Text('かず LV$level　りんごを $targetこ えらぼう'),
           content: SizedBox(
             width: 500,
@@ -866,7 +873,8 @@ class HomeScreenState extends State<HomeScreen> {
     _showStateDialog(
       learning: true,
       context: context,
-      builder: (dialogContext) => AlertDialog(
+      builder: (dialogContext) => ActivityDialog(
+        palette: ActivityPalette.learning,
         title: Text(firstClear ? '🌟 はじめての クリア！' : '🎉 また できたね！'),
         content: SizedBox(
           width: 430,
@@ -928,7 +936,9 @@ class HomeScreenState extends State<HomeScreen> {
     _showStateDialog(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
-        builder: (context, refresh) => AlertDialog(
+        builder: (context, refresh) => ActivityDialog(
+          palette: ActivityPalette.shop,
+          headerArt: 'assets/backgrounds/home_room.jpg',
           title: const Text('🛍️ ふわまるの おみせ'),
           content: SizedBox(
             width: 490,
@@ -939,8 +949,15 @@ class HomeScreenState extends State<HomeScreen> {
               Expanded(
                   child: ListView(children: [
                 for (final item in PetCatalog.items)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: ActivityPalette.shop.tint),
+                    ),
                     child: Row(children: [
                       Text(item.emoji, style: const TextStyle(fontSize: 28)),
                       const SizedBox(width: 10),
@@ -952,8 +969,9 @@ class HomeScreenState extends State<HomeScreen> {
                                 style: const TextStyle(
                                     fontSize: 17, fontWeight: FontWeight.bold)),
                             Text(item.description,
-                                style: const TextStyle(fontSize: 12)),
+                                style: const TextStyle(fontSize: 14)),
                           ])),
+                      const SizedBox(width: 8),
                       FilledButton(
                         onPressed: coins >= item.price &&
                                 !(item.permanent && _owned(item.id))
@@ -984,7 +1002,8 @@ class HomeScreenState extends State<HomeScreen> {
     _showStateDialog(
         context: context,
         builder: (dialogContext) => StatefulBuilder(
-              builder: (context, refresh) => AlertDialog(
+              builder: (context, refresh) => ActivityDialog(
+                palette: ActivityPalette.shop,
                 title: const Text('🏡 おへやを かざろう'),
                 content: SizedBox(
                     width: 400,

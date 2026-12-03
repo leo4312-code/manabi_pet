@@ -1,3 +1,4 @@
+import '../../../widgets/activity_surface.dart';
 import '../../../core/audio/audio_service.dart';
 import '../../audio/audio_scope.dart';
 import 'dart:math';
@@ -78,7 +79,8 @@ class _BathingDialogState extends State<BathingDialog>
   @override
   Widget build(BuildContext context) {
     final complete = _session.phase == BathingPhase.complete;
-    return AlertDialog(
+    return ActivityDialog(
+      palette: ActivityPalette.care,
       title: const Text('🛁 ふわまるの おふろ'),
       content: SizedBox(
         width: 420,
@@ -112,6 +114,12 @@ class _BathingDialogState extends State<BathingDialog>
                         borderRadius: BorderRadius.circular(24),
                       ),
                       child: Stack(alignment: Alignment.center, children: [
+                        const Positioned.fill(
+                            child: ActivityBackdrop(
+                          washRoom: true,
+                          tint: Color(0xFFFEEBCA),
+                          alignment: Alignment.bottomCenter,
+                        )),
                         const Positioned(
                           bottom: 8,
                           child: Text('🛁', style: TextStyle(fontSize: 64)),
@@ -137,7 +145,7 @@ class _BathingDialogState extends State<BathingDialog>
                             left: ((_towelPosition?.dx ?? area.width / 2) - 38)
                                 .clamp(0.0, max(0.0, area.width - 76)),
                             top: ((_towelPosition?.dy ?? 205) - 22)
-                                .clamp(0.0, area.height - 44),
+                                .clamp(0.0, max(0.0, area.height - 44)),
                             child: IgnorePointer(
                               child: Container(
                                 key: const ValueKey('bathing-towel'),

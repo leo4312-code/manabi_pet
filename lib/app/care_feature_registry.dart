@@ -1,3 +1,4 @@
+import '../widgets/activity_surface.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/care/bathing/entry.dart';
@@ -46,7 +47,9 @@ class CareFeatureRegistry {
     if (!_care.canInteract() || _care.coordinator.isModalActive) return;
     _care.showDialog(
       context: _care.context(),
-      builder: (context) => AlertDialog(
+      builder: (context) => ActivityDialog(
+        palette: ActivityPalette.care,
+        headerArt: 'assets/backgrounds/home_room.jpg',
         title: const Text('🍽️ ふわまるの おせわ'),
         content: SizedBox(
           width: 360,

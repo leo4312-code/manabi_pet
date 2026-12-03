@@ -1,3 +1,4 @@
+import '../../../widgets/activity_surface.dart';
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -56,7 +57,8 @@ class _NapDialogState extends State<NapDialog> {
   @override
   Widget build(BuildContext context) {
     final awake = _session.phase == NapPhase.awake;
-    return AlertDialog(
+    return ActivityDialog(
+      palette: ActivityPalette.rest,
       title: const Text('🌙 ふわまるの おひるね'),
       content: SizedBox(
         width: 400,
@@ -74,6 +76,11 @@ class _NapDialogState extends State<NapDialog> {
               height: 240,
               width: double.infinity,
               child: Stack(alignment: Alignment.center, children: [
+                const Positioned.fill(
+                    child: ActivityBackdrop(
+                  tint: Color(0xFFFDEED1),
+                  alignment: Alignment.bottomCenter,
+                )),
                 Positioned(
                   bottom: 5,
                   child: Container(

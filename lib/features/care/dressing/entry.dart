@@ -1,3 +1,4 @@
+import '../../../widgets/activity_surface.dart';
 import '../../../core/audio/audio_service.dart';
 import '../../audio/audio_scope.dart';
 import 'package:material_ui/material_ui.dart';
@@ -53,7 +54,8 @@ class _DressingDialog extends StatelessWidget {
   };
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => ActivityDialog(
+        palette: ActivityPalette.rest,
         title: const Text('🎀 きせかえ'),
         content: SizedBox(
           width: 420,
@@ -63,10 +65,12 @@ class _DressingDialog extends StatelessWidget {
               const Text('すきな こものを えらんでね'),
               SizedBox(
                 height: MediaQuery.sizeOf(context).height * 0.22,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Fuwamaru(outfit: outfit),
-                ),
+                width: double.infinity,
+                child: Stack(fit: StackFit.expand, children: [
+                  const ActivityBackdrop(),
+                  FittedBox(
+                      fit: BoxFit.scaleDown, child: Fuwamaru(outfit: outfit)),
+                ]),
               ),
               Expanded(
                 child: SingleChildScrollView(
