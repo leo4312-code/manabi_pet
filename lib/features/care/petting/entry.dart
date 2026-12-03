@@ -2,6 +2,7 @@ import '../../../core/audio/audio_service.dart';
 import '../../audio/audio_scope.dart';
 import '../../../core/care/care_coordinator.dart';
 import '../../../services/fuwamaru_expressions.dart';
+import '../../../services/growth_reaction.dart';
 import '../../../services/pet_reaction.dart';
 import '../care_feature.dart';
 import 'petting_service.dart';
@@ -35,7 +36,10 @@ class PettingFeature implements CareFeature {
     };
     AudioScope.cue(_care.context(), SoundCue.tap);
     _care.react(expression, effect, lease: lease);
-    _care.jump();
+    _care.animateReaction(
+        lease,
+        GrowthReaction.forTap(
+            _care.controller.state.friendship, _tapExpressionCount - 1));
   }
 
   void stroke() {

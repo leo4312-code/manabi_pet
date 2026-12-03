@@ -14,6 +14,7 @@ import 'package:manabi_pet/games/shape_game.dart';
 import 'package:manabi_pet/games/learning_choice_game.dart';
 import 'package:manabi_pet/games/hiragana_game.dart';
 import 'package:manabi_pet/services/pet_catalog.dart';
+import 'package:manabi_pet/services/growth_reaction.dart';
 import 'package:manabi_pet/core/care/care_coordinator.dart';
 import 'package:manabi_pet/services/learning_report.dart';
 import 'package:manabi_pet/services/question_rotation.dart';
@@ -90,6 +91,11 @@ class HomeScreenState extends State<HomeScreen> {
   int _jumpSerial = 0;
   Timer? _jumpTimer;
   static const _reactionAction = CareAction('reaction', CarePolicy.incidental);
+  static const _idleAction = CareAction('idle-growth', CarePolicy.incidental);
+  Timer? _idleReactionTimer;
+  final _idleRandom = Random();
+  GrowthReaction? _lastIdleReaction;
+  (int, GrowthReaction)? _growthMotion;
   late final CareFeatureRegistry careFeatures;
   String message = 'ふわまるを タップしたり なでたりしてね！';
   // Completion counts are collected from Prototype 10 onward only.
@@ -119,12 +125,14 @@ class HomeScreenState extends State<HomeScreen> {
       setMessage: (value) => setState(() => message = value),
       react: _react,
       jump: _jump,
+      animateReaction: _animateGrowthReaction,
     ));
     _care.addListener(_onStateChanged);
     _controller.addDisposeListener(_stopCare);
     _controller.addListener(_onStateChanged);
     // Errors remain available on the controller; never save fallback defaults.
     _controller.initialize().catchError((Object error) {});
+    _scheduleIdleReaction();
   }
 
   void _onStateChanged() {
@@ -162,6 +170,7 @@ class HomeScreenState extends State<HomeScreen> {
   }
 
   void _stopCare() {
+    _idleReactionTimer?.cancel();
     _cancelJump();
     if (_ownsCare) {
       _care.dispose();
@@ -177,17 +186,20 @@ class HomeScreenState extends State<HomeScreen> {
     required WidgetBuilder builder,
     bool barrierDismissible = true,
     bool learning = false,
-  }) =>
-      showDialog<void>(
-        context: context,
-        barrierDismissible: barrierDismissible,
-        routeSettings:
-            learning ? const RouteSettings(name: learningAudioRoute) : null,
-        builder: (dialogContext) => ListenableBuilder(
-          listenable: _controller,
-          builder: (context, _) => builder(context),
-        ),
-      );
+  }) {
+    final current = _care.active;
+    if (current?.action == _idleAction) current!.cancel();
+    return showDialog<void>(
+      context: context,
+      barrierDismissible: barrierDismissible,
+      routeSettings:
+          learning ? const RouteSettings(name: learningAudioRoute) : null,
+      builder: (dialogContext) => ListenableBuilder(
+        listenable: _controller,
+        builder: (context, _) => builder(context),
+      ),
+    );
+  }
 
   LearningSession? _beginLearning(String topic, int level, {int? row}) {
     if (!mounted) return null;
@@ -213,6 +225,47 @@ class HomeScreenState extends State<HomeScreen> {
     }
     if (_ownsController) _controller.dispose();
     super.dispose();
+  }
+
+  void _scheduleIdleReaction() {
+    _idleReactionTimer =
+        Timer(Duration(milliseconds: 8000 + _idleRandom.nextInt(7001)), () {
+      if (!_homeDisposing && !_controller.isDisposed && !_care.isDisposed) {
+        _playIdleReaction();
+        _scheduleIdleReaction();
+      }
+    });
+  }
+
+  void _playIdleReaction() {
+    final lifecycle = WidgetsBinding.instance.lifecycleState;
+    if (!_canInteract ||
+        _care.active != null ||
+        (lifecycle != null && lifecycle != AppLifecycleState.resumed) ||
+        ModalRoute.isCurrentOf(context) != true ||
+        MediaQuery.disableAnimationsOf(context)) {
+      return;
+    }
+    final available = GrowthReaction.unlocked(friendship)
+        .where((reaction) => reaction != _lastIdleReaction)
+        .toList();
+    final reaction = available[_idleRandom.nextInt(available.length)];
+    final lease = _startCare(_idleAction);
+    if (lease == null) return;
+    _lastIdleReaction = reaction;
+    _animateGrowthReaction(lease, reaction);
+    lease.scheduleEnd(reaction.duration);
+  }
+
+  void _animateGrowthReaction(CareLease lease, GrowthReaction reaction) {
+    if (!lease.isCurrent) return;
+    final motion = (lease.id, reaction);
+    setState(() => _growthMotion = motion);
+    lease.onRelease(() {
+      if (mounted && !_homeDisposing && _growthMotion == motion) {
+        setState(() => _growthMotion = null);
+      }
+    });
   }
 
   void _jump() {
@@ -1094,6 +1147,7 @@ class HomeScreenState extends State<HomeScreen> {
                             hasLamp: hasLamp,
                             lampPlaced: lampPlaced,
                             jumping: jumping,
+                            growthMotion: _growthMotion,
                             mood: petMood,
                             effect: petEffect,
                             heldItem: petHeldItem,

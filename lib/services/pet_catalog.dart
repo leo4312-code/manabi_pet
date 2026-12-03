@@ -23,10 +23,17 @@ class PetCatalog {
     PetItem('lamp', 'ランプ', '💡', 'おへやを かざれる', 60, permanent: true),
   ];
 
-  static String friendshipStage(int points) {
-    if (points < 20) return 'はじめまして';
-    if (points < 50) return 'なかよし';
-    if (points < 80) return 'だいすき';
-    return 'ずっとともだち';
+  static int friendshipLevel(int points) {
+    if (points < 20) return 1;
+    if (points < 50) return 2;
+    if (points < 80) return 3;
+    return 4;
   }
+
+  static String friendshipStage(int points) => const [
+        'はじめまして',
+        'なかよし',
+        'だいすき',
+        'ずっとともだち',
+      ][friendshipLevel(points) - 1];
 }

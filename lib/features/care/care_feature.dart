@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/application/app_controller.dart';
 import '../../core/care/care_coordinator.dart';
+import '../../services/growth_reaction.dart';
 
 abstract interface class CareFeature {
   CareAction get action;
@@ -35,6 +36,7 @@ class CareContext {
     required this.setMessage,
     required this.react,
     required this.jump,
+    required this.animateReaction,
   });
 
   final AppController controller;
@@ -49,6 +51,7 @@ class CareContext {
   final ValueChanged<String> setMessage;
   final CareReaction react;
   final VoidCallback jump;
+  final void Function(CareLease, GrowthReaction) animateReaction;
 
   bool canStart(CareAction action) =>
       canInteract() && coordinator.canStart(action);
