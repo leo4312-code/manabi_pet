@@ -3,6 +3,9 @@ import 'package:manabi_pet/services/growth_reaction.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:manabi_pet/widgets/fuwamaru.dart';
 import 'package:manabi_pet/features/care/petting/pet_interaction.dart';
+import '../../../../core/care/care_coordinator.dart';
+import '../../room_layout.dart';
+import 'free_roaming_pet.dart';
 
 /// Room rendering. Gesture and character State objects stay in stable positions.
 class HomeRoom extends StatelessWidget {
@@ -19,6 +22,8 @@ class HomeRoom extends StatelessWidget {
     required this.lampPlaced,
     required this.jumping,
     this.growthMotion,
+    this.careCoordinator,
+    this.roamingEnabled = false,
     required this.mood,
     required this.effect,
     required this.heldItem,
@@ -39,6 +44,8 @@ class HomeRoom extends StatelessWidget {
   final bool lampPlaced;
   final bool jumping;
   final (int, GrowthReaction)? growthMotion;
+  final CareCoordinator? careCoordinator;
+  final bool roamingEnabled;
   final String mood;
   final String effect;
   final String heldItem;
@@ -106,14 +113,12 @@ class HomeRoom extends StatelessWidget {
       );
 
   Widget _scene(Size size) {
-    final height = size.height;
-    final width = size.width;
-    const compactSceneWidth = 340.0;
-    const wideSceneWidth = 800.0;
-    final wideFraction =
-        ((width - compactSceneWidth) / (wideSceneWidth - compactSceneWidth))
-            .clamp(0.0, 1.0);
-    final petArtScale = 1.0 - .16 * wideFraction;
+    final Size(:width, :height) = size;
+    final layout = RoomLayout(size, furniture: {
+      if (hasLamp && lampPlaced) RoomFurniture.lamp,
+      if (hasPlant && plantPlaced) RoomFurniture.plant,
+      if (hasRug && rugPlaced) RoomFurniture.rug,
+    });
     // The normal sprite's feet sit at about 86% of its widget height.
     const footAnchor = Alignment(0, .72);
     // The skirting board ends at about 77% of the artwork height.
@@ -167,11 +172,12 @@ class HomeRoom extends StatelessWidget {
               alignment: Alignment.bottomCenter,
             ),
           ),
-        Positioned(
-          key: const ValueKey('home-room-pet'),
-          bottom: height * .025,
-          height: height * .92,
-          child: PetInteraction(
+        FreeRoamingPet(
+          layout: layout,
+          coordinator: careCoordinator,
+          enabled: roamingEnabled,
+          friendship: friendship,
+          builder: (idleMotion, grounded) => PetInteraction(
             onTap: onTap,
             onPet: onPet,
             pettingEnabled: pettingEnabled,
@@ -183,14 +189,15 @@ class HomeRoom extends StatelessWidget {
                 curve: Curves.easeOutBack,
                 transform: Matrix4.translationValues(0, jumping ? -20 : 0, 0),
                 child: Transform.scale(
-                  scale: petArtScale,
+                  scale: layout.petArtScale,
                   alignment: footAnchor,
                   child: Fuwamaru(
                     mood: mood,
                     effect: effect,
                     friendship: friendship,
                     heldItem: heldItem,
-                    growthMotion: growthMotion,
+                    growthMotion: growthMotion ?? idleMotion,
+                    grounded: grounded,
                     outfit: outfit,
                   ),
                 ),
