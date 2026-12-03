@@ -20,12 +20,18 @@ class AudioScope extends InheritedWidget {
   bool updateShouldNotify(AudioScope oldWidget) => service != oldWidget.service;
 }
 
+const learningAudioRoute = 'learning-audio';
+
 class AudioRouteObserver extends NavigatorObserver {
   AudioRouteObserver(this.service);
   final AudioService service;
 
   @override
   void didChangeTop(Route<dynamic> topRoute, Route<dynamic>? previousTopRoute) {
-    service.setHomeVisible(topRoute.isFirst);
+    service.setScene(topRoute.settings.name == learningAudioRoute
+        ? MusicTrack.learning
+        : topRoute.isFirst
+            ? MusicTrack.home
+            : null);
   }
 }

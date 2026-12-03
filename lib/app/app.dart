@@ -47,7 +47,9 @@ class _ManabiPetAppState extends State<ManabiPetApp>
     if (lifecycle != null) didChangeAppLifecycleState(lifecycle);
   }
 
-  void _syncAudio() => _audio.configure(_controller.state.audio);
+  void _syncAudio() => _audio.configure(_controller.isLoading
+      ? (music: false, effects: false)
+      : _controller.state.audio);
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) =>
@@ -57,7 +59,7 @@ class _ManabiPetAppState extends State<ManabiPetApp>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _controller.removeListener(_syncAudio);
-    _audio.setHomeVisible(false);
+    _audio.setScene(null);
     _audio.stopEffects();
     if (widget.audioService == null) unawaited(_audio.dispose());
     if (_ownsController) _controller.dispose();
@@ -75,6 +77,7 @@ class _ManabiPetAppState extends State<ManabiPetApp>
           service: _audio,
           child: Listener(
             behavior: HitTestBehavior.translucent,
+            onPointerDown: (_) => _audio.unlock(),
             onPointerUp: (_) => _audio.unlock(),
             child: child,
           ),
