@@ -28,3 +28,5 @@
 ## 無料体験と完全版
 
 無料体験の範囲と模擬購入は [Phase 1](full_unlock_phase1.md)、Apple購入と権限検証は [Phase 2](apple_iap_phase2.md) を参照。
+
+アクセス制限付きサイトでの検証には、[家族テスト用Webビルド](family_test_web.md)を使用できます。
