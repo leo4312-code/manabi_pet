@@ -40,15 +40,20 @@ class EntitlementService extends ChangeNotifier {
     if (apple case final gateway?) unawaited(gateway.refresh());
   }
 
-  static const mockEnabledForBuild =
-      kDebugMode && bool.fromEnvironment('MANABI_MOCK_PURCHASE');
+  static const isFamilyWebBuild =
+      kIsWeb && String.fromEnvironment('MANABI_WEB_EDITION') == 'family-test';
+
+  static const mockEnabledForBuild = kDebugMode &&
+      !isFamilyWebBuild &&
+      bool.fromEnvironment('MANABI_MOCK_PURCHASE');
 
   final UnlockGateway? _gateway;
   bool _unlocked = false;
   bool _busy = false;
   bool _disposed = false;
   bool get canMockPurchase => _gateway != null;
-  bool get isFull => apple?.isOwned == true || (canMockPurchase && _unlocked);
+  bool get isFull =>
+      isFamilyWebBuild || apple?.isOwned == true || (canMockPurchase && _unlocked);
 
   Future<bool> purchase() => _update(purchase: true);
   Future<bool> restore() => _update(purchase: false);

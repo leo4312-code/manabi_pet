@@ -113,7 +113,9 @@ class _FullUnlockDialogState extends State<FullUnlockDialog> {
                       '全学習レベル・ひらがな46文字、すべてのお世話と部屋づくり、着せ替え、詳しい学習レポートが利用できます。'),
                   const SizedBox(height: 8),
                   const Text('無料体験に期間制限や広告はありません。'),
-                  if (widget.entitlements.apple == null &&
+                  if (EntitlementService.isFamilyWebBuild)
+                    const Text('家族テスト用の完全版です。')
+                  else if (widget.entitlements.apple == null &&
                       !widget.entitlements.canMockPurchase)
                     const Text('この環境では購入・復元は利用できません。')
                   else if (!_verified) ...[
