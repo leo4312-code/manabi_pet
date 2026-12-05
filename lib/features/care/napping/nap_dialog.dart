@@ -5,7 +5,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import 'nap_session.dart';
-import '../../../widgets/fuwamaru.dart';
+import 'nap_scene.dart';
 
 class NapDialog extends StatefulWidget {
   const NapDialog({super.key, required this.onCompleted, this.reactions});
@@ -18,12 +18,17 @@ class NapDialog extends StatefulWidget {
 
 class _NapDialogState extends State<NapDialog> {
   late final NapSession _session;
-  late final Timer _dozeOff;
+  Timer? _dozeOff;
 
   @override
   void initState() {
     super.initState();
     _session = NapSession(widget.reactions);
+  }
+
+  void _tuckIn() {
+    if (!_session.tuckIn()) return;
+    setState(() {});
     _dozeOff = Timer(NapSession.dozeOffDelay, () {
       if (mounted) setState(_session.fallAsleep);
     });
@@ -31,7 +36,7 @@ class _NapDialogState extends State<NapDialog> {
 
   @override
   void dispose() {
-    _dozeOff.cancel();
+    _dozeOff?.cancel();
     super.dispose();
   }
 
@@ -45,12 +50,14 @@ class _NapDialogState extends State<NapDialog> {
 
   String get _label => switch (_session.phase) {
         NapPhase.sleepy => 'ねむい',
+        NapPhase.tuckedIn => 'おふとん',
         NapPhase.sleeping => 'ねる',
         NapPhase.awake => 'おきる',
       };
 
   String get _message => switch (_session.phase) {
-        NapPhase.sleepy => 'ふわぁ… ねむく なってきたよ',
+        NapPhase.sleepy => 'おふとんを かけて あげよう！',
+        NapPhase.tuckedIn => 'あったかいね…',
         NapPhase.sleeping => 'すやすや… おきたら また あそぼうね！',
         NapPhase.awake => _session.wakeMessage!,
       };
@@ -76,28 +83,7 @@ class _NapDialogState extends State<NapDialog> {
             child: SizedBox(
               height: 240,
               width: double.infinity,
-              child: Stack(alignment: Alignment.center, children: [
-                const Positioned.fill(
-                    child: ActivityBackdrop(
-                  tint: Color(0xFFFDEED1),
-                  alignment: Alignment.bottomCenter,
-                )),
-                Positioned(
-                  bottom: 5,
-                  child: Container(
-                    width: 230,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFD9D0EF),
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                  ),
-                ),
-                Fuwamaru(
-                  mood: _session.mood,
-                  effect: awake ? '✨' : '',
-                ),
-              ]),
+              child: NapScene(phase: _session.phase),
             ),
           ),
           const SizedBox(height: 10),
@@ -113,9 +99,20 @@ class _NapDialogState extends State<NapDialog> {
               width: double.infinity,
               height: 60,
               child: FilledButton.tonal(
-                key: const ValueKey('nap-wake-button'),
-                onPressed: _session.phase == NapPhase.sleeping ? _wake : null,
-                child: const Text('☀️ おこす', style: TextStyle(fontSize: 21)),
+                key: ValueKey(_session.phase == NapPhase.sleepy
+                    ? 'nap-cover-button'
+                    : 'nap-wake-button'),
+                onPressed: switch (_session.phase) {
+                  NapPhase.sleepy => _tuckIn,
+                  NapPhase.sleeping => _wake,
+                  _ => null,
+                },
+                child: Text(
+                  _session.phase == NapPhase.sleepy
+                      ? '🛏️ おふとんを かける'
+                      : '☀️ おこす',
+                  style: const TextStyle(fontSize: 21),
+                ),
               ),
             ),
         ]),

@@ -6,6 +6,8 @@ import 'package:manabi_pet/services/nap_session.dart';
 import 'package:manabi_pet/widgets/fuwamaru.dart';
 import 'package:manabi_pet/widgets/nap_dialog.dart';
 
+import 'support/napping_actions.dart';
+
 void main() {
   Future<void> openNap(
       WidgetTester tester, void Function(String) onCompleted) async {
@@ -31,18 +33,28 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
   }
 
-  testWidgets('three phases and repeated wake commands complete once',
+  testWidgets('tucking in moves the duvet and only one wake completes the nap',
       (tester) async {
     final messages = <String>[];
     await openNap(tester, messages.add);
     final button = find.byKey(const ValueKey('nap-wake-button'));
     expect(find.text('ねむい'), findsOneWidget);
+    expect(button, findsNothing);
+    Finder sprite(String file) => find.byWidgetPredicate((widget) =>
+        widget is Image &&
+        widget.image is AssetImage &&
+        (widget.image as AssetImage).assetName == 'assets/care/$file.png');
+    final duvet = sprite('nap_duvet');
+    final folded = tester.getRect(duvet);
+    expect(sprite('nap_fuwamaru'), findsOneWidget);
+    expect(sprite('nap_pillow'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('nap-cover-button')));
+    await tester.pump();
+    expect(find.text('おふとん'), findsOneWidget);
     expect(tester.widget<FilledButton>(button).onPressed, isNull);
-    await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('ねむい'), findsOneWidget);
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(NapSession.dozeOffDelay);
+    expect(tester.getRect(duvet), isNot(folded));
     expect(find.text('ねる'), findsOneWidget);
-    expect(find.byKey(const ValueKey('sleeping-eyelids')), findsOneWidget);
     expect(find.text('Zzz'), findsOneWidget);
     final wake = tester.widget<FilledButton>(button).onPressed!;
     wake();
@@ -54,7 +66,7 @@ void main() {
     expect(find.text('おきる'), findsOneWidget);
     expect(find.text(messages.single), findsOneWidget);
     expect(tester.widget<Fuwamaru>(find.byType(Fuwamaru)).mood, 'happy');
-    expect(find.byKey(const ValueKey('sleeping-eyelids')), findsNothing);
+    expect(sprite('nap_fuwamaru'), findsNothing);
     expect(find.text('Zzz'), findsNothing);
     await tester.tap(find.text('おへやへ'));
     await tester.pump();
@@ -66,6 +78,9 @@ void main() {
       (tester) async {
     var completions = 0;
     await openNap(tester, (_) => completions++);
+    await tester.pump(const Duration(minutes: 1));
+    expect(find.text('ねむい'), findsOneWidget);
+    await tuckInNap(tester);
     await tester.pump(const Duration(minutes: 1));
     expect(find.text('ねる'), findsOneWidget);
     expect(completions, 0);
@@ -81,6 +96,8 @@ void main() {
       (tester) async {
     var completions = 0;
     await openNap(tester, (_) => completions++);
+    await tester.tap(find.byKey(const ValueKey('nap-cover-button')));
+    await tester.pump();
     await tester.tap(find.text('やめて おへやへ'));
     await tester.pump();
     await tester.pump(NapSession.dozeOffDelay);
@@ -93,7 +110,7 @@ void main() {
       (tester) async {
     var completions = 0;
     await openNap(tester, (_) => completions++);
-    await tester.pump(NapSession.dozeOffDelay);
+    await tuckInNap(tester);
     await tester.binding.handlePopRoute();
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -101,22 +118,37 @@ void main() {
     expect(completions, 0);
   });
 
-  testWidgets('small phones can reach the wake and return buttons',
-      (tester) async {
-    tester.view.physicalSize = const Size(320, 640);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.resetPhysicalSize);
-    addTearDown(tester.view.resetDevicePixelRatio);
-    var completions = 0;
-    await openNap(tester, (_) => completions++);
-    await tester.pump(NapSession.dozeOffDelay);
-    await tester.tap(find.text('☀️ おこす'));
-    await tester.pump();
-    expect(completions, 1);
-    expect(tester.takeException(), isNull);
-    await tester.tap(find.text('おへやへ'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
-    expect(find.byType(NapDialog), findsNothing);
-  });
+  for (final size in [
+    const Size(320, 640),
+    const Size(768, 1024),
+    const Size(1024, 768)
+  ]) {
+    testWidgets('$size: bedding and nap controls fit', (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      var completions = 0;
+      await openNap(tester, (_) => completions++);
+      await tuckInNap(tester);
+      final screen = Offset.zero & size;
+      for (final file in ['nap_fuwamaru', 'nap_pillow', 'nap_duvet']) {
+        final sprite = find.byWidgetPredicate((widget) =>
+            widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName == 'assets/care/$file.png');
+        final rect = tester.getRect(sprite);
+        expect(screen.contains(rect.topLeft), isTrue);
+        expect(screen.contains(rect.bottomRight), isTrue);
+      }
+      await tester.tap(find.text('☀️ おこす'));
+      await tester.pump();
+      expect(completions, 1);
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('おへやへ'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 450));
+      expect(find.byType(NapDialog), findsNothing);
+    });
+  }
 }

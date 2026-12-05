@@ -10,6 +10,7 @@ import 'package:manabi_pet/widgets/nap_dialog.dart';
 import 'package:manabi_pet/widgets/pet_interaction.dart';
 
 import 'support/fake_app_store.dart';
+import 'support/napping_actions.dart';
 
 void main() {
   Future<FakeAppStore> showHome(WidgetTester tester) async {
@@ -157,7 +158,7 @@ void main() {
       final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
       if (nap) {
         await openMenu(tester, 'おひるね');
-        await tester.pump(const Duration(milliseconds: 1200));
+        await tuckInNap(tester);
       } else {
         await openMenu(tester, 'おせわ');
         await tester.tap(find.text('🛁 おふろ（むりょう）'));

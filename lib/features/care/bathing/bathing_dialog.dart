@@ -125,10 +125,10 @@ class _BathingDialogState extends State<BathingDialog>
                           bottom: 8,
                           child: Text('🛁', style: TextStyle(fontSize: 64)),
                         ),
-                        Fuwamaru(
-                          mood: complete ? 'happy' : 'normal',
-                          effect: complete ? '✨' : '',
-                        ),
+                        if (complete)
+                          const _BathCelebration()
+                        else
+                          const Fuwamaru(),
                         Positioned.fill(
                           child: IgnorePointer(
                             child: CustomPaint(
@@ -148,19 +148,13 @@ class _BathingDialogState extends State<BathingDialog>
                             top: ((_towelPosition?.dy ?? 205) - 22)
                                 .clamp(0.0, max(0.0, area.height - 44)),
                             child: IgnorePointer(
-                              child: Container(
+                              child: Image.asset(
+                                'assets/care/bath_towel.png',
                                 key: const ValueKey('bathing-towel'),
                                 width: 76,
                                 height: 44,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFFFD5AA),
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                      color: const Color(0xFFCC9666), width: 3),
-                                ),
-                                child: const Text('タオル',
-                                    style: TextStyle(fontSize: 15)),
+                                fit: BoxFit.contain,
+                                excludeFromSemantics: true,
                               ),
                             ),
                           ),
@@ -209,6 +203,37 @@ class _BathingDialogState extends State<BathingDialog>
       ],
     );
   }
+}
+
+/// Scale the happy pose and its towel together on shallow displays.
+class _BathCelebration extends StatelessWidget {
+  const _BathCelebration();
+
+  @override
+  Widget build(BuildContext context) => FittedBox(
+        fit: BoxFit.scaleDown,
+        child: SizedBox(
+          width: 250,
+          height: 205,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              const Fuwamaru(mood: 'happy', effect: '✨', grounded: true),
+              Positioned(
+                top: 13,
+                width: 115,
+                height: 63,
+                child: Image.asset(
+                  'assets/care/bath_head_towel.png',
+                  key: const ValueKey('bathing-head-towel'),
+                  fit: BoxFit.contain,
+                  excludeFromSemantics: true,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
 }
 
 /// Bubbles surround the existing illustration; animated water washes them off.

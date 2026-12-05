@@ -5,10 +5,15 @@ import 'package:manabi_pet/services/fuwamaru_expressions.dart';
 import 'package:manabi_pet/services/nap_session.dart';
 
 void main() {
-  test('nap transitions from sleepy to sleeping to awake', () {
+  test('nap transitions from sleepy through tuck-in and sleep to awake', () {
     final nap = NapSession(NapWakeReactions(Random(10)));
     expect(nap.phase, NapPhase.sleepy);
     expect(nap.mood, 'sleepy');
+    expect(nap.fallAsleep(), isFalse);
+    expect(nap.tuckIn(), isTrue);
+    expect(nap.phase, NapPhase.tuckedIn);
+    expect(nap.wake(), isFalse);
+    expect(nap.tuckIn(), isFalse);
     expect(nap.fallAsleep(), isTrue);
     expect(nap.phase, NapPhase.sleeping);
     expect(nap.mood, 'sleeping');
@@ -27,7 +32,9 @@ void main() {
   });
 
   test('repeated transitions cannot restart or skip a nap', () {
-    final nap = NapSession()..fallAsleep();
+    final nap = NapSession()
+      ..tuckIn()
+      ..fallAsleep();
     expect(nap.fallAsleep(), isFalse);
     expect(nap.claimCompletion(), isFalse);
     nap.wake();
@@ -40,6 +47,7 @@ void main() {
   test('completion is awarded only once after waking', () {
     final nap = NapSession();
     expect(nap.claimCompletion(), isFalse);
+    nap.tuckIn();
     nap.fallAsleep();
     expect(nap.claimCompletion(), isFalse);
     nap.wake();
@@ -49,12 +57,15 @@ void main() {
 
   test('new sessions are fresh and consecutive wake messages differ', () {
     final reactions = NapWakeReactions(Random(12));
-    final first = NapSession(reactions)..fallAsleep();
+    final first = NapSession(reactions)
+      ..tuckIn()
+      ..fallAsleep();
     first.wake();
     first.claimCompletion();
     final second = NapSession(reactions);
     expect(second.phase, NapPhase.sleepy);
     expect(second.wakeMessage, isNull);
+    second.tuckIn();
     second.fallAsleep();
     second.wake();
     expect(second.wakeMessage, isNot(first.wakeMessage));
@@ -78,6 +89,7 @@ void main() {
   test('all phase moods are recognized by the shared expression rules', () {
     final nap = NapSession();
     expect(FuwamaruExpressions.isKnownMood(nap.mood), isTrue);
+    nap.tuckIn();
     nap.fallAsleep();
     expect(FuwamaruExpressions.isKnownMood(nap.mood), isTrue);
     nap.wake();
