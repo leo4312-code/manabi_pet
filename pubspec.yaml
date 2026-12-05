@@ -25,6 +25,7 @@ flutter:
     - assets/characters/
     - assets/dressing/
     - assets/toilet/
+    - assets/care/
     - assets/audio/hiragana/
     - assets/audio/music/
     - assets/audio/effects/

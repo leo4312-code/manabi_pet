@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show ValueKey;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:manabi_pet/services/nap_session.dart';
 
@@ -8,8 +9,14 @@ Future<void> startNapFromHome(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 400));
 }
 
-Future<void> wakeNap(WidgetTester tester) async {
+Future<void> tuckInNap(WidgetTester tester) async {
+  await tester.tap(find.byKey(const ValueKey('nap-cover-button')));
+  await tester.pump();
   await tester.pump(NapSession.dozeOffDelay);
+}
+
+Future<void> wakeNap(WidgetTester tester) async {
+  await tuckInNap(tester);
   await tester.tap(find.text('☀️ おこす'));
   await tester.pump();
   await tester.pump();

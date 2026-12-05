@@ -1,3 +1,4 @@
+import 'support/napping_actions.dart';
 import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -113,9 +114,9 @@ void main() {
       void Function()? bathCallback;
       void Function(String)? napCallback;
       if (nap) {
-        await tester.pump(const Duration(milliseconds: 1200));
         napCallback =
             tester.widget<NapDialog>(find.byType(NapDialog)).onCompleted;
+        await tuckInNap(tester);
         await tester.tap(find.text('☀️ おこす'));
       } else {
         bathCallback = tester

@@ -55,9 +55,14 @@ void main() {
       expect(effects(tester).shower, isFalse);
       expect(find.byKey(const ValueKey('bathing-towel')), findsOneWidget);
       expect(completions, 0);
+      final headTowel = find.byKey(const ValueKey('bathing-head-towel'));
+      expect(headTowel, findsNothing);
       await rubBath(tester, direction: direction);
       expect(completions, 1);
       expect(tester.widget<Fuwamaru>(find.byType(Fuwamaru)).mood, 'happy');
+      expect(find.byKey(const ValueKey('bathing-towel')), findsNothing);
+      expect((tester.widget<Image>(headTowel).image as AssetImage).assetName,
+          'assets/care/bath_head_towel.png');
       expect(find.text('ぴかぴか！ おふろ きもちよかったよ！'), findsOneWidget);
       await rubBath(tester, direction: direction);
       expect(completions, 1);
@@ -107,6 +112,8 @@ void main() {
     await tester.pump();
     await tester.pump(BathingSession.showerDuration);
     final towel = find.byKey(const ValueKey('bathing-towel'));
+    expect((tester.widget<Image>(towel).image as AssetImage).assetName,
+        'assets/care/bath_towel.png');
     final before = tester.getCenter(towel);
     final area = find.byKey(const ValueKey('bathing-touch-area'));
     final finger = await tester.startGesture(tester.getCenter(area));

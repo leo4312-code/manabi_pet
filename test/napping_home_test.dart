@@ -136,6 +136,7 @@ void main() {
     await tester.pump();
     expect(find.byType(NapDialog), findsOneWidget);
     expect(homePet(tester).friendship, 11);
+    await tuckInNap(tester);
     await tester.tap(find.text('☀️ おこす'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 3));

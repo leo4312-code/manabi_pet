@@ -256,6 +256,7 @@ void main() {
       expect(find.byType(BathingDialog), nap ? findsNothing : findsOneWidget);
       expect(find.text('🍽️ ふわまるの おせわ'), findsNothing);
       if (nap) {
+        await tuckInNap(tester);
         await tester.tap(find.text('☀️ おこす'));
         await tester.pump();
       } else {

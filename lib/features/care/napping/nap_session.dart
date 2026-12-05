@@ -1,6 +1,6 @@
 import 'dart:math';
 
-enum NapPhase { sleepy, sleeping, awake }
+enum NapPhase { sleepy, tuckedIn, sleeping, awake }
 
 /// Random wake-up lines, avoiding the same line on consecutive naps.
 class NapWakeReactions {
@@ -35,13 +35,19 @@ class NapSession {
   NapPhase get phase => _phase;
   String? get wakeMessage => _wakeMessage;
   String get mood => switch (_phase) {
-        NapPhase.sleepy => 'sleepy',
+        NapPhase.sleepy || NapPhase.tuckedIn => 'sleepy',
         NapPhase.sleeping => 'sleeping',
         NapPhase.awake => 'happy',
       };
 
-  bool fallAsleep() {
+  bool tuckIn() {
     if (_phase != NapPhase.sleepy) return false;
+    _phase = NapPhase.tuckedIn;
+    return true;
+  }
+
+  bool fallAsleep() {
+    if (_phase != NapPhase.tuckedIn) return false;
     _phase = NapPhase.sleeping;
     return true;
   }
