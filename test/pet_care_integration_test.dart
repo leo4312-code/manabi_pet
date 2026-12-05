@@ -115,7 +115,7 @@ void main() {
           }
           await closeModal(tester, completed: true);
         }
-        final expected = (initial + 6).clamp(0, 100);
+        final expected = (initial + 12).clamp(0, 100);
         expect(homePet(tester).friendship, expected);
         final prefs = await SharedPreferences.getInstance();
         for (final entry in saved.entries) {
@@ -152,7 +152,7 @@ void main() {
     home.careFeatures.bathing.open();
     home.careFeatures.napping.open();
     await stroke(tester);
-    expect(homePet(tester).friendship, 13);
+    expect(homePet(tester).friendship, 14);
     expect(homePet(tester).mood, 'eating');
     expect(homePet(tester).heldItem, 'apple');
     expect(find.textContaining('しゃくしゃく'), findsOneWidget);
@@ -164,7 +164,7 @@ void main() {
     await closeModal(tester);
     await startNapFromHome(tester);
     await closeModal(tester);
-    expect(homePet(tester).friendship, 13);
+    expect(homePet(tester).friendship, 14);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -197,7 +197,7 @@ void main() {
     home.careFeatures.napping.open();
     home.careFeatures.petting.stroke();
     await tester.pump();
-    expect(homePet(tester).friendship, 16);
+    expect(homePet(tester).friendship, 18);
     expect(find.byType(BathingDialog), findsNothing);
     expect(find.byType(NapDialog), findsNothing);
     await tester.pump(secondStart
@@ -264,7 +264,7 @@ void main() {
       await tester.pump(const Duration(seconds: 3));
       attemptOtherCare();
       await tester.pump();
-      final expected = nap ? 13 : 14;
+      final expected = nap ? 16 : 17;
       expect(homePet(tester).friendship, expected);
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getInt('apples'), 2);

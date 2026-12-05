@@ -48,7 +48,7 @@ void main() {
     home.careFeatures.bathing.open();
     home.careFeatures.napping.open();
     await tester.pump();
-    expect(home.friendship, 13);
+    expect(home.friendship, 14);
     expect(c.active, same(lease));
     expect(store.saves.length, 1);
     await tester.pump(began
@@ -82,7 +82,7 @@ void main() {
         .difference(tester.binding.clock.now()));
     expect(c.active, same(next));
     expect(home.petHeldItem, 'strawberry');
-    expect(home.friendship, 16);
+    expect(home.friendship, 18);
     await tester.pump(nextStart
         .add(const Duration(milliseconds: 2410))
         .difference(tester.binding.clock.now()));
@@ -143,7 +143,7 @@ void main() {
       napCallback?.call('stale');
       await tester.pump();
       expect(find.byType(AlertDialog), findsOneWidget);
-      expect(home.friendship, nap ? 12 : 13);
+      expect(home.friendship, nap ? 15 : 16);
       expect(store.saves.length, 1);
       await tester.pump(const Duration(seconds: 3));
       expect(lease.isCurrent, isTrue);
@@ -163,7 +163,7 @@ void main() {
       napCallback?.call('stale');
       await tester.pump(const Duration(milliseconds: 1800));
       expect(c.active, same(next));
-      expect(home.friendship, nap ? 12 : 13);
+      expect(home.friendship, nap ? 15 : 16);
       expect(home.message, isNot('stale'));
       await tester.binding.handlePopRoute();
       await tester.pump();

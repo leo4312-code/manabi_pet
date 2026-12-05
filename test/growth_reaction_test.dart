@@ -90,7 +90,8 @@ void main() {
     care.dispose();
   });
 
-  testWidgets('each tap replaces the previous motion and awards exactly once',
+  testWidgets(
+      'each tap replaces the previous motion and keeps reacting during the reward cooldown',
       (tester) async {
     final store = FakeAppStore(AppSaveData(friendship: 20));
     await tester.pumpWidget(ManabiPetApp(store: store));
@@ -108,8 +109,8 @@ void main() {
     expect(first.$1, isNot(next.$1));
     await tester.pump(const Duration(milliseconds: 1051));
     expect(pet(tester).growthMotion, next);
-    expect(home.friendship, 22);
-    expect(store.saves, hasLength(2));
+    expect(home.friendship, 21);
+    expect(store.saves, hasLength(1));
     await tester.pump(const Duration(milliseconds: 400));
     expect(pet(tester).growthMotion, isNull);
     await tester.pumpWidget(const SizedBox.shrink());

@@ -1,3 +1,4 @@
+import '../../../core/application/app_controller.dart';
 import '../../../widgets/activity_surface.dart';
 import 'dart:async';
 
@@ -105,7 +106,8 @@ class _NapDialogState extends State<NapDialog> {
               style: const TextStyle(fontSize: 20)),
           const SizedBox(height: 14),
           if (awake)
-            const Text('なかよし ＋2！', style: TextStyle(fontSize: 20))
+            const Text('なかよし ＋${AppController.napFriendshipReward}！',
+                style: TextStyle(fontSize: 20))
           else
             SizedBox(
               width: double.infinity,

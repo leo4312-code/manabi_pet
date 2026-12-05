@@ -80,11 +80,11 @@ void main() {
     final eating = tester.widget<Fuwamaru>(find.byType(Fuwamaru));
     expect(eating.mood, 'eating');
     expect(eating.heldItem, 'apple');
-    expect(eating.friendship, 13);
+    expect(eating.friendship, 14);
     expect(find.textContaining('しゃくしゃく'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 2400));
     await stroke(tester);
-    expect(tester.widget<Fuwamaru>(find.byType(Fuwamaru)).friendship, 14);
+    expect(tester.widget<Fuwamaru>(find.byType(Fuwamaru)).friendship, 15);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getInt('apples'), 0);
     expect(prefs.getInt('coins'), 20);

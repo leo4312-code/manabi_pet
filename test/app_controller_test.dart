@@ -131,7 +131,7 @@ void main() {
 
   for (final food in ['apple', 'strawberry', 'cake']) {
     test(
-        'food $food consumes existing stock and uses the unchanged friendship rule',
+        'food $food consumes existing stock and awards the meal friendship value',
         () async {
       final store = FakeAppStore(
           AppSaveData(apples: 2, strawberries: 2, cakes: 2, friendship: 10));
@@ -140,7 +140,7 @@ void main() {
       expect(c.feed(food), isTrue);
       expect(c.feed(food), isTrue);
       expect(c.feed(food), isFalse);
-      expect(c.state.friendship, food == 'cake' ? 20 : 16);
+      expect(c.state.friendship, food == 'cake' ? 22 : 18);
       expect(
           switch (food) {
             'apple' => c.state.apples,
@@ -364,7 +364,7 @@ void main() {
       expect(finish(), isFalse);
       await drainMicrotasks();
       expect(store.started.length, 1);
-      expect(c.state.friendship, kind == 'bathing' ? 3 : 2);
+      expect(c.state.friendship, kind == 'bathing' ? 6 : 5);
       store.acknowledgements.single.complete();
       await c.flush();
       c.dispose();
@@ -431,6 +431,27 @@ void main() {
     c.dispose();
   });
 
+  test('rapid taps react while saving at most one point per three seconds',
+      () async {
+    var now = DateTime.utc(2026);
+    final store = FakeAppStore(AppSaveData(friendship: 19));
+    final controller = AppController(store, now: () => now);
+    await controller.initialize();
+    for (var tap = 0; tap < 20; tap++) {
+      expect(controller.tapPet(), isTrue);
+      now = now.add(const Duration(milliseconds: 100));
+    }
+    expect(controller.state.friendship, 20);
+    now = now.add(const Duration(milliseconds: 999));
+    expect(controller.tapPet(), isTrue);
+    expect(controller.state.friendship, 20);
+    now = now.add(const Duration(milliseconds: 1));
+    expect(controller.tapPet(), isTrue);
+    await controller.flush();
+    expect(store.saves.map((save) => save.friendship), [20, 21]);
+    controller.dispose();
+  });
+
   test('retrying persistence never repeats a completed reward', () async {
     final store = ControlledAppStore(AppSaveData());
     final c = AppController(store);
@@ -445,8 +466,8 @@ void main() {
     await drainMicrotasks();
     store.acknowledgements[1].complete();
     await c.flush();
-    expect(c.state.friendship, 3);
-    expect(store.data.friendship, 3);
+    expect(c.state.friendship, 6);
+    expect(store.data.friendship, 6);
     c.dispose();
   });
 

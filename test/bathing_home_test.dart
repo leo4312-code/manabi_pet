@@ -61,7 +61,7 @@ void main() {
       home.careFeatures.petting.tap();
       home.careFeatures.playing.play('ball');
       await tester.pump();
-      final expected = (initialFriendship + 3).clamp(0, 100);
+      final expected = (initialFriendship + 6).clamp(0, 100);
       expect(homePet(tester).friendship, expected);
       final prefs = await SharedPreferences.getInstance();
       for (final entry in saved.entries) {
@@ -120,7 +120,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     home.careFeatures.petting.tap();
     await tester.pump();
-    expect(homePet(tester).friendship, 12);
+    expect(homePet(tester).friendship, 11);
+    expect(homePet(tester).mood, isNot('normal'));
     await tester.pump(const Duration(milliseconds: 1500));
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -140,14 +141,14 @@ void main() {
     await tester.pump();
     expect(find.byType(BathingDialog), findsNothing);
     expect(homePet(tester).mood, 'eating');
-    expect(homePet(tester).friendship, 13);
+    expect(homePet(tester).friendship, 14);
     await tester.pump(const Duration(milliseconds: 2500));
     await openBath(tester);
     expect(find.byType(BathingDialog), findsOneWidget);
     await tester.tap(find.text('やめて おへやへ'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(homePet(tester).friendship, 13);
+    expect(homePet(tester).friendship, 14);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }
