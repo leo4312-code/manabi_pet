@@ -793,7 +793,14 @@ class HomeScreenState extends State<HomeScreen> {
                       border: Border.all(color: ActivityPalette.shop.tint),
                     ),
                     child: Row(children: [
-                      Text(item.emoji, style: const TextStyle(fontSize: 28)),
+                      if (item.asset case final path?)
+                        Image.asset(path,
+                            width: 42,
+                            height: 42,
+                            fit: BoxFit.contain,
+                            excludeFromSemantics: true)
+                      else
+                        Text(item.emoji, style: const TextStyle(fontSize: 28)),
                       const SizedBox(width: 10),
                       Expanded(
                           child: Column(
@@ -807,13 +814,18 @@ class HomeScreenState extends State<HomeScreen> {
                           ])),
                       const SizedBox(width: 8),
                       FilledButton(
-                        onPressed: coins >= item.price &&
+                        onPressed: (!item.fullOnly ||
+                                    _controller.entitlements.isFull) &&
+                                coins >= item.price &&
                                 !(item.permanent && _owned(item.id))
                             ? () => _buy(item, refresh)
                             : null,
-                        child: Text(item.permanent && _owned(item.id)
-                            ? 'もってる'
-                            : '🪙 ${item.price}'),
+                        child: Text(
+                            item.fullOnly && !_controller.entitlements.isFull
+                                ? '🔒 完全版'
+                                : item.permanent && _owned(item.id)
+                                    ? 'もってる'
+                                    : '🪙 ${item.price}'),
                       ),
                     ]),
                   ),
@@ -847,6 +859,10 @@ class HomeScreenState extends State<HomeScreen> {
 
   void _arrangeFurniture(RoomFurniture item, RoomSpot? spot) {
     if (_decorating) _controller.arrangeFurniture(item, spot);
+  }
+
+  void _positionPet(PetRoomPosition position) {
+    if (_decorating) _controller.setPetRoomPosition(position);
   }
 
   void _finishDecorating() {
@@ -887,6 +903,9 @@ class HomeScreenState extends State<HomeScreen> {
                               careCoordinator: _care,
                               roamingEnabled: _canInteract && !_decorating,
                               decorating: _decorating,
+                              petPosition: _controller.entitlements.isFull
+                                  ? _appState.petRoomPosition
+                                  : PetRoomPosition.roaming,
                               // Leave vertical space for the header and menu.
                               maxSceneHeight: constraints.maxHeight * .50,
                               friendship: friendship,
@@ -894,7 +913,10 @@ class HomeScreenState extends State<HomeScreen> {
                                   PetCatalog.friendshipStage(friendship),
                               furniture: {
                                 for (final item in RoomFurniture.values)
-                                  if (_appState.roomSpot(item) != null) item,
+                                  if ((!item.expanded ||
+                                          _controller.entitlements.isFull) &&
+                                      _appState.roomSpot(item) != null)
+                                    item,
                               },
                               alternateFurniture:
                                   _controller.entitlements.isFull
@@ -921,6 +943,9 @@ class HomeScreenState extends State<HomeScreen> {
                               RoomDecorationPanel(
                                 data: _appState,
                                 onArrange: _arrangeFurniture,
+                                onPetPosition: _controller.entitlements.isFull
+                                    ? _positionPet
+                                    : null,
                                 allowAlternate: _controller.entitlements.isFull,
                                 onDone: _finishDecorating,
                               )

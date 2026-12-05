@@ -10,12 +10,14 @@ class RoomDecorationPanel extends StatefulWidget {
     required this.onArrange,
     required this.onDone,
     required this.allowAlternate,
+    this.onPetPosition,
   });
 
   final AppSaveData data;
   final void Function(RoomFurniture, RoomSpot?) onArrange;
   final VoidCallback onDone;
   final bool allowAlternate;
+  final ValueChanged<PetRoomPosition>? onPetPosition;
 
   @override
   State<RoomDecorationPanel> createState() => _RoomDecorationPanelState();
@@ -24,23 +26,8 @@ class RoomDecorationPanel extends StatefulWidget {
 class _RoomDecorationPanelState extends State<RoomDecorationPanel> {
   RoomFurniture? _selection;
 
-  static const _labels = {
-    RoomFurniture.rug: 'ラグ',
-    RoomFurniture.lamp: 'ランプ',
-    RoomFurniture.plant: 'おはな',
-  };
-
-  static const _icons = {
-    RoomFurniture.rug: '🧶',
-    RoomFurniture.lamp: '💡',
-    RoomFurniture.plant: '🌼',
-  };
-
-  bool _owned(RoomFurniture item) => switch (item) {
-        RoomFurniture.rug => widget.data.hasRug,
-        RoomFurniture.lamp => widget.data.hasLamp,
-        RoomFurniture.plant => widget.data.hasPlant,
-      };
+  Iterable<RoomFurniture> get _items => RoomFurniture.values
+      .where((item) => !item.expanded || widget.allowAlternate);
 
   @override
   Widget build(BuildContext context) {
@@ -74,13 +61,15 @@ class _RoomDecorationPanelState extends State<RoomDecorationPanel> {
                 spacing: 8,
                 runSpacing: 4,
                 children: [
-                  for (final item in _labels.keys)
+                  for (final item in _items)
                     ChoiceChip(
                       key: ValueKey('decorate-${item.name}'),
-                      label: Text('${_icons[item]} ${_labels[item]}'),
+                      label: Text(item.label),
+                      avatar:
+                          Image.asset(item.asset, excludeFromSemantics: true),
                       selected: selection == item,
                       padding: const EdgeInsets.symmetric(vertical: 11),
-                      onSelected: _owned(item)
+                      onSelected: widget.data.ownsFurniture(item)
                           ? (_) => setState(() => _selection = item)
                           : null,
                     ),
@@ -88,11 +77,30 @@ class _RoomDecorationPanelState extends State<RoomDecorationPanel> {
               ),
               const SizedBox(height: 6),
               if (selection == null)
-                Text(_labels.keys.any(_owned)
+                Text(_items.any(widget.data.ownsFurniture)
                     ? 'おきたい かぐを えらんでね'
                     : 'かぐは おみせで かえるよ')
               else
                 _positions(selection),
+              if (widget.onPetPosition case final change?) ...[
+                const SizedBox(height: 10),
+                const Text('ふわまるの ばしょ'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    for (final position in PetRoomPosition.values)
+                      ChoiceChip(
+                        key: ValueKey('decorate-pet-${position.name}'),
+                        label: Text(position.label),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        selected: widget.data.petRoomPosition == position,
+                        onSelected: (_) => change(position),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -109,6 +117,10 @@ class _RoomDecorationPanelState extends State<RoomDecorationPanel> {
       RoomFurniture.rug => ('まんなか', 'てまえ'),
       RoomFurniture.lamp => ('ひだりのおく', 'ひだりのてまえ'),
       RoomFurniture.plant => ('みぎのおく', 'みぎのてまえ'),
+      RoomFurniture.curtains => ('まど', ''),
+      RoomFurniture.cushion => ('みぎの ゆか', 'ひだりの ゆか'),
+      RoomFurniture.bed => ('みぎの おく', 'ひだりの おく'),
+      RoomFurniture.wallArt => ('ひだりの かべ', 'みぎの かべ'),
     };
     return Wrap(
       alignment: WrapAlignment.center,
@@ -117,7 +129,7 @@ class _RoomDecorationPanelState extends State<RoomDecorationPanel> {
       children: [
         for (final (spot, label) in [
           (RoomSpot.original, original),
-          (RoomSpot.alternate, alternate),
+          if (item.hasAlternate) (RoomSpot.alternate, alternate),
           (null, 'しまう'),
         ])
           ChoiceChip(

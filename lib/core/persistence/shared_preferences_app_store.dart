@@ -18,6 +18,7 @@ class SharedPreferencesAppStore implements AppStore {
     return _codec.decode({
       for (final key in SaveKeys.all) key: prefs.get(key),
       for (final key in SaveKeys.kanaHistory) key: prefs.get(key),
+      for (final key in SaveKeys.expansion) key: prefs.get(key),
       SaveKeys.outfit: prefs.get(SaveKeys.outfit),
       SaveKeys.audio: prefs.get(SaveKeys.audio),
       SaveKeys.learningTelemetry: prefs.get(SaveKeys.learningTelemetry),
@@ -39,6 +40,12 @@ class SharedPreferencesAppStore implements AppStore {
     }
     final writes = {
       ...values,
+      if (!values.containsKey(SaveKeys.placedExpansion) &&
+          prefs.containsKey(SaveKeys.placedExpansion))
+        SaveKeys.placedExpansion: const <String>[],
+      if (!values.containsKey(SaveKeys.petRoomPosition) &&
+          prefs.containsKey(SaveKeys.petRoomPosition))
+        SaveKeys.petRoomPosition: 'roaming',
       if (!values.containsKey(SaveKeys.alternateFurniture) &&
           prefs.containsKey(SaveKeys.alternateFurniture))
         SaveKeys.alternateFurniture: const <String>[],

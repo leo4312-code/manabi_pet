@@ -10,7 +10,7 @@ class InventoryUpdates {
         'plant' => s.hasPlant,
         'rug' => s.hasRug,
         'lamp' => s.hasLamp,
-        _ => false,
+        _ => s.ownedExpansion.contains(id),
       };
 
   static AppState? purchase(AppState s, PetItem item) {
@@ -18,6 +18,9 @@ class InventoryUpdates {
       return null;
     }
     final next = s.copyWith(coins: s.coins - item.price);
+    if (item.fullOnly) {
+      return next.copyWith(ownedExpansion: {...s.ownedExpansion, item.id});
+    }
     return switch (item.id) {
       'apple' => next.copyWith(apples: s.apples + 1),
       'strawberry' => next.copyWith(strawberries: s.strawberries + 1),
@@ -52,7 +55,11 @@ class InventoryUpdates {
   }
 
   static AppState? place(AppState s, RoomFurniture item, RoomSpot? spot) {
-    if (!owned(s, item.name) || s.roomSpot(item) == spot) return null;
+    if (!s.ownsFurniture(item) ||
+        s.roomSpot(item) == spot ||
+        (spot == RoomSpot.alternate && !item.hasAlternate)) {
+      return null;
+    }
     final alternate = {
       ...s.alternateFurniture.where((value) => value != item),
       if (spot == RoomSpot.alternate) item,
@@ -65,6 +72,13 @@ class InventoryUpdates {
         s.copyWith(rugPlaced: placed, alternateFurniture: alternate),
       RoomFurniture.lamp =>
         s.copyWith(lampPlaced: placed, alternateFurniture: alternate),
+      _ => s.copyWith(
+          alternateFurniture: alternate,
+          placedExpansion: {
+            ...s.placedExpansion.where((value) => value != item),
+            if (placed) item,
+          },
+        ),
     };
   }
 }

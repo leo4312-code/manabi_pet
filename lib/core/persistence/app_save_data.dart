@@ -8,6 +8,9 @@ class AppSaveData {
   AppSaveData({
     Map<OutfitSlot, Accessory> outfit = const {},
     Set<RoomFurniture> alternateFurniture = const {},
+    Set<String> ownedExpansion = const {},
+    Set<RoomFurniture> placedExpansion = const {},
+    this.petRoomPosition = PetRoomPosition.roaming,
     this.audio = defaultAudioSettings,
     this.coins = 20,
     this.friendship = 0,
@@ -45,13 +48,25 @@ class AppSaveData {
     Map<int, DateTime> patternLastCleared = const {},
     Map<int, DateTime> kanaLastCleared = const {},
     Map<int, DateTime> kanaRowLastCleared = const {},
-  })  : outfit = Map.unmodifiable(outfit),
+  })  : ownedExpansion = Set.unmodifiable(ownedExpansion),
+        placedExpansion = Set.unmodifiable(placedExpansion.where(
+          (item) => item.expanded && ownedExpansion.contains(item.name),
+        )),
+        outfit = Map.unmodifiable({
+          for (final entry in outfit.entries)
+            if (!entry.value.purchased ||
+                ownedExpansion.contains(entry.value.name))
+              entry.key: entry.value,
+        }),
         plantPlaced = plantPlaced ?? hasPlant,
         alternateFurniture = Set.unmodifiable(alternateFurniture.where(
           (item) => switch (item) {
             RoomFurniture.lamp => hasLamp && lampPlaced,
             RoomFurniture.plant => hasPlant && (plantPlaced ?? hasPlant),
             RoomFurniture.rug => hasRug && rugPlaced,
+            _ => item.hasAlternate &&
+                placedExpansion.contains(item) &&
+                ownedExpansion.contains(item.name),
           },
         )),
         clearedLevels = Set<int>.unmodifiable(clearedLevels),
@@ -82,11 +97,23 @@ class AppSaveData {
   final Map<OutfitSlot, Accessory> outfit;
   final Set<RoomFurniture> alternateFurniture;
 
+  final Set<String> ownedExpansion;
+  final Set<RoomFurniture> placedExpansion;
+  final PetRoomPosition petRoomPosition;
+
+  bool ownsFurniture(RoomFurniture item) => switch (item) {
+        RoomFurniture.lamp => hasLamp,
+        RoomFurniture.plant => hasPlant,
+        RoomFurniture.rug => hasRug,
+        _ => ownedExpansion.contains(item.name),
+      };
+
   RoomSpot? roomSpot(RoomFurniture item) {
     final visible = switch (item) {
       RoomFurniture.lamp => hasLamp && lampPlaced,
       RoomFurniture.plant => hasPlant && plantPlaced,
       RoomFurniture.rug => hasRug && rugPlaced,
+      _ => placedExpansion.contains(item),
     };
     if (!visible) return null;
     return alternateFurniture.contains(item)

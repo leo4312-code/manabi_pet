@@ -17,6 +17,7 @@ class HomeRoom extends StatelessWidget {
     required this.furniture,
     required this.alternateFurniture,
     this.decorating = false,
+    this.petPosition = PetRoomPosition.roaming,
     required this.jumping,
     this.growthMotion,
     this.careCoordinator,
@@ -36,6 +37,7 @@ class HomeRoom extends StatelessWidget {
   final Set<RoomFurniture> furniture;
   final Set<RoomFurniture> alternateFurniture;
   final bool decorating;
+  final PetRoomPosition petPosition;
   final bool jumping;
   final (int, GrowthReaction)? growthMotion;
   final CareCoordinator? careCoordinator;
@@ -115,25 +117,21 @@ class HomeRoom extends StatelessWidget {
       alignment: Alignment.bottomCenter,
       children: [
         for (final item in [
+          RoomFurniture.curtains,
+          RoomFurniture.wallArt,
           RoomFurniture.rug,
+          RoomFurniture.bed,
+          RoomFurniture.cushion,
           RoomFurniture.lamp,
-          RoomFurniture.plant
+          RoomFurniture.plant,
         ])
           if (furniture.contains(item))
             Positioned.fromRect(
               rect: layout.furnitureBounds(item),
               child: Image.asset(
-                switch (item) {
-                  RoomFurniture.lamp => 'assets/furniture/lamp_lit.png',
-                  RoomFurniture.plant => 'assets/furniture/plant.png',
-                  RoomFurniture.rug => 'assets/furniture/rug.png',
-                },
+                item.asset,
                 key: ValueKey('home-room-${item.name}'),
-                semanticLabel: switch (item) {
-                  RoomFurniture.lamp => 'ランプ',
-                  RoomFurniture.plant => 'おはな',
-                  RoomFurniture.rug => 'ラグ',
-                },
+                semanticLabel: item.label,
                 fit: BoxFit.contain,
                 alignment: Alignment.bottomCenter,
               ),
@@ -143,6 +141,7 @@ class HomeRoom extends StatelessWidget {
           coordinator: careCoordinator,
           enabled: roamingEnabled,
           centered: decorating,
+          position: petPosition,
           friendship: friendship,
           builder: (idleMotion, grounded) => PetInteraction(
             onTap: onTap,

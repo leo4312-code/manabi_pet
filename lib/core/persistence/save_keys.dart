@@ -2,6 +2,10 @@
 class SaveKeys {
   const SaveKeys._();
   static const audio = 'manabi_audio_v1';
+  static const ownedExpansion = 'room_dressing_purchases_v1';
+  static const placedExpansion = 'room_expansion_placed_v1';
+  static const petRoomPosition = 'room_pet_position_v1';
+  static const expansion = [ownedExpansion, placedExpansion, petRoomPosition];
   static const outfit = 'fuwamaru_outfit_v1';
   static const coins = 'coins';
   static const friendship = 'friendship';
