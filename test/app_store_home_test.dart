@@ -89,7 +89,7 @@ void main() {
     await tester.pump();
     final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
     home.careFeatures.petting.tap();
-    home.careFeatures.petting.tap();
+    home.careFeatures.petting.stroke();
     await tester.pump();
     expect(home.friendship, 2);
     expect(store.saves.map((data) => data.friendship), [1]);
@@ -113,7 +113,7 @@ void main() {
     await tester.pump();
     expect(store.saves.length, 1);
     expect(store.saves.single.apples, 0);
-    expect(store.saves.single.friendship, 13);
+    expect(store.saves.single.friendship, 14);
     expect(store.saves.single.coins, 20);
     await tester.pump(const Duration(milliseconds: 2500));
     await tester.pumpWidget(const SizedBox.shrink());
@@ -150,7 +150,7 @@ void main() {
     tester.widget<BathingDialog>(find.byType(BathingDialog)).onCompleted();
     await tester.pump();
     expect(store.saves.length, 1);
-    expect(store.saves.single.friendship, 13);
+    expect(store.saves.single.friendship, 16);
     await tester.tap(find.text('おへやへ'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
@@ -159,7 +159,7 @@ void main() {
     tester.widget<NapDialog>(find.byType(NapDialog)).onCompleted('duplicate');
     await tester.pump();
     expect(store.saves.length, 2);
-    expect(store.saves.last.friendship, 15);
+    expect(store.saves.last.friendship, 21);
     await returnFromNap(tester);
     await tester.pumpWidget(const SizedBox.shrink());
   });

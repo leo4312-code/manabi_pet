@@ -18,3 +18,9 @@ String accessoryAsset(Accessory item) =>
 // Draw order is back to front within the accessory stack.
 const outfitDrawOrder = [OutfitSlot.pouch, OutfitSlot.hat, OutfitSlot.ribbon];
 const accessoryScale = 1.0;
+
+// Standing expressions share the same accessory canvas.
+bool supportsOutfit(String mood) => switch (mood) {
+      'normal' || 'happy' || 'shy' || 'surprised' || 'thinking' => true,
+      _ => false,
+    };

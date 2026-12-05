@@ -1,12 +1,15 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:manabi_pet/app/app.dart';
+import 'package:manabi_pet/core/model/outfit.dart';
 import 'package:manabi_pet/core/persistence/app_save_data.dart';
+import 'package:manabi_pet/features/care/dressing/art.dart';
 import 'package:manabi_pet/features/care/petting/pet_interaction.dart';
 import 'package:manabi_pet/features/home/presentation/home_screen.dart';
 import 'package:manabi_pet/widgets/fuwamaru.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/fake_app_store.dart';
+import 'support/full_entitlements.dart';
 
 final _hit = find.byKey(const ValueKey('home-room-pet'));
 Fuwamaru _pet(WidgetTester tester) =>
@@ -52,19 +55,36 @@ void main() {
 
   testWidgets('a tap during walking replaces its lease and awards exactly once',
       (tester) async {
-    final store = FakeAppStore(AppSaveData(friendship: 20));
-    await tester.pumpWidget(ManabiPetApp(store: store));
+    final store = FakeAppStore(AppSaveData(friendship: 20, outfit: const {
+      OutfitSlot.hat: Accessory.beret,
+      OutfitSlot.ribbon: Accessory.pinkRibbon,
+    }));
+    await tester.pumpWidget(
+        ManabiPetApp(store: store, entitlements: fullEntitlements()));
+    Finder asset(String path) => find.byWidgetPredicate((widget) =>
+        widget is Image && (widget.image as AssetImage).assetName == path);
+    void expectOutfitAligned() {
+      final body = asset('assets/characters/fuwamaru_${_pet(tester).mood}.png');
+      for (final item in [Accessory.beret, Accessory.pinkRibbon]) {
+        expect(
+            tester.getRect(asset(accessoryAsset(item))), tester.getRect(body));
+      }
+    }
+
     await tester.pump();
     await _waitForWalking(tester);
+    expectOutfitAligned();
     await tester.tap(_hit);
     await tester.pump();
     final x = tester.getCenter(_hit).dx;
+    expectOutfitAligned();
     expect(_home(tester).careCoordinator.active?.action.id, 'tap');
     expect(_home(tester).friendship, 21);
     expect(store.saves, hasLength(1));
     await tester.pump(const Duration(milliseconds: 1000));
     expect(tester.getCenter(_hit).dx, x);
     await _waitForWalking(tester);
+    expectOutfitAligned();
     expect(_home(tester).friendship, 21);
     expect(store.saves, hasLength(1));
     await tester.pumpWidget(const SizedBox.shrink());

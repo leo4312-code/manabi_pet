@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show MethodCall;
 import 'support/full_entitlements.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:audioplayers/audioplayers.dart';
@@ -225,6 +226,16 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     await startAudio(tester);
+    final id = (player.lastVoiceSource.arguments as Map)['playerId'];
+    await tester.tap(find.text('もどる'));
+    await tester.pump();
+    expect(
+        player.calls,
+        contains(
+          predicate<MethodCall>((call) =>
+              call.method == 'stop' &&
+              (call.arguments as Map)['playerId'] == id),
+        ));
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
     player.pendingResume.complete();
@@ -258,6 +269,88 @@ void main() {
     expect(dialog.level, 3);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump();
+  });
+
+  test('each LV1–LV3 row uses its own targets and bundled audio files', () {
+    final factory = HiraganaQuestionFactory();
+    final files = KanaCatalog.audioFiles;
+    expect(files.values.toSet(), hasLength(46));
+    const stemsByRow = [
+      'a i u e o',
+      'ka ki ku ke ko',
+      'sa shi su se so',
+      'ta chi tsu te to',
+      'na ni nu ne no',
+      'ha hi fu he ho',
+      'ma mi mu me mo',
+      'ya yu yo',
+      'ra ri ru re ro',
+      'wa wo n',
+    ];
+    for (final level in [1, 2, 3]) {
+      for (var row = 0; row < KanaCatalog.rows.length; row++) {
+        final letters = KanaCatalog.rows[row];
+        final stems = stemsByRow[row].split(' ');
+        for (var index = 0; index < letters.length; index++) {
+          final letter = letters[index];
+          final question = factory.forKana(level, letter, optionsPool: letters);
+          expect(question.audioKana, letter);
+          expect(files[question.audioKana], '${stems[index]}.wav');
+        }
+        for (var sample = 0; sample < 20; sample++) {
+          for (final question in factory.createRowSession(row, level: level)) {
+            expect(letters, contains(question.correct));
+            expect(question.audioKana, question.correct);
+          }
+        }
+      }
+    }
+  });
+
+  testWidgets('LV2 ka row stays selected across two audio requests',
+      (tester) async {
+    final home = await showHome(
+        tester, FakeAppStore(AppSaveData(kanaClearedLevels: {1})));
+    home.openLearning();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.ensureVisible(find.text('🔤 もじを まなぼう'));
+    await tester.tap(find.text('🔤 もじを まなぼう'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.textContaining('LV2  おとを きいて'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('か行'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(
+        tester
+            .widget<HiraganaGameDialog>(find.byType(HiraganaGameDialog))
+            .rowIndex,
+        1);
+
+    await startAudio(tester);
+    final first = player.lastKana;
+    final firstPlayer = (player.lastVoiceSource.arguments as Map)['playerId'];
+    expect(KanaCatalog.rows[1], contains(first));
+    // Advance without a completion event from the first clip.
+    await tester.tap(option(first));
+    await tester.pump();
+    await tester.tap(find.text('つぎへ'));
+    await tester.pump();
+    await startAudio(tester);
+    final second = player.lastKana;
+    final secondPlayer = (player.lastVoiceSource.arguments as Map)['playerId'];
+    expect(KanaCatalog.rows[1], contains(second));
+    expect(second, isNot(first));
+    expect(secondPlayer, isNot(firstPlayer));
+    player.emit(firstPlayer as String, 'audio.onComplete');
+    await tester.pump();
+    await tester.tap(option(second));
+    await tester.pump();
+    expect(home.controller.state.kanaCorrectAnswers, {first: 1, second: 1});
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets(

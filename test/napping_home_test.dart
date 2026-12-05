@@ -43,7 +43,7 @@ void main() {
       final dialog = tester.widget<NapDialog>(find.byType(NapDialog));
       dialog.onCompleted('duplicate');
       await tester.pump();
-      final expected = (initialFriendship + 2).clamp(0, 100);
+      final expected = (initialFriendship + 5).clamp(0, 100);
       expect(homePet(tester).friendship, expected);
       final prefs = await SharedPreferences.getInstance();
       for (final entry in saved.entries) {
@@ -102,7 +102,7 @@ void main() {
             .onPressed,
         isNull);
     expect(homePet(tester).mood, 'eating');
-    expect(homePet(tester).friendship, 13);
+    expect(homePet(tester).friendship, 14);
     await tester.pump(const Duration(milliseconds: 2500));
     expect(
         tester
@@ -114,7 +114,7 @@ void main() {
     await tester.tap(find.text('やめて おへやへ'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
-    expect(homePet(tester).friendship, 13);
+    expect(homePet(tester).friendship, 14);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -142,11 +142,11 @@ void main() {
     home.careFeatures.petting.tap();
     home.careFeatures.playing.play('ball');
     await tester.pump();
-    expect(homePet(tester).friendship, 13);
+    expect(homePet(tester).friendship, 16);
     await returnFromNap(tester);
     home.careFeatures.playing.play('ball');
     await tester.pump();
-    expect(homePet(tester).friendship, 15);
+    expect(homePet(tester).friendship, 18);
     await tester.pump(const Duration(milliseconds: 1500));
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -166,9 +166,9 @@ void main() {
       await returnFromNap(tester);
     }
     expect(messages[0], isNot(messages[1]));
-    expect(homePet(tester).friendship, 14);
+    expect(homePet(tester).friendship, 20);
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getInt('friendship'), 14);
+    expect(prefs.getInt('friendship'), 20);
     expect(prefs.getInt('coins'), 20);
     await tester.pumpWidget(const SizedBox.shrink());
   });

@@ -1,3 +1,4 @@
+import '../../../core/application/app_controller.dart';
 import '../../../widgets/activity_surface.dart';
 import '../../../core/audio/audio_service.dart';
 import '../../audio/audio_scope.dart';
@@ -178,7 +179,8 @@ class _BathingDialogState extends State<BathingDialog>
           ),
           const SizedBox(height: 12),
           if (complete)
-            const Text('なかよし ＋3！', style: TextStyle(fontSize: 20))
+            const Text('なかよし ＋${AppController.bathFriendshipReward}！',
+                style: TextStyle(fontSize: 20))
           else
             SizedBox(
               width: double.infinity,

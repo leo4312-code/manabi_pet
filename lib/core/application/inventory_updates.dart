@@ -41,7 +41,7 @@ class InventoryUpdates {
     };
     return next?.copyWith(
         friendship:
-            (s.friendship + (id == 'cake' ? 5 : 3)).clamp(0, 100).toInt());
+            (s.friendship + (id == 'cake' ? 6 : 4)).clamp(0, 100).toInt());
   }
 
   static AppState? playToy(AppState s, String id) {

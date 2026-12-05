@@ -193,7 +193,7 @@ class HiraganaGameDialog extends StatefulWidget {
 
 class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
   late final HiraganaQuestionFactory _factory;
-  final AudioPlayer _player = AudioPlayer();
+  AudioPlayer? _player;
   StreamSubscription<void>? _voiceCompletion;
   VoidCallback? _releaseVoice;
   Timer? _voiceGuard;
@@ -218,28 +218,16 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
   @override
   void initState() {
     super.initState();
-    // Kana only needs completion events, not per-frame position polling.
-    _player.positionUpdater = null;
     _factory = widget.questionFactory ?? HiraganaQuestionFactory();
     _questions = _factory.createSession(widget.level,
         rowIndex: widget.rowIndex, progress: widget.progress);
     _question = _questions.first;
     _factory.rememberPresented(_question.correct);
-    unawaited(
-        _player.setReleaseMode(ReleaseMode.stop).catchError((Object _) {}));
-    _voiceCompletion = _player.onPlayerComplete.listen(
-      (_) => _endVoice(),
-      onError: (Object _) => _endVoice(),
-    );
   }
 
   @override
   void dispose() {
-    _voiceAttempt++;
-    _cancelVoiceStart();
-    _voiceCompletion?.cancel();
-    _endVoice();
-    unawaited(_player.dispose().catchError((Object _) {}));
+    _stopVoice();
     super.dispose();
   }
 
@@ -253,11 +241,17 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
   void _stopVoice() {
     _voiceAttempt++;
     _cancelVoiceStart();
-    unawaited(_player.stop().catchError((Object _) {}));
+    unawaited(_voiceCompletion?.cancel());
+    _voiceCompletion = null;
+    final player = _player;
+    _player = null;
+    if (player != null) {
+      unawaited(player.dispose().catchError((Object _) {}));
+    }
     _endVoice();
   }
 
-  Future<void> _startVoice(String file) {
+  Future<void> _startVoice(AudioPlayer player, String file, double volume) {
     final waiter = Completer<void>();
     _playWaiter = waiter;
     _playDeadline = Timer(const Duration(seconds: 4), () {
@@ -265,10 +259,7 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
         waiter.completeError(TimeoutException('Kana audio did not start'));
       }
     });
-    _player
-        .play(AssetSource('audio/hiragana/$file'),
-            volume: KanaCatalog.volumeFor(_question.audioKana))
-        .then((_) {
+    player.play(AssetSource('audio/hiragana/$file'), volume: volume).then((_) {
       if (!waiter.isCompleted) waiter.complete();
     }, onError: (Object error, StackTrace stack) {
       if (!waiter.isCompleted) waiter.completeError(error, stack);
@@ -290,7 +281,8 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
     if (_finishing || _playing) {
       return;
     }
-    final file = KanaCatalog.audioFiles[_question.audioKana];
+    final kana = _question.audioKana;
+    final file = KanaCatalog.audioFiles[kana];
     if (file == null) {
       setState(() => _voiceError = true);
       return;
@@ -299,24 +291,32 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
       _playing = true;
       _voiceError = false;
     });
-    final attempt = ++_voiceAttempt;
-    _endVoice();
+    _stopVoice();
+    final attempt = _voiceAttempt;
+    // A delayed stop, source load or completion belongs to its original play.
+    final player = AudioPlayer()..positionUpdater = null;
+    _player = player;
+    _voiceCompletion = player.onPlayerComplete.listen((_) {
+      if (attempt == _voiceAttempt) _endVoice();
+    }, onError: (Object _) {
+      if (attempt == _voiceAttempt) _endVoice();
+    });
     _releaseVoice = AudioScope.of(context)?.beginVoice();
     _voiceGuard = Timer(const Duration(seconds: 6), _endVoice);
     try {
       // The playback begins only after the child taps the button.
       // A single sound file is used, never the browser's TTS engine.
-      await _startVoice(file);
+      await _startVoice(player, file, KanaCatalog.volumeFor(kana));
       if (mounted && attempt == _voiceAttempt) {
         setState(() => _heardQuestion = true);
       }
     } catch (_) {
-      if (attempt == _voiceAttempt) {
-        _endVoice();
-        unawaited(_player.stop().catchError((Object _) {}));
-      }
       if (mounted && attempt == _voiceAttempt) {
-        setState(() => _voiceError = true);
+        _stopVoice();
+        setState(() {
+          _voiceError = true;
+          _playing = false;
+        });
       }
     } finally {
       if (mounted && attempt == _voiceAttempt) {
@@ -369,7 +369,6 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
     );
     if (_round == _questionCount) {
       _finishing = true;
-      _stopVoice();
       Navigator.of(context).pop();
       widget.onActivity?.call(_mistakes, _hintsUsed);
       widget.onCompleted();
@@ -396,7 +395,7 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
   Widget build(BuildContext context) {
     final success = _selected == _question.correct;
     final row = widget.rowIndex ?? (widget.level == 1 ? 0 : null);
-    return ActivityDialog(
+    final dialog = ActivityDialog(
       palette: ActivityPalette.learning,
       title: Text('もじ LV${widget.level} '
           '${row == null ? '' : HiraganaQuestionFactory.rowNames[row]}'
@@ -522,6 +521,12 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
           child: Text(_round == _questionCount ? 'できた！' : 'つぎへ'),
         ),
       ],
+    );
+    return PopScope<void>(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _stopVoice();
+      },
+      child: dialog,
     );
   }
 }

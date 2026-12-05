@@ -148,7 +148,7 @@ class _FuwamaruState extends State<Fuwamaru> with TickerProviderStateMixin {
                 child: Text('ふわまるの がぞうが みつからないよ'),
               ),
             ),
-            if (mood == 'normal')
+            if (supportsOutfit(mood))
               for (final slot in outfitDrawOrder)
                 if (widget.outfit[slot] case final Accessory item)
                   IgnorePointer(

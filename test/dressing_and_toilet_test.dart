@@ -1,3 +1,4 @@
+import 'package:manabi_pet/services/growth_reaction.dart';
 import 'support/full_entitlements.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -84,6 +85,36 @@ void main() {
             reason: path);
       }
     });
+  });
+
+  testWidgets('standing expressions and motions move outfit with the body',
+      (tester) async {
+    Finder asset(String path) => find.byWidgetPredicate((widget) =>
+        widget is Image && (widget.image as AssetImage).assetName == path);
+    final hat = asset(accessoryAsset(Accessory.beret));
+    final ribbon = asset(accessoryAsset(Accessory.pinkRibbon));
+    for (final mood in ['normal', 'happy', 'shy', 'surprised', 'thinking']) {
+      for (final reaction in GrowthReaction.values) {
+        await tester.pumpWidget(MaterialApp(
+          home: Center(
+            child: Fuwamaru(
+              mood: mood,
+              growthMotion: (reaction.index, reaction),
+              outfit: const {
+                OutfitSlot.hat: Accessory.beret,
+                OutfitSlot.ribbon: Accessory.pinkRibbon,
+              },
+            ),
+          ),
+        ));
+        await tester.pump(const Duration(milliseconds: 250));
+        final sprite = reaction == GrowthReaction.joy ? 'happy' : mood;
+        final body = asset('assets/characters/fuwamaru_$sprite.png');
+        expect(tester.getRect(hat), tester.getRect(body));
+        expect(tester.getRect(ribbon), tester.getRect(body));
+      }
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   testWidgets(
@@ -181,10 +212,10 @@ void main() {
     }
 
     await runFlow();
-    expect(home.controller.state.friendship, 12);
+    expect(home.controller.state.friendship, 14);
     expect(home.controller.state.coins, 20);
     await tester.pump(const Duration(seconds: 3));
-    expect(home.controller.state.friendship, 12);
+    expect(home.controller.state.friendship, 14);
     await select(tester, find.text('おへやへ'));
     expect(find.byType(ToiletDialog), findsNothing);
     features.toilet.open();
@@ -197,12 +228,12 @@ void main() {
     await tester.pump();
     await select(tester, find.text('おへやへ'));
     await tester.pump(ToiletDialog.washDuration);
-    expect(home.controller.state.friendship, 12);
+    expect(home.controller.state.friendship, 14);
 
     features.toilet.open();
     await frame(tester);
     await runFlow();
-    expect(home.controller.state.friendship, 14);
+    expect(home.controller.state.friendship, 18);
     await select(tester, find.text('おへやへ'));
     features.feeding.feed('apple');
     await frame(tester);

@@ -205,7 +205,21 @@ class AppController extends ChangeNotifier {
     return true;
   }
 
-  bool tapPet() => _friendship(1);
+  static const tapFriendshipInterval = Duration(seconds: 3);
+  DateTime? _lastRewardedTap;
+
+  bool tapPet() {
+    if (!_ready) return false;
+    final now = _now();
+    final previous = _lastRewardedTap;
+    // Reactions still run even when this tap does not earn a point.
+    if (previous != null && now.difference(previous) < tapFriendshipInterval) {
+      return true;
+    }
+    _lastRewardedTap = now;
+    return _friendship(1);
+  }
+
   bool pet() => _friendship(1);
 
   bool _friendship(int amount) {
@@ -367,11 +381,14 @@ class AppController extends ChangeNotifier {
     return session;
   }
 
-  bool completeBath(CareSession session) =>
-      _completeCare(session, 'bathing', 3);
-  bool completeNap(CareSession session) => _completeCare(session, 'napping', 2);
+  static const bathFriendshipReward = 6;
+  static const napFriendshipReward = 5;
+  static const toiletFriendshipReward = 4;
 
-  static const toiletFriendshipReward = 2;
+  bool completeBath(CareSession session) =>
+      _completeCare(session, 'bathing', bathFriendshipReward);
+  bool completeNap(CareSession session) =>
+      _completeCare(session, 'napping', napFriendshipReward);
 
   bool completeToilet(CareSession session) =>
       _completeCare(session, 'toilet', toiletFriendshipReward);
