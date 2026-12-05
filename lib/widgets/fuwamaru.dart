@@ -151,19 +151,7 @@ class _FuwamaruState extends State<Fuwamaru> with TickerProviderStateMixin {
             if (supportsOutfit(mood))
               for (final slot in outfitDrawOrder)
                 if (widget.outfit[slot] case final Accessory item)
-                  IgnorePointer(
-                    child: Transform.scale(
-                      scale: accessoryScale,
-                      child: Image.asset(
-                        accessoryAsset(item),
-                        width: 220,
-                        height: 195,
-                        fit: BoxFit.contain,
-                        gaplessPlayback: false,
-                        excludeFromSemantics: true,
-                      ),
-                    ),
-                  ),
+                  AccessoryLayer(item),
             if (sleeping)
               const Positioned.fill(
                 child: IgnorePointer(

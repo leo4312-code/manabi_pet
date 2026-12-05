@@ -194,7 +194,7 @@ class FreeRoamingController extends ChangeNotifier {
           GrowthReaction.joy,
           GrowthReaction.stars,
         ],
-      null => unlocked,
+      _ => unlocked,
     };
     var choices = unlocked
         .where((item) =>

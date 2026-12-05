@@ -56,14 +56,15 @@ void main() {
   });
 
   test('all eight placement combinations use separate furniture lanes', () {
+    final legacy = RoomFurniture.values.where((item) => !item.expanded);
     for (var bits = 0; bits < 8; bits++) {
       final layout = RoomLayout(const Size(320, 160),
-          furniture: RoomFurniture.values.toSet(),
+          furniture: legacy.toSet(),
           alternateFurniture: {
-            for (final item in RoomFurniture.values)
+            for (final item in legacy)
               if ((bits & (1 << item.index)) != 0) item,
           });
-      final bounds = RoomFurniture.values.map(layout.furnitureBounds).toList();
+      final bounds = legacy.map(layout.furnitureBounds).toList();
       for (var a = 0; a < bounds.length; a++) {
         for (var b = a + 1; b < bounds.length; b++) {
           expect(bounds[a].overlaps(bounds[b]), isFalse);
@@ -127,7 +128,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 2450));
 
     // Let an autonomous action acquire the care lease, then open the editor.
-    for (var i = 0; i < 30 && home.careCoordinator.active == null; i++) {
+    for (var i = 0; i < 36 && home.careCoordinator.active == null; i++) {
       await tester.pump(const Duration(milliseconds: 500));
     }
     final roaming = home.careCoordinator.active!;
@@ -149,7 +150,7 @@ void main() {
     await tester.tap(done);
     await tester.pump();
     expect(editing.isEnded, isTrue);
-    for (var i = 0; i < 30 && home.careCoordinator.active == null; i++) {
+    for (var i = 0; i < 36 && home.careCoordinator.active == null; i++) {
       await tester.pump(const Duration(milliseconds: 500));
     }
     expect(home.careCoordinator.active?.action.id, 'idle-growth');

@@ -133,6 +133,7 @@ class AppController extends ChangeNotifier {
     if (!_ready) return false;
     for (final item in PetCatalog.items) {
       if (item.id == id) {
+        if (item.fullOnly && !entitlements.isFull) return false;
         final next = InventoryUpdates.purchase(_state, item);
         if (next == null) return false;
         _commit(next);
@@ -169,7 +170,11 @@ class AppController extends ChangeNotifier {
   }
 
   bool arrangeFurniture(RoomFurniture item, RoomSpot? spot) {
-    if (!_ready || !entitlements.allowsRoomSpot(spot)) return false;
+    if (!_ready ||
+        !entitlements.allowsRoomSpot(spot) ||
+        (item.expanded && !entitlements.isFull)) {
+      return false;
+    }
     // The original slot is already displayed while a saved alternate is locked.
     if (!entitlements.isFull &&
         spot == RoomSpot.original &&
@@ -182,6 +187,18 @@ class AppController extends ChangeNotifier {
     return true;
   }
 
+  bool setPetRoomPosition(PetRoomPosition position) {
+    if (!_ready || !entitlements.isFull || _state.petRoomPosition == position) {
+      return false;
+    }
+    _commit(_state.copyWith(petRoomPosition: position));
+    return true;
+  }
+
+  bool canEquip(Accessory? item) =>
+      entitlements.allowsAccessory(item) &&
+      (item == null || !item.purchased || owned(item.name));
+
   void setAudioSettings(AudioSettings settings) {
     if (_ready && _state.audio != settings) {
       _commit(_state.copyWith(audio: settings));
@@ -189,9 +206,7 @@ class AppController extends ChangeNotifier {
   }
 
   bool setAccessory(OutfitSlot slot, Accessory? item) {
-    if (!_ready ||
-        !entitlements.allowsAccessory(item) ||
-        (item != null && item.slot != slot)) {
+    if (!_ready || !canEquip(item) || (item != null && item.slot != slot)) {
       return false;
     }
     if (_state.outfit[slot] == item) return false;

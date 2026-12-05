@@ -32,7 +32,8 @@ class DressingFeature implements CareFeature {
         openingMessage: 'すきな こものを えらんでね',
         prepare: (lease) => (_) => _DressingDialog(
               outfit: _care.controller.state.outfit,
-              allows: _care.controller.entitlements.allowsAccessory,
+              allows: _care.controller.canEquip,
+              fullAccess: _care.controller.entitlements.isFull,
               select: (slot, item) {
                 if (lease.isCurrent &&
                     _care.controller.setAccessory(slot, item)) {
@@ -45,8 +46,12 @@ class DressingFeature implements CareFeature {
 
 class _DressingDialog extends StatelessWidget {
   const _DressingDialog(
-      {required this.outfit, required this.select, required this.allows});
+      {required this.outfit,
+      required this.select,
+      required this.allows,
+      required this.fullAccess});
   final Map<OutfitSlot, Accessory> outfit;
+  final bool fullAccess;
   final bool Function(Accessory?) allows;
   final void Function(OutfitSlot, Accessory?) select;
 
@@ -54,6 +59,7 @@ class _DressingDialog extends StatelessWidget {
     OutfitSlot.hat: 'ぼうし',
     OutfitSlot.ribbon: 'リボン',
     OutfitSlot.pouch: 'ポシェット',
+    OutfitSlot.shoulders: 'くび・かた',
   };
 
   @override
@@ -101,6 +107,10 @@ class _DressingDialog extends StatelessWidget {
       );
 
   Widget _icon(Accessory item) {
+    if (item.purchased) {
+      return Image.asset(accessoryAsset(item),
+          fit: BoxFit.contain, excludeFromSemantics: true);
+    }
     final color = switch (item) {
       Accessory.pinkRibbon => Colors.pink,
       Accessory.yellowRibbon => Colors.amber,
@@ -129,7 +139,9 @@ class _DressingDialog extends StatelessWidget {
                     avatar: _icon(item),
                     label: Text(allows(item)
                         ? accessoryArt[item]!.label
-                        : '🔒 ${accessoryArt[item]!.label}'),
+                        : fullAccess && item.purchased
+                            ? '${accessoryArt[item]!.label}（おみせ）'
+                            : '🔒 ${accessoryArt[item]!.label}'),
                     padding:
                         const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
                     selected: allows(item) && outfit[slot] == item,

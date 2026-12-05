@@ -73,7 +73,8 @@ void main() {
         timers.timers.last.fire();
       }
     }
-    expect(visited, containsAll(RoomFurniture.values.map(layout.approachX)));
+    expect(visited,
+        containsAll(RoomFurniture.values.map(layout.approachX).toSet()));
     roaming.dispose();
     care.dispose();
   });

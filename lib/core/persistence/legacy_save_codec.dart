@@ -12,6 +12,23 @@ class LegacySaveCodec {
 
   AppSaveData decode(Map<String, Object?> raw) => AppSaveData(
         audio: _audio(raw[SaveKeys.audio]),
+        ownedExpansion: {
+          if (raw[SaveKeys.ownedExpansion] case final List<Object?> ids) ...[
+            for (final item in Accessory.values)
+              if (item.purchased && ids.contains(item.name)) item.name,
+            for (final item in RoomFurniture.values)
+              if (item.expanded && ids.contains(item.name)) item.name,
+          ],
+        },
+        placedExpansion: {
+          if (raw[SaveKeys.placedExpansion] case final List<Object?> ids)
+            for (final item in RoomFurniture.values)
+              if (item.expanded && ids.contains(item.name)) item,
+        },
+        petRoomPosition: PetRoomPosition.values.firstWhere(
+          (position) => position.name == raw[SaveKeys.petRoomPosition],
+          orElse: () => PetRoomPosition.roaming,
+        ),
         outfit: _outfit(raw[SaveKeys.outfit]),
         alternateFurniture: {
           if (raw[SaveKeys.alternateFurniture] case final List<Object?> ids)
@@ -78,6 +95,14 @@ class LegacySaveCodec {
     final values = <String, Object>{
       if (data.audio != defaultAudioSettings)
         SaveKeys.audio: encodeAudio(data.audio),
+      if (data.ownedExpansion.isNotEmpty)
+        SaveKeys.ownedExpansion: data.ownedExpansion.toList()..sort(),
+      if (data.placedExpansion.isNotEmpty)
+        SaveKeys.placedExpansion: [
+          for (final item in data.placedExpansion) item.name,
+        ],
+      if (data.petRoomPosition != PetRoomPosition.roaming)
+        SaveKeys.petRoomPosition: data.petRoomPosition.name,
       if (data.outfit.isNotEmpty)
         SaveKeys.outfit: [for (final item in data.outfit.values) item.name],
       SaveKeys.coins: data.coins,

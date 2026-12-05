@@ -47,12 +47,19 @@ class RoomLayout {
           .60,
           (1 - _floorTop) - .04
         ),
+      RoomFurniture.curtains => (.108, .49, .40, .38),
+      RoomFurniture.cushion => (alternate ? .34 : .66, .012, .19, .09),
+      RoomFurniture.bed => (alternate ? .38 : .62, .105, .30, .24),
+      RoomFurniture.wallArt => (alternate ? .70 : .31, .76, .17, .17),
     };
     final w = size.height * width;
     final h = size.height * height;
     return Rect.fromLTWH(
         size.width * x - w / 2, size.height * (1 - bottom) - h, w, h);
   }
+
+  double pinnedPetX(PetRoomPosition position) =>
+      position.x.clamp(minPetX, maxPetX);
 
   double approachX(RoomFurniture item) =>
       (furnitureBounds(item).center.dx / size.width).clamp(minPetX, maxPetX);

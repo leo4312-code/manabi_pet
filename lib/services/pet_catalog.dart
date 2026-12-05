@@ -1,13 +1,15 @@
 /// Pure catalog and friendship labels; used by the UI and unit tests.
 class PetItem {
   const PetItem(this.id, this.name, this.emoji, this.description, this.price,
-      {required this.permanent});
+      {required this.permanent, this.fullOnly = false, this.asset});
   final String id;
   final String name;
   final String emoji;
   final String description;
   final int price;
   final bool permanent;
+  final bool fullOnly;
+  final String? asset;
 }
 
 class PetCatalog {
@@ -21,6 +23,34 @@ class PetCatalog {
     PetItem('plant', 'おはな', '🪴', 'おへやを かざれる', 30, permanent: true),
     PetItem('rug', 'ラグ', '🧶', 'おへやを かざれる', 45, permanent: true),
     PetItem('lamp', 'ランプ', '💡', 'おへやを かざれる', 60, permanent: true),
+    PetItem('crown', 'おうかん', '', 'きせかえ', 55,
+        permanent: true, fullOnly: true, asset: 'assets/dressing/crown.png'),
+    PetItem('knitHat', 'ニットぼう', '', 'きせかえ', 35,
+        permanent: true, fullOnly: true, asset: 'assets/dressing/knit_hat.png'),
+    PetItem('scarf', 'マフラー', '', 'きせかえ', 30,
+        permanent: true, fullOnly: true, asset: 'assets/dressing/scarf.png'),
+    PetItem('cape', 'ケープ', '', 'きせかえ', 45,
+        permanent: true, fullOnly: true, asset: 'assets/dressing/cape.png'),
+    PetItem('starClip', 'ほしの かみかざり', '', 'きせかえ', 35,
+        permanent: true,
+        fullOnly: true,
+        asset: 'assets/dressing/star_clip.png'),
+    PetItem('flowerRibbon', 'おはなの リボン', '', 'きせかえ', 40,
+        permanent: true,
+        fullOnly: true,
+        asset: 'assets/dressing/flower_ribbon.png'),
+    PetItem('curtains', 'カーテン', '', 'おへやを かざれる', 45,
+        permanent: true,
+        fullOnly: true,
+        asset: 'assets/furniture/curtains.png'),
+    PetItem('cushion', 'クッション', '', 'おへやを かざれる', 30,
+        permanent: true, fullOnly: true, asset: 'assets/furniture/cushion.png'),
+    PetItem('bed', 'ベッド', '', 'おへやを かざれる', 65,
+        permanent: true, fullOnly: true, asset: 'assets/furniture/bed.png'),
+    PetItem('wallArt', 'かべかざり', '', 'おへやを かざれる', 35,
+        permanent: true,
+        fullOnly: true,
+        asset: 'assets/furniture/wall_art.png'),
   ];
 
   static int friendshipLevel(int points) {

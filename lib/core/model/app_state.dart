@@ -11,6 +11,9 @@ const _absent = Object();
 final class AppState extends AppSaveData {
   AppState({
     super.outfit,
+    super.ownedExpansion,
+    super.placedExpansion,
+    super.petRoomPosition,
     super.alternateFurniture,
     super.audio,
     super.coins,
@@ -53,6 +56,9 @@ final class AppState extends AppSaveData {
 
   factory AppState.fromSaveData(AppSaveData data) => AppState(
         outfit: data.outfit,
+        ownedExpansion: data.ownedExpansion,
+        placedExpansion: data.placedExpansion,
+        petRoomPosition: data.petRoomPosition,
         alternateFurniture: data.alternateFurniture,
         audio: data.audio,
         coins: data.coins,
@@ -97,6 +103,9 @@ final class AppState extends AppSaveData {
 
   AppState copyWith({
     Map<OutfitSlot, Accessory>? outfit,
+    Set<String>? ownedExpansion,
+    Set<RoomFurniture>? placedExpansion,
+    PetRoomPosition? petRoomPosition,
     Set<RoomFurniture>? alternateFurniture,
     AudioSettings? audio,
     int? coins,
@@ -138,6 +147,9 @@ final class AppState extends AppSaveData {
   }) =>
       AppState(
         outfit: outfit ?? this.outfit,
+        ownedExpansion: ownedExpansion ?? this.ownedExpansion,
+        placedExpansion: placedExpansion ?? this.placedExpansion,
+        petRoomPosition: petRoomPosition ?? this.petRoomPosition,
         alternateFurniture: alternateFurniture ?? this.alternateFurniture,
         audio: audio ?? this.audio,
         coins: coins ?? this.coins,
@@ -185,6 +197,9 @@ final class AppState extends AppSaveData {
   bool hasSameValues(AppState other) =>
       audio == other.audio &&
       mapEquals(outfit, other.outfit) &&
+      setEquals(ownedExpansion, other.ownedExpansion) &&
+      setEquals(placedExpansion, other.placedExpansion) &&
+      petRoomPosition == other.petRoomPosition &&
       setEquals(alternateFurniture, other.alternateFurniture) &&
       coins == other.coins &&
       friendship == other.friendship &&

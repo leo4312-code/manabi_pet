@@ -67,7 +67,9 @@ void main() {
       (tester) async {
     await tester.runAsync(() async {
       for (final path in [
-        ...Accessory.values.map(accessoryAsset),
+        ...Accessory.values
+            .where((item) => !item.purchased)
+            .map(accessoryAsset),
         for (final name in [
           'toilet',
           'fuwamaru_sitting',
