@@ -50,7 +50,7 @@ class RoomLayout {
       RoomFurniture.curtains => (.108, .49, .40, .38),
       RoomFurniture.cushion => (alternate ? .34 : .66, .012, .19, .09),
       RoomFurniture.bed => (alternate ? .38 : .62, .105, .30, .24),
-      RoomFurniture.wallArt => (alternate ? .70 : .31, .58, .17, .17),
+      RoomFurniture.wallArt => (alternate ? .70 : .31, .76, .17, .17),
     };
     final w = size.height * width;
     final h = size.height * height;
