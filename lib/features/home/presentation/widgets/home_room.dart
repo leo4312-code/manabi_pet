@@ -27,6 +27,7 @@ class HomeRoom extends StatelessWidget {
     required this.heldItem,
     this.outfit = const {},
     required this.message,
+    this.wrapMessage,
     required this.pettingEnabled,
     required this.onTap,
     required this.onPet,
@@ -47,6 +48,7 @@ class HomeRoom extends StatelessWidget {
   final String heldItem;
   final Map<OutfitSlot, Accessory> outfit;
   final String message;
+  final Widget Function(Widget)? wrapMessage;
   final bool pettingEnabled;
   final VoidCallback onTap;
   final VoidCallback onPet;
@@ -99,14 +101,18 @@ class HomeRoom extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 8),
-              Text(message,
-                  textAlign: TextAlign.center,
-                  style:
-                      const TextStyle(fontSize: 17, color: Color(0xFF6A6563))),
+              _buildMessage(),
             ]),
           ),
         ),
       );
+
+  Widget _buildMessage() {
+    final label = Text(message,
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 17, color: Color(0xFF6A6563)));
+    return wrapMessage?.call(label) ?? label;
+  }
 
   Widget _scene(Size size) {
     final layout = RoomLayout(size,

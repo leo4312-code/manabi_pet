@@ -34,7 +34,7 @@ class InventoryUpdates {
     };
   }
 
-  static AppState? feed(AppState s, String id) {
+  static AppState? feed(AppState s, String id, {int friendshipBonus = 0}) {
     final next = switch (id) {
       'apple' when s.apples > 0 => s.copyWith(apples: s.apples - 1),
       'strawberry' when s.strawberries > 0 =>
@@ -43,8 +43,9 @@ class InventoryUpdates {
       _ => null,
     };
     return next?.copyWith(
-        friendship:
-            (s.friendship + (id == 'cake' ? 6 : 4)).clamp(0, 100).toInt());
+        friendship: (s.friendship + (id == 'cake' ? 6 : 4) + friendshipBonus)
+            .clamp(0, 100)
+            .toInt());
   }
 
   static AppState? playToy(AppState s, String id) {

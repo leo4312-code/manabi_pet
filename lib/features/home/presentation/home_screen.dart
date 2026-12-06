@@ -1,3 +1,4 @@
+import '../../care/feeding/food_request_bubble.dart';
 import '../../entitlements/full_unlock_dialog.dart';
 import '../../learning/presentation/parent_learning_report.dart';
 import '../application/free_roaming_controller.dart';
@@ -934,6 +935,15 @@ class HomeScreenState extends State<HomeScreen> {
                                     entry.key: entry.value,
                               },
                               message: message,
+                              wrapMessage: (label) => FoodRequestBubble(
+                                controller: _controller,
+                                visible: _canInteract &&
+                                    ModalRoute.isCurrentOf(context) == true &&
+                                    petMood == 'normal' &&
+                                    !jumping,
+                                isCareIdle: () => _care.active == null,
+                                child: label,
+                              ),
                               pettingEnabled: careFeatures.petting.enabled,
                               onTap: careFeatures.petting.tap,
                               onPet: careFeatures.petting.stroke,
