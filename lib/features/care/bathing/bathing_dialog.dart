@@ -121,14 +121,7 @@ class _BathingDialogState extends State<BathingDialog>
                           tint: Color(0xFFFEEBCA),
                           alignment: Alignment.bottomCenter,
                         )),
-                        const Positioned(
-                          bottom: 8,
-                          child: Text('🛁', style: TextStyle(fontSize: 64)),
-                        ),
-                        if (complete)
-                          const _BathCelebration()
-                        else
-                          const Fuwamaru(),
+                        _BathScene(phase: _session.phase),
                         Positioned.fill(
                           child: IgnorePointer(
                             child: CustomPaint(
@@ -201,6 +194,52 @@ class _BathingDialogState extends State<BathingDialog>
             child: const Text('やめて おへやへ'),
           ),
       ],
+    );
+  }
+}
+
+/// Use the same scale for the tub and character on narrow or shallow screens.
+class _BathScene extends StatelessWidget {
+  const _BathScene({required this.phase});
+
+  final BathingPhase phase;
+
+  @override
+  Widget build(BuildContext context) {
+    final inTub =
+        phase != BathingPhase.drying && phase != BathingPhase.complete;
+    const tub = Positioned(
+      bottom: 4,
+      left: 16,
+      right: 16,
+      height: 92,
+      child: Image(
+        key: ValueKey('bath-tub'),
+        image: AssetImage('assets/care/bathtub.png'),
+        fit: BoxFit.contain,
+        alignment: Alignment.bottomCenter,
+        excludeFromSemantics: true,
+      ),
+    );
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: SizedBox(
+        width: 310,
+        height: 224,
+        child: Stack(
+          alignment: Alignment.topCenter,
+          children: [
+            if (!inTub) tub,
+            Positioned(
+              top: 0,
+              child: phase == BathingPhase.complete
+                  ? const _BathCelebration()
+                  : const Fuwamaru(),
+            ),
+            if (inTub) tub,
+          ],
+        ),
+      ),
     );
   }
 }

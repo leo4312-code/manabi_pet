@@ -31,6 +31,29 @@ void main() {
       .widget<CustomPaint>(find.byKey(const ValueKey('bathing-effects')))
       .painter! as BathingEffectsPainter;
 
+  for (final size in [
+    const Size(390, 700),
+    const Size(768, 1024),
+    const Size(1024, 768),
+  ]) {
+    testWidgets('$size bathtub and pet scale together and fit the scene',
+        (tester) async {
+      await tester.binding.setSurfaceSize(size);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await openBath(tester, () {});
+      final scene =
+          tester.getRect(find.byKey(const ValueKey('bathing-touch-area')));
+      final tub = tester.getRect(find.byKey(const ValueKey('bath-tub')));
+      final pet = tester.getRect(find.byType(Fuwamaru));
+      expect(tub.width / pet.width, closeTo(278 / 250, .01));
+      expect(tub.top, greaterThan(pet.center.dy));
+      expect(tub.overlaps(pet), isTrue);
+      expect(scene.contains(tub.topLeft), isTrue);
+      expect(scene.contains(tub.bottomRight), isTrue);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final direction in [const Offset(60, 0), const Offset(0, 60)]) {
     testWidgets('washing, showering and towel wiping work along $direction',
         (tester) async {
