@@ -404,7 +404,8 @@ class AppController extends ChangeNotifier {
 
   CareSession? beginCare(String kind) {
     if (!_ready) return null;
-    if (!['bathing', 'napping', 'toilet', 'brushing'].contains(kind)) {
+    if (!['bathing', 'napping', 'toilet', 'brushing', 'nursing']
+        .contains(kind)) {
       throw ArgumentError.value(kind);
     }
     if (!entitlements.allowsCare(kind)) return null;
@@ -417,6 +418,10 @@ class AppController extends ChangeNotifier {
   static const napFriendshipReward = 5;
   static const toiletFriendshipReward = 4;
   static const brushingFriendshipReward = 1;
+  static const nursingFriendshipReward = 2;
+
+  bool completeNursing(CareSession session) =>
+      _completeCare(session, 'nursing', nursingFriendshipReward);
 
   bool completeBrushing(CareSession session) =>
       _completeCare(session, 'brushing', brushingFriendshipReward);

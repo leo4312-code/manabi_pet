@@ -8,6 +8,7 @@ import '../features/care/feeding/entry.dart';
 import '../features/care/dressing/entry.dart';
 import '../features/care/toilet/entry.dart';
 import '../features/care/napping/entry.dart';
+import '../features/care/nursing/entry.dart';
 import '../features/care/petting/entry.dart';
 import '../features/care/playing/entry.dart';
 
@@ -21,7 +22,8 @@ class CareFeatureRegistry {
         playing = PlayingFeature(_care),
         dressing = DressingFeature(_care),
         toilet = ToiletFeature(_care),
-        brushing = BrushingFeature(_care);
+        brushing = BrushingFeature(_care),
+        nursing = NursingFeature(_care);
 
   final CareContext _care;
   final PettingFeature petting;
@@ -32,6 +34,7 @@ class CareFeatureRegistry {
   final DressingFeature dressing;
   final ToiletFeature toilet;
   final BrushingFeature brushing;
+  final NursingFeature nursing;
 
   List<CareFeature> get entries => List.unmodifiable([
         petting,
@@ -41,7 +44,8 @@ class CareFeatureRegistry {
         playing,
         dressing,
         toilet,
-        brushing
+        brushing,
+        nursing,
       ]);
 
   List<Widget> _menuItems(BuildContext context) => [
@@ -55,6 +59,8 @@ class CareFeatureRegistry {
         toilet.menuItem(context),
         const SizedBox(height: 8),
         brushing.menuItem(context),
+        const SizedBox(height: 8),
+        nursing.menuItem(context),
       ];
 
   void openMenu() {
