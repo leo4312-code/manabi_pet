@@ -21,7 +21,7 @@ void main() {
     return tester.state<HomeScreenState>(find.byType(HomeScreen));
   }
 
-  testWidgets('registers seven unique feature IDs with their original policies',
+  testWidgets('registers eight unique feature IDs with the expected policies',
       (tester) async {
     final home = await showHome(tester);
     final actions = home.careFeatures.entries.map((entry) => entry.action);
@@ -32,7 +32,8 @@ void main() {
       'napping',
       'toy',
       'dressing',
-      'toilet'
+      'toilet',
+      'brushing'
     ]);
     expect(
         actions.map((action) => action.id).toSet(), hasLength(actions.length));
@@ -42,6 +43,7 @@ void main() {
       CarePolicy.exclusiveModal,
       CarePolicy.exclusiveModal,
       CarePolicy.incidental,
+      CarePolicy.exclusiveModal,
       CarePolicy.exclusiveModal,
       CarePolicy.exclusiveModal,
     ]);
@@ -86,7 +88,8 @@ void main() {
         '🍰 ケーキ　× 1',
         '🛁 おふろ（むりょう）',
         '🎀 きせかえ',
-        '🚽 トイレ'
+        '🚽 トイレ',
+        'ブラッシング'
       ],
     );
   });

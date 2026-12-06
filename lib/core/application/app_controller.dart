@@ -1,3 +1,4 @@
+import '../model/food_request.dart';
 import '../../services/kana_catalog.dart';
 import '../entitlements/entitlement_service.dart';
 import '../model/room_furniture.dart';
@@ -143,10 +144,26 @@ class AppController extends ChangeNotifier {
     return false;
   }
 
+  // Requests belong to the current play session. Saves only contain the
+  // inventory and friendship changes from a successful meal.
+  FoodRequest? _foodRequest;
+  FoodRequest? get foodRequest => _foodRequest;
+  static const requestedFoodBonus = 1;
+
+  bool requestFood(FoodRequest food) {
+    if (!_ready || _foodRequest != null) return false;
+    _foodRequest = food;
+    _notify();
+    return true;
+  }
+
   bool feed(String id) {
     if (!_ready) return false;
-    final next = InventoryUpdates.feed(_state, id);
+    final requested = _foodRequest?.name == id;
+    final next = InventoryUpdates.feed(_state, id,
+        friendshipBonus: requested ? requestedFoodBonus : 0);
     if (next == null) return false;
+    if (requested) _foodRequest = null;
     _commit(next);
     return true;
   }
@@ -387,7 +404,7 @@ class AppController extends ChangeNotifier {
 
   CareSession? beginCare(String kind) {
     if (!_ready) return null;
-    if (!['bathing', 'napping', 'toilet'].contains(kind)) {
+    if (!['bathing', 'napping', 'toilet', 'brushing'].contains(kind)) {
       throw ArgumentError.value(kind);
     }
     if (!entitlements.allowsCare(kind)) return null;
@@ -399,6 +416,10 @@ class AppController extends ChangeNotifier {
   static const bathFriendshipReward = 6;
   static const napFriendshipReward = 5;
   static const toiletFriendshipReward = 4;
+  static const brushingFriendshipReward = 1;
+
+  bool completeBrushing(CareSession session) =>
+      _completeCare(session, 'brushing', brushingFriendshipReward);
 
   bool completeBath(CareSession session) =>
       _completeCare(session, 'bathing', bathFriendshipReward);

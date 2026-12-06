@@ -2,6 +2,7 @@ import '../widgets/activity_surface.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/care/bathing/entry.dart';
+import '../features/care/brushing/entry.dart';
 import '../features/care/care_feature.dart';
 import '../features/care/feeding/entry.dart';
 import '../features/care/dressing/entry.dart';
@@ -19,7 +20,8 @@ class CareFeatureRegistry {
         napping = NappingFeature(_care),
         playing = PlayingFeature(_care),
         dressing = DressingFeature(_care),
-        toilet = ToiletFeature(_care);
+        toilet = ToiletFeature(_care),
+        brushing = BrushingFeature(_care);
 
   final CareContext _care;
   final PettingFeature petting;
@@ -29,11 +31,21 @@ class CareFeatureRegistry {
   final PlayingFeature playing;
   final DressingFeature dressing;
   final ToiletFeature toilet;
+  final BrushingFeature brushing;
 
-  List<CareFeature> get entries => List.unmodifiable(
-      [petting, feeding, bathing, napping, playing, dressing, toilet]);
+  List<CareFeature> get entries => List.unmodifiable([
+        petting,
+        feeding,
+        bathing,
+        napping,
+        playing,
+        dressing,
+        toilet,
+        brushing
+      ]);
 
   List<Widget> _menuItems(BuildContext context) => [
+        if (feeding.requestHint() case final hint?) hint,
         ...feeding.menuItems(context),
         const Divider(height: 24),
         bathing.menuItem(context),
@@ -41,6 +53,8 @@ class CareFeatureRegistry {
         dressing.menuItem(context),
         const SizedBox(height: 8),
         toilet.menuItem(context),
+        const SizedBox(height: 8),
+        brushing.menuItem(context),
       ];
 
   void openMenu() {

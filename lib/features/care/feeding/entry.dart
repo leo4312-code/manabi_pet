@@ -20,6 +20,16 @@ class FeedingFeature implements CareFeature {
         _foodButton(context, '🍰 ケーキ', 'cake'),
       ];
 
+  Widget? requestHint() {
+    final request = _care.controller.foodRequest;
+    return request == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(request.prompt, style: const TextStyle(fontSize: 18)),
+          );
+  }
+
   int _count(String id) {
     final state = _care.controller.state;
     return switch (id) {
@@ -54,14 +64,16 @@ class FeedingFeature implements CareFeature {
     if (!_care.canStart(action) || _count(id) <= 0) return;
     final lease = _care.begin(action);
     if (lease == null) return;
+    final wishedFor = _care.controller.foodRequest?.name == id;
     if (!lease.complete(commit: () => _care.controller.feed(id))) {
       lease.cancel();
       return;
     }
-    _care.setMessage(
-        PetReaction.foodMessage(id, _care.controller.state.friendship));
+    _care.setMessage(wishedFor
+        ? 'たべたかった ごはんだ！ ありがとう！'
+        : PetReaction.foodMessage(id, _care.controller.state.friendship));
     AudioScope.cue(_care.context(), SoundCue.eat);
-    _care.react('eating', PetReaction.foodEffect(id),
+    _care.react('eating', wishedFor ? '💖' : PetReaction.foodEffect(id),
         lease: lease, heldItem: id, durationMs: 2400);
     _care.jump();
   }
