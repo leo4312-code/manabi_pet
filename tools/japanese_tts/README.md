@@ -80,3 +80,60 @@ BとCで音量差・頭や語尾の欠け・クリック音を確認してくだ
 CSVではサンプルレート、長さ、ピーク、有音RMS、前後無音、クリップ数を比較できます。
 
 オフラインの処理テストは `python -m unittest discover -s tools/japanese_tts -p 'test_*.py'` で実行できます。
+
+## 清音46文字をWindowsで生成・調整・検証
+
+[46文字マニフェスト](catalog.json) は既存のひらがなWAVと同じファイル名を使います。
+0.8倍速の原音は `assets/audio/japanese_tts_08_full/` に、
+調整後は `assets/audio/japanese_tts_08_full_adjusted/` に保存します。
+初回の5音を再利用したい場合は、0.8倍速の**未調整**WAVだけを原音フォルダへ
+配置してから生成します。調整済み・0.9倍速の音声はこのフォルダに入れません。
+
+```powershell
+$ttsPython = Join-Path $env:TEMP 'manabi-tts-venv\Scripts\python.exe'
+$catalog = 'tools/japanese_tts/catalog.json'
+$raw = 'assets/audio/japanese_tts_08_full'
+$adjusted = 'assets/audio/japanese_tts_08_full_adjusted'
+$report = Join-Path $env:TEMP 'manabi-kana46.csv'
+
+& $ttsPython tools/english_tts/generate.py --language ja-JP --manifest $catalog --speaking-rate 0.8 --output $raw --limit 46
+if ($LASTEXITCODE -ne 0) { throw '清音の生成に失敗しました。' }
+
+& $ttsPython tools/japanese_tts/adjust.py --manifest $catalog --input $raw --output $adjusted
+if ($LASTEXITCODE -ne 0) { throw '清音の調整に失敗しました。' }
+
+& $ttsPython tools/japanese_tts/verify.py --manifest $catalog --raw $raw --adjusted $adjusted --output $report
+if ($LASTEXITCODE -ne 0) { throw 'WAVの検証に失敗しました。' }
+```
+
+成功時は `46/46 kana verified (92 WAV files)` と表示されます。
+調整は英語WAVの有音RMS中央値、先頭25 ms・末尾125 msを目標にし、
+ピークを −1 dBFS 以下に抑えます。余韻の保護を優先するため、
+実測の無音長は目標からずれることがあります。
+CSVには各文字の原音・調整版のサンプルレート、長さ、ピーク、
+有音RMS、前後の無音、クリップ数を記録します。
+
+### 重点試聴
+
+同じ端末・音量で、各ファイルを原音→調整版の順に聴きます。
+初回の採用判断には、必要に応じて既存のひらがな音声も聴き比べます。
+
+| 文字 | ファイル | 確認する箇所 |
+| --- | --- | --- |
+| し | `shi.wav` | 最初の息の音と、その後の「い」に近い響きが聞こえる |
+| ち | `chi.wav` | 「し」と聞き分けられ、最初の音が欠けていない |
+| つ | `tsu.wav` | 「す」と聞き分けられ、最初の音が欠けていない |
+| ふ | `fu.wav` | 弱い息の音と語尾の余韻が残る |
+| を | `wo.wav` | 現代日本語で一般的な「お」と同じ発音に聞こえ、余計な音がない |
+| ん | `n.wav` | 鼻音だけが聞こえ、余計な母音や無音のみの出力になっていない |
+
+```powershell
+foreach ($file in 'shi','chi','tsu','fu','wo','n') {
+    Write-Host "$file 原音"
+    (New-Object System.Media.SoundPlayer (Join-Path $raw "$file.wav")).PlaySync()
+    Write-Host "$file 調整版"
+    (New-Object System.Media.SoundPlayer (Join-Path $adjusted "$file.wav")).PlaySync()
+}
+```
+
+発音は聴取して最終判断します。両フォルダはFlutterの既存音声とは独立しています。
