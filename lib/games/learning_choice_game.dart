@@ -1,3 +1,4 @@
+import '../features/learning/english/english_audio_button.dart';
 import '../widgets/activity_surface.dart';
 import '../core/audio/audio_service.dart';
 import '../features/audio/audio_scope.dart';
@@ -15,8 +16,21 @@ class LearningChoiceGameDialog extends StatefulWidget {
       required this.onCompleted,
       this.onActivity,
       this.onAnswer,
-      this.factory});
-  final LearningTopic topic;
+      this.factory})
+      : questionProvider = null;
+
+  const LearningChoiceGameDialog.english({
+    super.key,
+    required this.level,
+    required this.reward,
+    required this.onCompleted,
+    required this.questionProvider,
+    this.onActivity,
+    this.onAnswer,
+  })  : topic = null,
+        factory = null;
+  final LearningTopic? topic;
+  final LearningQuestion Function()? questionProvider;
   final LearningQuestionFactory? factory;
   final int level;
   final int reward;
@@ -37,7 +51,8 @@ class _LearningChoiceGameDialogState extends State<LearningChoiceGameDialog> {
 
   int get _roundCount => widget.topic == LearningTopic.counting ? 1 : 3;
   LearningQuestion _nextQuestion() =>
-      factory.create(widget.topic, widget.level);
+      widget.questionProvider?.call() ??
+      factory.create(widget.topic!, widget.level);
 
   void _showHelp() {
     setState(() {
@@ -108,6 +123,7 @@ class _LearningChoiceGameDialogState extends State<LearningChoiceGameDialog> {
       LearningTopic.sorting => 'なかまわけ',
       LearningTopic.pattern => 'おはなを ならべよう',
       LearningTopic.counting => 'かず',
+      null => 'えいご',
     };
     return ActivityDialog(
       palette: ActivityPalette.learning,
@@ -137,6 +153,9 @@ class _LearningChoiceGameDialogState extends State<LearningChoiceGameDialog> {
                       textAlign: TextAlign.center,
                       style: const TextStyle(fontSize: 44))),
             ),
+            if (question.supportsAudio)
+              EnglishAudioButton(
+                  key: ValueKey(round), asset: question.audioAsset),
             const SizedBox(height: 16),
             Wrap(
               alignment: WrapAlignment.center,
@@ -167,7 +186,11 @@ class _LearningChoiceGameDialogState extends State<LearningChoiceGameDialog> {
                           child: FittedBox(
                               fit: BoxFit.scaleDown,
                               child: Text(option,
-                                  style: const TextStyle(fontSize: 47))),
+                                  style: TextStyle(
+                                      fontSize: widget.topic == null &&
+                                              widget.level > 1
+                                          ? 22
+                                          : 47))),
                         ),
                       )),
               ],

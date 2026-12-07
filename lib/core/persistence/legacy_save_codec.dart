@@ -57,19 +57,26 @@ class LegacySaveCodec {
         shapeClearedLevels: _levels(raw[SaveKeys.shapeClearedLevels]),
         sortingClearedLevels: _levels(raw[SaveKeys.sortingClearedLevels]),
         patternClearedLevels: _levels(raw[SaveKeys.patternClearedLevels]),
+        englishClearedLevels: _levels(raw[SaveKeys.englishClearedLevels]),
         kanaClearedLevels: _levels(raw[SaveKeys.kanaClearedLevels]),
         kanaClearedRows: _levels(raw[SaveKeys.kanaClearedRows]),
         sessionCompletions: {
           for (final entry in SaveKeys.topicIds.entries)
-            entry.key: (raw[SaveKeys.completions(entry.value)] as int?) ?? 0
+            if (entry.value != 'english' ||
+                raw[SaveKeys.completions(entry.value)] != null)
+              entry.key: (raw[SaveKeys.completions(entry.value)] as int?) ?? 0
         },
         v11Mistakes: {
           for (final entry in SaveKeys.topicIds.entries)
-            entry.key: (raw[SaveKeys.mistakes(entry.value)] as int?) ?? 0
+            if (entry.value != 'english' ||
+                raw[SaveKeys.mistakes(entry.value)] != null)
+              entry.key: (raw[SaveKeys.mistakes(entry.value)] as int?) ?? 0
         },
         v11Hints: {
           for (final entry in SaveKeys.topicIds.entries)
-            entry.key: (raw[SaveKeys.hints(entry.value)] as int?) ?? 0
+            if (entry.value != 'english' ||
+                raw[SaveKeys.hints(entry.value)] != null)
+              entry.key: (raw[SaveKeys.hints(entry.value)] as int?) ?? 0
         },
         kanaAttempts: _kanaCounts(raw[SaveKeys.kanaAttempts]),
         kanaFirstTryCorrect: _kanaCounts(raw[SaveKeys.kanaFirstTryCorrect]),
@@ -84,6 +91,8 @@ class LegacySaveCodec {
             (level) => SaveKeys.lastClear('sorting', level)),
         patternLastCleared: _dates(raw, SaveKeys.levels,
             (level) => SaveKeys.lastClear('pattern', level)),
+        englishLastCleared: _dates(raw, SaveKeys.levels,
+            (level) => SaveKeys.lastClear('english', level)),
         kanaLastCleared: _dates(
             raw, SaveKeys.levels, (level) => SaveKeys.lastClear('kana', level)),
         kanaRowLastCleared: _dates(raw, SaveKeys.rows, SaveKeys.rowLastClear),
@@ -110,12 +119,14 @@ class LegacySaveCodec {
       SaveKeys.apples: data.apples,
       SaveKeys.strawberries: data.strawberries,
       SaveKeys.cakes: data.cakes,
-      for (final topic in SaveKeys.topicIds.entries) ...{
-        SaveKeys.completions(topic.value):
-            data.sessionCompletions[topic.key] ?? 0,
-        SaveKeys.mistakes(topic.value): data.v11Mistakes[topic.key] ?? 0,
-        SaveKeys.hints(topic.value): data.v11Hints[topic.key] ?? 0,
-      },
+      for (final topic in SaveKeys.topicIds.entries)
+        if (topic.value != 'english' ||
+            data.sessionCompletions.containsKey(topic.key)) ...{
+          SaveKeys.completions(topic.value):
+              data.sessionCompletions[topic.key] ?? 0,
+          SaveKeys.mistakes(topic.value): data.v11Mistakes[topic.key] ?? 0,
+          SaveKeys.hints(topic.value): data.v11Hints[topic.key] ?? 0,
+        },
       if (!data.learningTelemetry.isEmpty)
         SaveKeys.learningTelemetry:
             encodeLearningTelemetry(data.learningTelemetry),
@@ -142,6 +153,11 @@ class LegacySaveCodec {
           data.sortingClearedLevels.map((v) => '$v').toList(),
       SaveKeys.patternClearedLevels:
           data.patternClearedLevels.map((v) => '$v').toList(),
+      if (data.englishClearedLevels.isNotEmpty)
+        SaveKeys.englishClearedLevels:
+            data.englishClearedLevels.map((v) => '$v').toList(),
+      for (final entry in data.englishLastCleared.entries)
+        SaveKeys.lastClear('english', entry.key): entry.value.toIso8601String(),
       SaveKeys.kanaClearedLevels:
           data.kanaClearedLevels.map((v) => '$v').toList(),
       SaveKeys.kanaClearedRows: data.kanaClearedRows.map((v) => '$v').toList(),

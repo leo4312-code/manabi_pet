@@ -5,11 +5,12 @@ import '../core/model/learning_telemetry.dart';
 /// Helpers for the parent-facing learning overview. No inferred historical counts.
 class LearningReport {
   const LearningReport._();
-  static const topics = ['かず', 'かたち', 'なかまわけ', 'ならびかた', 'もじ'];
+  static const topics = ['かず', 'かたち', 'なかまわけ', 'ならびかた', 'もじ', 'えいご'];
 
   static String key(String topic) => switch (topic) {
         'かず' => 'counting',
         'もじ' => 'kana',
+        'えいご' => 'english',
         'かたち' => 'shape',
         'なかまわけ' => 'sorting',
         'ならびかた' => 'pattern',

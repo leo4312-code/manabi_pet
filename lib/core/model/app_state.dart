@@ -36,6 +36,7 @@ final class AppState extends AppSaveData {
     super.shapeClearedLevels,
     super.sortingClearedLevels,
     super.patternClearedLevels,
+    super.englishClearedLevels,
     super.kanaClearedLevels,
     super.kanaClearedRows,
     super.sessionCompletions,
@@ -50,6 +51,7 @@ final class AppState extends AppSaveData {
     super.shapeLastCleared,
     super.sortingLastCleared,
     super.patternLastCleared,
+    super.englishLastCleared,
     super.kanaLastCleared,
     super.kanaRowLastCleared,
   });
@@ -81,6 +83,7 @@ final class AppState extends AppSaveData {
         shapeClearedLevels: data.shapeClearedLevels,
         sortingClearedLevels: data.sortingClearedLevels,
         patternClearedLevels: data.patternClearedLevels,
+        englishClearedLevels: data.englishClearedLevels,
         kanaClearedLevels: data.kanaClearedLevels,
         kanaClearedRows: data.kanaClearedRows,
         sessionCompletions: data.sessionCompletions,
@@ -95,6 +98,7 @@ final class AppState extends AppSaveData {
         shapeLastCleared: data.shapeLastCleared,
         sortingLastCleared: data.sortingLastCleared,
         patternLastCleared: data.patternLastCleared,
+        englishLastCleared: data.englishLastCleared,
         kanaLastCleared: data.kanaLastCleared,
         kanaRowLastCleared: data.kanaRowLastCleared,
       );
@@ -128,6 +132,7 @@ final class AppState extends AppSaveData {
     Set<int>? shapeClearedLevels,
     Set<int>? sortingClearedLevels,
     Set<int>? patternClearedLevels,
+    Set<int>? englishClearedLevels,
     Set<int>? kanaClearedLevels,
     Set<int>? kanaClearedRows,
     Map<String, int>? sessionCompletions,
@@ -142,6 +147,7 @@ final class AppState extends AppSaveData {
     Map<int, DateTime>? shapeLastCleared,
     Map<int, DateTime>? sortingLastCleared,
     Map<int, DateTime>? patternLastCleared,
+    Map<int, DateTime>? englishLastCleared,
     Map<int, DateTime>? kanaLastCleared,
     Map<int, DateTime>? kanaRowLastCleared,
   }) =>
@@ -176,6 +182,7 @@ final class AppState extends AppSaveData {
         shapeClearedLevels: shapeClearedLevels ?? this.shapeClearedLevels,
         sortingClearedLevels: sortingClearedLevels ?? this.sortingClearedLevels,
         patternClearedLevels: patternClearedLevels ?? this.patternClearedLevels,
+        englishClearedLevels: englishClearedLevels ?? this.englishClearedLevels,
         kanaClearedLevels: kanaClearedLevels ?? this.kanaClearedLevels,
         kanaClearedRows: kanaClearedRows ?? this.kanaClearedRows,
         sessionCompletions: sessionCompletions ?? this.sessionCompletions,
@@ -190,6 +197,7 @@ final class AppState extends AppSaveData {
         shapeLastCleared: shapeLastCleared ?? this.shapeLastCleared,
         sortingLastCleared: sortingLastCleared ?? this.sortingLastCleared,
         patternLastCleared: patternLastCleared ?? this.patternLastCleared,
+        englishLastCleared: englishLastCleared ?? this.englishLastCleared,
         kanaLastCleared: kanaLastCleared ?? this.kanaLastCleared,
         kanaRowLastCleared: kanaRowLastCleared ?? this.kanaRowLastCleared,
       );
@@ -221,6 +229,7 @@ final class AppState extends AppSaveData {
       setEquals(shapeClearedLevels, other.shapeClearedLevels) &&
       setEquals(sortingClearedLevels, other.sortingClearedLevels) &&
       setEquals(patternClearedLevels, other.patternClearedLevels) &&
+      setEquals(englishClearedLevels, other.englishClearedLevels) &&
       setEquals(kanaClearedLevels, other.kanaClearedLevels) &&
       setEquals(kanaClearedRows, other.kanaClearedRows) &&
       mapEquals(sessionCompletions, other.sessionCompletions) &&
@@ -235,6 +244,7 @@ final class AppState extends AppSaveData {
       mapEquals(shapeLastCleared, other.shapeLastCleared) &&
       mapEquals(sortingLastCleared, other.sortingLastCleared) &&
       mapEquals(patternLastCleared, other.patternLastCleared) &&
+      mapEquals(englishLastCleared, other.englishLastCleared) &&
       mapEquals(kanaLastCleared, other.kanaLastCleared) &&
       mapEquals(kanaRowLastCleared, other.kanaRowLastCleared);
 
@@ -242,6 +252,7 @@ final class AppState extends AppSaveData {
         'かたち' => shapeClearedLevels,
         'なかまわけ' => sortingClearedLevels,
         'ならびかた' => patternClearedLevels,
+        'えいご' => englishClearedLevels,
         'もじ' => kanaClearedLevels,
         _ => clearedLevels,
       };
@@ -250,6 +261,7 @@ final class AppState extends AppSaveData {
         'かたち' => shapeLastCleared,
         'なかまわけ' => sortingLastCleared,
         'ならびかた' => patternLastCleared,
+        'えいご' => englishLastCleared,
         'もじ' => kanaLastCleared,
         _ => lastCleared,
       };

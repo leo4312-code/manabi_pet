@@ -284,6 +284,11 @@ class AppController extends ChangeNotifier {
       }
     }
     if (!entitlements.allowsLearning(level, kanaRow: row)) return null;
+    if (topic == 'えいご' &&
+        level > 1 &&
+        !_state.englishClearedLevels.contains(level - 1)) {
+      return null;
+    }
     final session = LearningSession._(this, topic, level, row);
     _sessions.add(session);
     return session;

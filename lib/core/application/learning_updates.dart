@@ -65,6 +65,8 @@ class LearningUpdates {
           next.copyWith(sortingClearedLevels: levels, sortingLastCleared: last),
         'ならびかた' =>
           next.copyWith(patternClearedLevels: levels, patternLastCleared: last),
+        'えいご' =>
+          next.copyWith(englishClearedLevels: levels, englishLastCleared: last),
         'もじ' => next.copyWith(kanaClearedLevels: levels, kanaLastCleared: last),
         _ => next.copyWith(clearedLevels: levels, lastCleared: last),
       };

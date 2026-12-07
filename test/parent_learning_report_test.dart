@@ -164,7 +164,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       final dialog = find.byType(AlertDialog);
       expect(find.text('保護者向け まなびレポート'), findsOneWidget);
-      expect(find.text('挑戦数・正答率：記録なし'), findsNWidgets(15));
+      expect(find.text('挑戦数・正答率：記録なし'), findsNWidgets(18));
       final empty = find.text('学習の記録はまだありません。');
       await tester.ensureVisible(empty);
       await tester.pump();
@@ -172,7 +172,7 @@ void main() {
       expect(
           find.descendant(
               of: dialog, matching: find.byType(LinearProgressIndicator)),
-          findsNWidgets(6));
+          findsNWidgets(7));
       await tester.tap(find.text('とじる'));
       await tester.pump(const Duration(milliseconds: 350));
       expect(store.saves, isEmpty);
