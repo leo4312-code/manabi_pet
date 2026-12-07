@@ -172,7 +172,7 @@ void main() {
       expect(
           find.descendant(
               of: dialog, matching: find.byType(LinearProgressIndicator)),
-          findsNWidgets(6));
+          findsNWidgets(7));
       await tester.tap(find.text('とじる'));
       await tester.pump(const Duration(milliseconds: 350));
       expect(store.saves, isEmpty);
