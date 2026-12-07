@@ -18,9 +18,14 @@ from google.auth.transport.requests import AuthorizedSession, Request
 
 PROJECT = "manabi-pet-tts-2026"
 VOICE = "en-US-Standard-C"
+JAPANESE_VOICE = "ja-JP-Standard-A"
 SERVICE = "texttospeech.googleapis.com"
 SYNTHESIZE = f"https://{SERVICE}/v1/text:synthesize"
 ASSET_DIR = Path(__file__).resolve().parents[2] / "assets/audio/english"
+
+
+JAPANESE_ASSET_DIR = ASSET_DIR.with_name("japanese_tts")
+JAPANESE_MANIFEST = Path(__file__).resolve().parents[1] / "japanese_tts/samples.json"
 
 
 def read_manifest(path):
@@ -34,12 +39,14 @@ def read_manifest(path):
         name, kind, text = (item.get(field) for field in ("id", "kind", "text"))
         if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9_]+", name):
             raise ValueError(f"Invalid clip id: {name!r}")
-        if name in ids or kind not in ("letter", "word"):
+        if name in ids or kind not in ("letter", "word", "kana"):
             raise ValueError(f"Duplicate id or unsupported clip kind: {name}")
         if not isinstance(text, str) or not text.strip():
             raise ValueError(f"Missing text for {name}")
         if kind == "letter" and not re.fullmatch("[A-Z]", text):
             raise ValueError(f"Expected one uppercase A–Z letter for {name}")
+        if kind == "kana" and not re.fullmatch(r"[ぁ-ゖ]", text):
+            raise ValueError(f"Expected one hiragana character for {name}")
         ids.add(name)
     return items
 
@@ -94,7 +101,7 @@ def validate_wav(data):
             raise ValueError("WAV contains a truncated data chunk.")
 
 
-def synthesize(session, item):
+def synthesize(session, item, language="en-US"):
     text = item["text"]
     reading = (
         {"ssml": f'<speak><say-as interpret-as="characters">{escape(text)}</say-as></speak>'}
@@ -103,7 +110,8 @@ def synthesize(session, item):
     )
     response = checked_json(session.post(SYNTHESIZE, timeout=30, allow_redirects=False, json={
         "input": reading,
-        "voice": {"languageCode": "en-US", "name": VOICE},
+        "voice": {"languageCode": language,
+                  "name": JAPANESE_VOICE if language == "ja-JP" else VOICE},
         "audioConfig": {"audioEncoding": "LINEAR16", "speakingRate": 0.9},
     }))
     data = base64.b64decode(response["audioContent"], validate=True)
@@ -126,9 +134,9 @@ def write_new(path, data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", default=PROJECT)
-    parser.add_argument("--manifest", type=Path, default=ASSET_DIR / "samples.json")
-    parser.add_argument("--output", type=Path,
-                        default=ASSET_DIR)
+    parser.add_argument("--language", choices=("en-US", "ja-JP"), default="en-US")
+    parser.add_argument("--manifest", type=Path)
+    parser.add_argument("--output", type=Path)
     parser.add_argument("--limit", type=int, default=6,
                         help="Maximum new synthesis requests, with no automatic retries.")
     parser.add_argument("--clip", action="append", metavar="ID",
@@ -140,7 +148,12 @@ def main():
     args = parser.parse_args()
     if args.limit < 0:
         parser.error("--limit must be nonnegative.")
-    items = [] if args.preflight_only else read_manifest(args.manifest)
+    japanese = args.language == "ja-JP"
+    manifest = args.manifest or (JAPANESE_MANIFEST if japanese else ASSET_DIR / "samples.json")
+    output_dir = args.output or (JAPANESE_ASSET_DIR if japanese else ASSET_DIR)
+    items = [] if args.preflight_only else read_manifest(manifest)
+    if any((item["kind"] == "kana") != japanese for item in items):
+        parser.error("The manifest clip kinds must match the selected language.")
     if args.clip and not args.preflight_only:
         selected = set(args.clip)
         unknown = selected - {item["id"] for item in items}
@@ -153,7 +166,7 @@ def main():
         return
     pending = []
     for item in items:
-        output = args.output / f"{item['id']}.wav"
+        output = output_dir / f"{item['id']}.wav"
         if output.exists():
             validate_wav(output.read_bytes())
             print(f"Reusing {output}")
@@ -165,7 +178,7 @@ def main():
         return
     with preflight(args.project) as session:
         for item, output in pending:
-            data = synthesize(session, item)
+            data = synthesize(session, item, args.language)
             output.parent.mkdir(parents=True, exist_ok=True)
             write_new(output, data)
             print(f"Generated {output}", flush=True)
