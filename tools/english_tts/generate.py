@@ -133,7 +133,10 @@ def main():
                         help="Maximum new synthesis requests, with no automatic retries.")
     parser.add_argument("--clip", action="append", metavar="ID",
                         help="Generate only this manifest ID. Repeat for multiple clips.")
-    parser.add_argument("--preflight-only", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--preflight-only", action="store_true")
+    mode.add_argument("--list", action="store_true",
+                      help="List selected clips without ADC or a network request.")
     args = parser.parse_args()
     if args.limit < 0:
         parser.error("--limit must be nonnegative.")
@@ -144,6 +147,10 @@ def main():
         if unknown:
             parser.error(f"Unknown clip ID: {', '.join(sorted(unknown))}")
         items = [item for item in items if item["id"] in selected]
+    if args.list:
+        for item in items:
+            print(f"{item['id']}\t{item['text']}")
+        return
     pending = []
     for item in items:
         output = args.output / f"{item['id']}.wav"
