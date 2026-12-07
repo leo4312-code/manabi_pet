@@ -35,3 +35,48 @@ Start-Process "$env:TEMP\manabi-tts-comparison.csv"
 
 日本語の発音・声質、英語へ切り替えた際の聞こえ方は端末で聴いて確認してください。
 音量の正規化や、既存ファイルの差し替えは、この手順には含まれません。
+
+## 速度・音量・無音の比較（Windows PowerShell）
+
+Aは既存の0.9倍速、Bは新規の0.8倍速、CはBにローカル調整したものです。
+各フォルダのファイル名は `a.wav`、`i.wav`、`u.wav`、`e.wav`、`o.wav` です。
+既存のAをWindowsの `assets/audio/japanese_tts/` に配置した状態で実行します。
+
+| 条件 | フォルダ |
+| --- | --- |
+| A 0.9倍速・未調整 | `assets/audio/japanese_tts/` |
+| B 0.8倍速・未調整 | `assets/audio/japanese_tts_08/` |
+| C 0.8倍速・調整済み | `assets/audio/japanese_tts_08_adjusted/` |
+
+```powershell
+$ttsPython = Join-Path $env:TEMP 'manabi-tts-venv\Scripts\python.exe'
+$b = 'assets/audio/japanese_tts_08'
+$c = 'assets/audio/japanese_tts_08_adjusted'
+$report = Join-Path $env:TEMP 'manabi-tts-abc.csv'
+
+& $ttsPython tools/english_tts/generate.py --language ja-JP --speaking-rate 0.8 --output $b --limit 5
+if ($LASTEXITCODE -ne 0) { throw 'B の生成に失敗しました。' }
+& $ttsPython tools/japanese_tts/adjust.py --input $b --output $c
+if ($LASTEXITCODE -ne 0) { throw 'C の調整に失敗しました。' }
+& $ttsPython tools/japanese_tts/compare.py --slow $b --adjusted $c --output $report
+if ($LASTEXITCODE -ne 0) { throw '比較結果に不足・読み込みエラー・C のクリッピングがあります。' }
+Start-Process $report
+```
+
+Cの既定値は英語の有音RMSの中央値、ピーク上限 −1 dBFS、前25 ms・後125 msです。
+`--offset-db -2` は英語の中央値より2 dB控えめにし、
+`--target-dbfs -24` は基準を直接指定します。ピーク上限と最大増幅を守るため、
+実際のRMSが目標より低くなる場合があります。サンプルレートは維持されます。
+各クリップに一つのゲインを適用し、コンプレッサーは使いません。
+
+先頭・末尾は計測しきい値より15 dB低い境界を探し、前後に余裕を残したうえで
+短いフェードを無音側に適用します。音の減衰を保護する余裕が優先されるため、
+目安より無音が長いことがあります。音の途中は切りません。
+再調整するときは、新しい `--output` を指定して比較CSVの `--adjusted` も合わせます。
+
+同じ端末・音量で、各文字を A→B→C の順に試聴します。AとBで発音・速度、
+BとCで音量差・頭や語尾の欠け・クリック音を確認してください。
+続けて英語の `letter_a.wav` などを聴き、切り替え時の音量差を確かめます。
+CSVではサンプルレート、長さ、ピーク、有音RMS、前後無音、クリップ数を比較できます。
+
+オフラインの処理テストは `python -m unittest discover -s tools/japanese_tts -p 'test_*.py'` で実行できます。
