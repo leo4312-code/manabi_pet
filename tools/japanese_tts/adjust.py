@@ -11,7 +11,9 @@ import wave
 
 from compare import AUDIO, active_rms_dbfs, active_windows, read_pcm
 
-NAMES = tuple(f"{letter}.wav" for letter in "aiueo")
+from kana_manifest import read_kana
+
+PILOT = Path(__file__).with_name("samples.json")
 SLOW = AUDIO / "japanese_tts_08"
 ADJUSTED = AUDIO / "japanese_tts_08_adjusted"
 
@@ -72,6 +74,7 @@ def wav_bytes(rate, samples):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--manifest", type=Path, default=PILOT)
     parser.add_argument("--input", type=Path, default=SLOW)
     parser.add_argument("--output", type=Path, default=ADJUSTED)
     parser.add_argument("--english", type=Path, default=AUDIO / "english")
@@ -118,16 +121,19 @@ def main():
         print(f"Active RMS target: {target:.2f} dBFS")
 
         outputs = []
-        for name in NAMES:
+        for kana, name in read_kana(args.manifest):
             path = args.output / name
             if path.exists():
                 raise FileExistsError(f"Output already exists: {path}")
             rate, samples = read_pcm(args.input / name)
-            result, gain = adjust(
-                samples, rate, target=target, peak_limit=args.peak_dbfs,
-                threshold=args.threshold_dbfs, leading_ms=args.leading_ms,
-                trailing_ms=args.trailing_ms, max_gain_db=args.max_gain_db,
-            )
+            try:
+                result, gain = adjust(
+                    samples, rate, target=target, peak_limit=args.peak_dbfs,
+                    threshold=args.threshold_dbfs, leading_ms=args.leading_ms,
+                    trailing_ms=args.trailing_ms, max_gain_db=args.max_gain_db,
+                )
+            except ValueError as error:
+                raise ValueError(f"{kana} ({name}): {error}") from error
             outputs.append((path, wav_bytes(rate, result), gain))
 
         args.output.mkdir(parents=True, exist_ok=True)
