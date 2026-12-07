@@ -25,6 +25,7 @@ class SaveKeys {
   static const shapeClearedLevels = 'shape_cleared_levels';
   static const sortingClearedLevels = 'sorting_cleared_levels';
   static const patternClearedLevels = 'pattern_cleared_levels';
+  static const englishClearedLevels = 'english_cleared_levels';
   static const kanaClearedLevels = 'kana_cleared_levels';
   static const kanaClearedRows = 'kana_lv1_cleared_rows';
   static const kanaAttempts = 'kana_letter_attempts_v1';
@@ -42,6 +43,7 @@ class SaveKeys {
     'なかまわけ': 'sorting',
     'ならびかた': 'pattern',
     'もじ': 'kana',
+    'えいご': 'english',
   };
   static const levels = [1, 2, 3];
   static const rows = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -52,6 +54,13 @@ class SaveKeys {
       ? 'last_clear_$level'
       : '${subject}_last_clear_$level';
   static String rowLastClear(int row) => 'kana_lv1_row_last_clear_$row';
+  static final english = {
+    englishClearedLevels,
+    completions('english'),
+    mistakes('english'),
+    hints('english'),
+    for (final level in levels) lastClear('english', level),
+  };
   static Set<String> get all => {
         coins,
         friendship,
@@ -77,7 +86,8 @@ class SaveKeys {
         kanaHintUses,
         latestTopic,
         latestActivity,
-        for (final subject in topicIds.values) ...[
+        for (final subject
+            in topicIds.values.where((id) => id != 'english')) ...[
           completions(subject),
           mistakes(subject),
           hints(subject),

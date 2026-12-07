@@ -60,3 +60,20 @@ Start-Process .\assets\audio\english\cat.wav
 ```powershell
 & $ttsPython tools\english_tts\generate.py --limit 5
 ```
+
+## 英語学習の全66件を生成（Windows）
+
+リポジトリ直下から実行します。既存ADCが有効で、上の手順で `$ttsPython`
+を用意済みであることが前提です。出力はFlutterの
+`assets/audio/english/` に保存し、同じIDの有効な既存WAVを再利用します。
+
+```powershell
+$catalog = 'assets/audio/english/catalog.json'
+& $ttsPython tools/english_tts/generate.py --manifest $catalog --list
+& $ttsPython tools/english_tts/generate.py --manifest $catalog --limit 66
+if ($LASTEXITCODE -ne 0) { throw '英語音声の生成に失敗しました。' }
+```
+
+LV1はA〜Zを表示された文字から選び、LV2・LV3は英単語に合う絵と
+日本語を選びます。WAVを配置した項目には「えいごを きく」が表示されます。
+WAVがまだない項目も、英語の文字とヒントで練習できます。

@@ -2,9 +2,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:manabi_pet/services/learning_report.dart';
 
 void main() {
-  test('five learning topics have unique persistence identifiers', () {
+  test('six learning topics have unique persistence identifiers', () {
     final keys = LearningReport.topics.map(LearningReport.key).toSet();
-    expect(keys.length, 5);
+    expect(keys.length, 6);
   });
   test('total cleared levels is based on actual stored counts', () {
     expect(LearningReport.totalCleared([3, 2, 0, 1]), 6);

@@ -92,7 +92,7 @@ void main() {
 
   test('kana topic has independent persistence key', () {
     expect(LearningReport.key('もじ'), 'kana');
-    expect(LearningReport.topics.length, 5);
+    expect(LearningReport.topics.length, 6);
   });
 }
 

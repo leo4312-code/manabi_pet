@@ -32,6 +32,7 @@ class AppSaveData {
     Set<int> shapeClearedLevels = const {},
     Set<int> sortingClearedLevels = const {},
     Set<int> patternClearedLevels = const {},
+    Set<int> englishClearedLevels = const {},
     Set<int> kanaClearedLevels = const {},
     Set<int> kanaClearedRows = const {},
     Map<String, int> sessionCompletions = const {},
@@ -46,6 +47,7 @@ class AppSaveData {
     Map<int, DateTime> shapeLastCleared = const {},
     Map<int, DateTime> sortingLastCleared = const {},
     Map<int, DateTime> patternLastCleared = const {},
+    Map<int, DateTime> englishLastCleared = const {},
     Map<int, DateTime> kanaLastCleared = const {},
     Map<int, DateTime> kanaRowLastCleared = const {},
   })  : ownedExpansion = Set.unmodifiable(ownedExpansion),
@@ -73,6 +75,7 @@ class AppSaveData {
         shapeClearedLevels = Set<int>.unmodifiable(shapeClearedLevels),
         sortingClearedLevels = Set<int>.unmodifiable(sortingClearedLevels),
         patternClearedLevels = Set<int>.unmodifiable(patternClearedLevels),
+        englishClearedLevels = Set.unmodifiable(englishClearedLevels),
         kanaClearedLevels = Set<int>.unmodifiable(kanaClearedLevels),
         kanaClearedRows = Set<int>.unmodifiable(kanaClearedRows),
         sessionCompletions = Map<String, int>.unmodifiable(sessionCompletions),
@@ -90,6 +93,7 @@ class AppSaveData {
             Map<int, DateTime>.unmodifiable(sortingLastCleared),
         patternLastCleared =
             Map<int, DateTime>.unmodifiable(patternLastCleared),
+        englishLastCleared = Map.unmodifiable(englishLastCleared),
         kanaLastCleared = Map<int, DateTime>.unmodifiable(kanaLastCleared),
         kanaRowLastCleared =
             Map<int, DateTime>.unmodifiable(kanaRowLastCleared);
@@ -142,6 +146,7 @@ class AppSaveData {
   final Set<int> shapeClearedLevels;
   final Set<int> sortingClearedLevels;
   final Set<int> patternClearedLevels;
+  final Set<int> englishClearedLevels;
   final Set<int> kanaClearedLevels;
   final Set<int> kanaClearedRows;
   final Map<String, int> sessionCompletions;
@@ -156,6 +161,7 @@ class AppSaveData {
   final Map<int, DateTime> shapeLastCleared;
   final Map<int, DateTime> sortingLastCleared;
   final Map<int, DateTime> patternLastCleared;
+  final Map<int, DateTime> englishLastCleared;
   final Map<int, DateTime> kanaLastCleared;
   final Map<int, DateTime> kanaRowLastCleared;
 }

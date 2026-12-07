@@ -1,3 +1,4 @@
+import '../../learning/english/english_questions.dart';
 import '../../care/feeding/food_request_bubble.dart';
 import '../../entitlements/full_unlock_dialog.dart';
 import '../../learning/presentation/parent_learning_report.dart';
@@ -308,6 +309,8 @@ class HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Future<EnglishQuestions>? _englishQuestions;
+
   void openLearning() {
     if (_care.isModalActive) return;
     if (!_canInteract) return;
@@ -337,6 +340,9 @@ class HomeScreenState extends State<HomeScreen> {
                   '🌷 おはなを ならべよう', 'つぎに くる おはな', 'ならびかた', dialogContext),
               const SizedBox(height: 8),
               _subjectButton('🔤 もじを まなぼう', 'あ行から わ行まで', 'もじ', dialogContext),
+              const SizedBox(height: 8),
+              _subjectButton(
+                  '🔠 えいごを まなぼう', 'アルファベット・えいごの ことば', 'えいご', dialogContext),
             ]),
           ),
         ),
@@ -410,6 +416,7 @@ class HomeScreenState extends State<HomeScreen> {
         'かず' => ['1〜5', '1〜10・くらべる', 'ふえる・へる'][level - 1],
         'かたち' => ['かたち', 'おおきさ・むき', 'かたちの くみあわせ'][level - 1],
         'なかまわけ' => ['おなじ なかま', 'いろ・かたち・つかいかた', 'なかまはずれ・くみあわせ'][level - 1],
+        'えいご' => ['アルファベット', 'みぢかな ことば', 'もっと ことば'][level - 1],
         'もじ' => ['もじと おと', 'おとを きいて えらぼう', 'にている もじ・ふくしゅう'][level - 1],
         _ => ['2〜3この ならび', '4〜5この きまり', 'きまりの つづき'][level - 1],
       };
@@ -516,6 +523,10 @@ class HomeScreenState extends State<HomeScreen> {
   }
 
   void openChoiceGame(String topic, int level) {
+    if (topic == 'えいご') {
+      openEnglishGame(level);
+      return;
+    }
     final session = _beginLearning(topic, level);
     if (session == null) return;
     _showStateDialog(
@@ -536,6 +547,50 @@ class HomeScreenState extends State<HomeScreen> {
             _controller.recordLearningAnswer(session, question, correct),
         onActivity: (mistakes, hints) =>
             _recordActivity(session, mistakes, hints),
+      ),
+    ).whenComplete(() => _closeSession(session));
+  }
+
+  void openEnglishGame(int level) {
+    final session = _beginLearning('えいご', level);
+    if (session == null) return;
+    final catalog = _englishQuestions ??=
+        EnglishQuestions.load(DefaultAssetBundle.of(context));
+    _showStateDialog(
+      learning: true,
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => FutureBuilder<EnglishQuestions>(
+        future: catalog,
+        builder: (context, snapshot) {
+          if (snapshot.data case final questions?) {
+            return LearningChoiceGameDialog.english(
+              level: level,
+              reward: _reward('えいご', level),
+              questionProvider: () => questions.next(level),
+              onCompleted: () => _complete(session),
+              onAnswer: (question, correct) =>
+                  _controller.recordLearningAnswer(session, question, correct),
+              onActivity: (mistakes, hints) =>
+                  _recordActivity(session, mistakes, hints),
+            );
+          }
+          return ActivityDialog(
+            palette: ActivityPalette.learning,
+            title: const Text('えいご'),
+            content: snapshot.hasError
+                ? const Text('もんだいが よみこめなかったよ')
+                : const Center(
+                    widthFactor: 1,
+                    heightFactor: 1,
+                    child: CircularProgressIndicator()),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: const Text('もどる')),
+            ],
+          );
+        },
       ),
     ).whenComplete(() => _closeSession(session));
   }

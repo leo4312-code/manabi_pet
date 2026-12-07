@@ -5,7 +5,7 @@ import '../services/question_deck.dart';
 class LearningQuestion {
   const LearningQuestion(
       this.prompt, this.visual, this.correct, this.options, this.hint,
-      {this.example});
+      {this.example, this.audioAsset, this.supportsAudio = false});
 
   final String prompt;
   final String visual;
@@ -13,10 +13,12 @@ class LearningQuestion {
   final String correct;
   final String hint;
   final String? example;
+  final String? audioAsset;
+  final bool supportsAudio;
 
   LearningQuestion shuffled(Random random) => LearningQuestion(
       prompt, visual, correct, options.toList()..shuffle(random), hint,
-      example: example);
+      example: example, audioAsset: audioAsset, supportsAudio: supportsAudio);
 }
 
 enum LearningTopic { sorting, pattern, counting }
