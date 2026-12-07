@@ -34,3 +34,29 @@ python3 -m venv /tmp/manabi-tts-venv
 
 生成後は Flutter の `AudioPlayer` へ `AssetSource('audio/english/letter_a.wav')`
 を渡して読み込めます。初回は A・B・C の文字名、各単語の発音を含め、端末で6音を聴取確認してください。
+
+## Windows PowerShellで最初にcatだけ生成
+
+リポジトリ直下で実行します。Python 3とGoogle Cloud CLIを使用します。ADCがすでに有効なら最初の2行は省略できます。
+`GOOGLE_APPLICATION_CREDENTIALS` が設定されている場合は、その認証元が優先されます。
+
+```powershell
+gcloud auth application-default login
+gcloud auth application-default set-quota-project manabi-pet-tts-2026
+
+$ttsVenv = Join-Path $env:TEMP "manabi-tts-venv"
+py -3 -m venv $ttsVenv
+$ttsPython = Join-Path $ttsVenv "Scripts\python.exe"
+& $ttsPython -m pip install -r tools\english_tts\requirements.txt
+& $ttsPython tools\english_tts\generate.py --preflight-only
+if ($LASTEXITCODE -ne 0) { throw 'ADC または API 有効化の確認に失敗しました。' }
+& $ttsPython tools\english_tts\generate.py --clip cat --limit 1
+if ($LASTEXITCODE -ne 0) { throw 'cat.wav の生成に失敗しました。' }
+Start-Process .\assets\audio\english\cat.wav
+```
+
+`cat.wav` を聴いてから、次のコマンドで残り5件へ進めます。
+
+```powershell
+& $ttsPython tools\english_tts\generate.py --limit 5
+```

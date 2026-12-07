@@ -12,6 +12,8 @@ import wave
 from xml.sax.saxutils import escape
 
 import google.auth
+from google.auth.exceptions import DefaultCredentialsError, RefreshError, TransportError
+from requests.exceptions import RequestException
 from google.auth.transport.requests import AuthorizedSession, Request
 
 PROJECT = "manabi-pet-tts-2026"
@@ -111,10 +113,14 @@ def synthesize(session, item):
 
 def write_new(path, data):
     # Publish a complete file without replacing a clip another run created.
-    with tempfile.NamedTemporaryFile(dir=path.parent) as pending:
-        pending.write(data)
-        pending.flush()
-        os.link(pending.name, path)
+    with tempfile.TemporaryDirectory(dir=path.parent) as directory:
+        pending = Path(directory) / path.name
+        pending.write_bytes(data)
+        if os.name == "nt":
+            # Windows rename fails if the destination already exists.
+            pending.rename(path)
+        else:
+            os.link(pending, path)
 
 
 def main():
@@ -125,11 +131,19 @@ def main():
                         default=ASSET_DIR)
     parser.add_argument("--limit", type=int, default=6,
                         help="Maximum new synthesis requests, with no automatic retries.")
+    parser.add_argument("--clip", action="append", metavar="ID",
+                        help="Generate only this manifest ID. Repeat for multiple clips.")
     parser.add_argument("--preflight-only", action="store_true")
     args = parser.parse_args()
     if args.limit < 0:
         parser.error("--limit must be nonnegative.")
     items = [] if args.preflight_only else read_manifest(args.manifest)
+    if args.clip and not args.preflight_only:
+        selected = set(args.clip)
+        unknown = selected - {item["id"] for item in items}
+        if unknown:
+            parser.error(f"Unknown clip ID: {', '.join(sorted(unknown))}")
+        items = [item for item in items if item["id"] in selected]
     pending = []
     for item in items:
         output = args.output / f"{item['id']}.wav"
@@ -153,6 +167,16 @@ def main():
 if __name__ == "__main__":
     try:
         main()
+    except DefaultCredentialsError:
+        print("DefaultCredentialsError: No usable ADC. Check the configured "
+              "credential source or run gcloud auth application-default login.",
+              file=sys.stderr)
+        sys.exit(1)
+    except (RefreshError, TransportError, RequestException) as error:
+        print(f"{type(error).__name__}: Credential refresh or HTTPS request "
+              "failed. Check ADC and access to the Google API hosts.",
+              file=sys.stderr)
+        sys.exit(1)
     except Exception as error:
         print(f"{type(error).__name__}: {error}", file=sys.stderr)
         sys.exit(1)
