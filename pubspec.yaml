@@ -28,6 +28,8 @@ flutter:
     - assets/care/
     - assets/audio/hiragana/
     - assets/audio/english/
+    - tools/english_tts/catalog.json
+    - assets/learning/english/
     - assets/audio/music/
     - assets/audio/effects/
     - assets/backgrounds/

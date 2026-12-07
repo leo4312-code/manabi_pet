@@ -479,6 +479,9 @@ class HomeScreenState extends State<HomeScreen> {
             ]),
           ),
           actions: [
+            if (topic == 'えいご')
+              const Text('イラスト：Twemoji（CC BY 4.0）',
+                  style: TextStyle(fontSize: 12)),
             TextButton(
                 onPressed: () {
                   Navigator.pop(dialogContext);

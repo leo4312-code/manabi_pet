@@ -116,6 +116,26 @@ class _LearningChoiceGameDialogState extends State<LearningChoiceGameDialog> {
     }
   }
 
+  Widget _answerContent(String option) {
+    if (question.choiceIllustrations[option] case final image?) {
+      return Image.asset(
+        image,
+        width: 72,
+        height: 72,
+        fit: BoxFit.contain,
+        excludeFromSemantics: true,
+        errorBuilder: (_, __, ___) => Text(option),
+      );
+    }
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(option,
+          style: TextStyle(
+            fontSize: widget.topic == null && widget.level > 1 ? 22 : 47,
+          )),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final success = selected == question.correct;
@@ -183,14 +203,7 @@ class _LearningChoiceGameDialogState extends State<LearningChoiceGameDialog> {
                                       ? const Color(0xFFE4AB57)
                                       : const Color(0xFFD4D9D9),
                                   width: 3)),
-                          child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(option,
-                                  style: TextStyle(
-                                      fontSize: widget.topic == null &&
-                                              widget.level > 1
-                                          ? 22
-                                          : 47))),
+                          child: _answerContent(option),
                         ),
                       )),
               ],

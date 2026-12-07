@@ -1,3 +1,4 @@
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:manabi_pet/app/app.dart';
@@ -15,6 +16,11 @@ import 'support/full_entitlements.dart';
 import 'support/kana_player_mock.dart';
 
 void main() {
+  setUpAll(() async {
+    final bootstrap = KanaPlayerMock()..install();
+    await AudioPlayer.global.ensureInitialized();
+    bootstrap.uninstall();
+  });
   testWidgets('catalog contains 26 letters and 40 distinct English words',
       (tester) async {
     await tester.runAsync(() async {
@@ -35,11 +41,24 @@ void main() {
               hasLength(1));
           final clip = pool.singleWhere((clip) => clip.text == question.visual);
           expect(question.correct, clip.label);
-          expect(
-              question.audioAsset,
-              catalog.bundledAssets.contains('assets/${clip.asset}')
-                  ? clip.asset
-                  : null);
+          expect(question.audioAsset, clip.asset);
+          final wav = await rootBundle.load('assets/${clip.asset}');
+          expect(wav.getUint32(0), 0x52494646);
+          expect(wav.getUint32(8), 0x57415645);
+          if (level == 1) {
+            expect(question.choiceIllustrations, isEmpty);
+          } else {
+            expect(question.choiceIllustrations.keys,
+                unorderedEquals(question.options));
+            for (final choice in question.options) {
+              final illustration =
+                  pool.singleWhere((clip) => clip.label == choice);
+              expect(question.choiceIllustrations[choice],
+                  illustration.illustration);
+              final png = await rootBundle.load(illustration.illustration);
+              expect(png.getUint32(0), 0x89504e47);
+            }
+          }
         }
       }
     });
@@ -76,7 +95,7 @@ void main() {
     controller.dispose();
   });
 
-  testWidgets('free LV1 can be played and rewarded without a WAV',
+  testWidgets('free LV1 can be played and rewarded by choosing letters',
       (tester) async {
     final mock = KanaPlayerMock()..install();
     addTearDown(mock.uninstall);
@@ -127,6 +146,85 @@ void main() {
     }
     expect(home.controller.state.englishClearedLevels, {1});
     expect(home.controller.state.coins, 30);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+  testWidgets(
+      'word choices use illustrations, and can retry after a wrong answer',
+      (tester) async {
+    final mock = KanaPlayerMock()..install();
+    addTearDown(mock.uninstall);
+    final store = FakeAppStore(AppSaveData(
+      englishClearedLevels: {1},
+      audio: (music: false, effects: false),
+    ));
+    await tester.pumpWidget(ManabiPetApp(
+      store: store,
+      entitlements: fullEntitlements(),
+    ));
+    await tester.pump();
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
+    home.openEnglishGame(2);
+    await tester.pump();
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)));
+    await tester.pump(const Duration(milliseconds: 400));
+    final catalog =
+        await tester.runAsync(() => EnglishQuestions.load(rootBundle));
+    final game = find.byType(LearningChoiceGameDialog);
+    final images = find.descendant(of: game, matching: find.byType(Image));
+    expect(images, findsNWidgets(3));
+    final target = catalog!.clips.where((clip) => clip.level == 2).singleWhere(
+          (clip) => find
+              .descendant(of: game, matching: find.text(clip.text))
+              .evaluate()
+              .isNotEmpty,
+        );
+    final play = find.text('えいごを きく');
+    await tester.ensureVisible(play);
+    await tester.tap(play);
+    await tester.pump();
+    MethodCall? source;
+    for (var i = 0; i < 20 && source == null; i++) {
+      await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 30)));
+      await tester.pump();
+      source = mock.calls
+          .where((call) =>
+              call.method == 'setSourceUrl' &&
+              (call.arguments as Map)['url']
+                  .toString()
+                  .endsWith('/${target.id}.wav'))
+          .firstOrNull;
+    }
+    expect(source, isNotNull, reason: target.asset);
+    final playerId = (source!.arguments as Map)['playerId'] as String;
+    mock.emit(playerId, 'audio.onComplete');
+    await tester.pump();
+
+    final correct = find.descendant(
+        of: game, matching: find.image(AssetImage(target.illustration)));
+    final wrongWidget = tester.widgetList<Image>(images).firstWhere((image) =>
+        (image.image as AssetImage).assetName != target.illustration);
+    final wrong = find.image(wrongWidget.image);
+    await tester.ensureVisible(wrong);
+    await tester.tap(wrong);
+    await tester.pump();
+    expect(find.text('さがすのは ${target.label} だよ'), findsOneWidget);
+    await tester.ensureVisible(correct);
+    await tester.tap(correct);
+    await tester.pump();
+    final next = find.text('つぎへ');
+    expect(
+        tester
+            .widget<FilledButton>(find
+                .ancestor(of: next, matching: find.byType(FilledButton))
+                .first)
+            .onPressed,
+        isNotNull);
+    await tester.tap(next);
+    await tester.pump();
+    expect(find.descendant(of: game, matching: find.text(target.text)),
+        findsNothing);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

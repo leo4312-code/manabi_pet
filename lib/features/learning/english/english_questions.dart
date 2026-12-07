@@ -19,6 +19,7 @@ class EnglishClip {
   final String label;
   final int level;
   String get asset => 'audio/english/$id.wav';
+  String get illustration => 'assets/learning/english/$id.png';
 }
 
 class EnglishQuestions {
@@ -32,7 +33,7 @@ class EnglishQuestions {
 
   static Future<EnglishQuestions> load(AssetBundle bundle) async {
     final catalog =
-        jsonDecode(await bundle.loadString('assets/audio/english/catalog.json'))
+        jsonDecode(await bundle.loadString('tools/english_tts/catalog.json'))
             as List;
     final manifest = await AssetManifest.loadFromAssetBundle(bundle);
     return EnglishQuestions([
@@ -52,19 +53,25 @@ class EnglishQuestions {
         _decks.putIfAbsent(level, () => QuestionDeck(pool, _random)).next();
     final distractors = pool.where((item) => item != target).toList()
       ..shuffle(_random);
-    final options = [
-      target.label,
-      ...distractors.take(2).map((item) => item.label)
-    ]..shuffle(_random);
+    final choices = [target, ...distractors.take(2)]..shuffle(_random);
+    final audio = bundledAssets.contains('assets/${target.asset}');
     return LearningQuestion(
-      level == 1 ? 'おなじ アルファベットは どれ？' : 'この えいごは どれかな？',
+      level == 1
+          ? 'おなじ アルファベットは どれ？'
+          : audio
+              ? 'えいごを きいて えを えらぼう！'
+              : 'この えいごに あう えは どれ？',
       target.text,
       target.label,
-      options,
+      choices.map((item) => item.label).toList(),
       'さがすのは ${target.label} だよ',
-      audioAsset: bundledAssets.contains('assets/${target.asset}')
-          ? target.asset
-          : null,
+      audioAsset: audio ? target.asset : null,
+      choiceIllustrations: {
+        if (level > 1)
+          for (final item in choices)
+            if (bundledAssets.contains(item.illustration))
+              item.label: item.illustration,
+      },
       supportsAudio: true,
     );
   }
