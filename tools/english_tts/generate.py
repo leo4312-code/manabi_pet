@@ -101,7 +101,7 @@ def validate_wav(data):
             raise ValueError("WAV contains a truncated data chunk.")
 
 
-def synthesize(session, item, language="en-US"):
+def synthesize(session, item, language="en-US", speaking_rate=0.9):
     text = item["text"]
     reading = (
         {"ssml": f'<speak><say-as interpret-as="characters">{escape(text)}</say-as></speak>'}
@@ -112,7 +112,7 @@ def synthesize(session, item, language="en-US"):
         "input": reading,
         "voice": {"languageCode": language,
                   "name": JAPANESE_VOICE if language == "ja-JP" else VOICE},
-        "audioConfig": {"audioEncoding": "LINEAR16", "speakingRate": 0.9},
+        "audioConfig": {"audioEncoding": "LINEAR16", "speakingRate": speaking_rate},
     }))
     data = base64.b64decode(response["audioContent"], validate=True)
     validate_wav(data)
@@ -137,6 +137,7 @@ def main():
     parser.add_argument("--language", choices=("en-US", "ja-JP"), default="en-US")
     parser.add_argument("--manifest", type=Path)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--speaking-rate", type=float, default=0.9)
     parser.add_argument("--limit", type=int, default=6,
                         help="Maximum new synthesis requests, with no automatic retries.")
     parser.add_argument("--clip", action="append", metavar="ID",
@@ -148,9 +149,18 @@ def main():
     args = parser.parse_args()
     if args.limit < 0:
         parser.error("--limit must be nonnegative.")
+    if not 0.25 <= args.speaking_rate <= 2.0:
+        parser.error("--speaking-rate must be between 0.25 and 2.0.")
+    if args.speaking_rate != 0.9 and args.output is None and not (
+            args.list or args.preflight_only):
+        parser.error("Specify a separate --output for a nondefault speaking rate.")
     japanese = args.language == "ja-JP"
     manifest = args.manifest or (JAPANESE_MANIFEST if japanese else ASSET_DIR / "samples.json")
     output_dir = args.output or (JAPANESE_ASSET_DIR if japanese else ASSET_DIR)
+    if args.speaking_rate != 0.9 and not (args.list or args.preflight_only):
+        protected = (ASSET_DIR, JAPANESE_ASSET_DIR, ASSET_DIR.with_name("hiragana"))
+        if output_dir.resolve() in {path.resolve() for path in protected}:
+            parser.error("A different speaking rate requires a separate output directory.")
     items = [] if args.preflight_only else read_manifest(manifest)
     if any((item["kind"] == "kana") != japanese for item in items):
         parser.error("The manifest clip kinds must match the selected language.")
@@ -178,7 +188,7 @@ def main():
         return
     with preflight(args.project) as session:
         for item, output in pending:
-            data = synthesize(session, item, args.language)
+            data = synthesize(session, item, args.language, args.speaking_rate)
             output.parent.mkdir(parents=True, exist_ok=True)
             write_new(output, data)
             print(f"Generated {output}", flush=True)

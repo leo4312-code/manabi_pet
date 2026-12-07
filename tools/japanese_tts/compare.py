@@ -17,7 +17,7 @@ FIELDS = (
 )
 
 
-def measure(path, threshold):
+def read_pcm(path):
     with wave.open(str(path), "rb") as audio:
         frames = audio.getnframes()
         rate = audio.getframerate()
@@ -26,17 +26,34 @@ def measure(path, threshold):
         raw = audio.readframes(frames)
     if len(raw) != 2 * frames:
         raise ValueError("Truncated WAV.")
-    samples = [value for (value,) in struct.iter_unpack("<h", raw)]
+    return rate, [value for (value,) in struct.iter_unpack("<h", raw)]
+
+
+def active_windows(samples, rate, threshold):
     window = max(1, round(rate / 100))
     minimum = (32768 * 10 ** (threshold / 20)) ** 2
     active = []
     total_energy = 0
-    for start in range(0, frames, window):
+    for start in range(0, len(samples), window):
         chunk = samples[start:start + window]
         energy = sum(value * value for value in chunk)
         total_energy += energy
         if energy / len(chunk) >= minimum:
             active.append((start, len(chunk), energy))
+
+    return active, total_energy
+
+
+def active_rms_dbfs(windows):
+    energy = sum(item[2] for item in windows)
+    frames = sum(item[1] for item in windows)
+    return 10 * math.log10(energy / frames / 32768**2) if energy else None
+
+
+def measure(path, threshold):
+    rate, samples = read_pcm(path)
+    frames = len(samples)
+    active, total_energy = active_windows(samples, rate, threshold)
 
     def millis(frame_count):
         return round(frame_count * 1000 / rate, 1)
@@ -48,8 +65,7 @@ def measure(path, threshold):
         first = active[0][0]
         end = active[-1][0] + active[-1][1]
         active_frames = sum(length for _, length, _ in active)
-        active_rms = dbfs(math.sqrt(sum(energy for _, _, energy in active)
-                                    / active_frames))
+        active_rms = round(active_rms_dbfs(active), 2)
         leading, trailing = millis(first), millis(frames - end)
         internal = millis(end - first - active_frames)
     else:
@@ -66,6 +82,8 @@ def measure(path, threshold):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--candidate", type=Path, default=AUDIO / "japanese_tts")
+    parser.add_argument("--slow", type=Path, help="Condition B: 0.8x originals.")
+    parser.add_argument("--adjusted", type=Path, help="Condition C: adjusted 0.8x files.")
     parser.add_argument("--legacy", type=Path, default=AUDIO / "hiragana")
     parser.add_argument("--english", type=Path, default=AUDIO / "english")
     parser.add_argument("--output", type=Path, help="Write the comparison as a CSV file.")
@@ -81,16 +99,24 @@ def main():
     failed = not english
     if not english:
         print(f"No English WAVs in {args.english}", file=sys.stderr)
-    groups = (
-        ("japanese_tts", [args.candidate / name for name in sorted(names)]),
+    groups = [("A_ja_0.9_raw", [args.candidate / name for name in sorted(names)])]
+    if args.slow is not None:
+        groups.append(("B_ja_0.8_raw", [args.slow / name for name in sorted(names)]))
+    if args.adjusted is not None:
+        groups.append(("C_ja_0.8_adjusted", [args.adjusted / name for name in sorted(names)]))
+    groups.extend((
         ("original_japanese", [args.legacy / name for name in sorted(names)]),
         ("english_tts", english),
-    )
+    ))
     rows = []
     for group, paths in groups:
         for path in paths:
             try:
-                rows.append((group, path.name, *measure(path, args.threshold_dbfs)))
+                metrics = measure(path, args.threshold_dbfs)
+                rows.append((group, path.name, *metrics))
+                if group == "C_ja_0.8_adjusted" and metrics[-1]:
+                    print(f"{group}/{path.name}: clipped samples", file=sys.stderr)
+                    failed = True
             except (OSError, EOFError, ValueError, wave.Error) as error:
                 print(f"{group}/{path.name}: {error}", file=sys.stderr)
                 failed = True
