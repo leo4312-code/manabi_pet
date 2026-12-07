@@ -136,7 +136,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--preflight-only", action="store_true")
     mode.add_argument("--list", action="store_true",
-                      help="List the selected manifest clips without accessing ADC or Google.")
+                      help="List selected clips without ADC or a network request.")
     args = parser.parse_args()
     if args.limit < 0:
         parser.error("--limit must be nonnegative.")
