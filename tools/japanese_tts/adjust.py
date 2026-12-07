@@ -24,8 +24,9 @@ def adjust(samples, rate, *, target, peak_limit=-1, threshold=-45,
     rms = active_rms_dbfs(active)
     if rms is None:
         raise ValueError("No detectable voice; check the recording and threshold.")
-    if any(value in (-32768, 32767) for value in samples):
-        raise ValueError("Input contains clipped PCM samples; inspect the original.")
+    clipped = sum(value in (-32768, 32767) for value in samples)
+    if clipped:
+        raise ValueError(f"Input contains {clipped} clipped PCM samples; regenerate and verify it.")
 
     # Search again at a softer threshold and retain guard audio beyond it.
     # Quiet consonants, decay and the pauses between them stay in the core.
@@ -74,6 +75,8 @@ def wav_bytes(rate, samples):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--resume", action="store_true",
+                        help="Reuse only outputs that match the current input and settings.")
     parser.add_argument("--manifest", type=Path, default=PILOT)
     parser.add_argument("--input", type=Path, default=SLOW)
     parser.add_argument("--output", type=Path, default=ADJUSTED)
@@ -120,27 +123,35 @@ def main():
             raise ValueError("RMS target with offset must be between -120 and 0 dBFS.")
         print(f"Active RMS target: {target:.2f} dBFS")
 
-        outputs = []
-        for kana, name in read_kana(args.manifest):
+        clips = read_kana(args.manifest)
+        args.output.mkdir(parents=True, exist_ok=True)
+        written = reused = failed = 0
+        for kana, name in clips:
+            source = args.input / name
             path = args.output / name
-            if path.exists():
-                raise FileExistsError(f"Output already exists: {path}")
-            rate, samples = read_pcm(args.input / name)
             try:
+                rate, samples = read_pcm(source)
                 result, gain = adjust(
                     samples, rate, target=target, peak_limit=args.peak_dbfs,
                     threshold=args.threshold_dbfs, leading_ms=args.leading_ms,
                     trailing_ms=args.trailing_ms, max_gain_db=args.max_gain_db,
                 )
-            except ValueError as error:
-                raise ValueError(f"{kana} ({name}): {error}") from error
-            outputs.append((path, wav_bytes(rate, result), gain))
-
-        args.output.mkdir(parents=True, exist_ok=True)
-        for path, data, gain in outputs:
-            with path.open("xb") as output:
-                output.write(data)
-            print(f"{path.name}: applied {gain:+.2f} dB")
+                data = wav_bytes(rate, result)
+                if args.resume and path.exists():
+                    if path.read_bytes() != data:
+                        raise FileExistsError(f"Output differs: {path}; use a new output directory.")
+                    reused += 1
+                    print(f"{name}: existing adjusted WAV matches")
+                    continue
+                with path.open("xb") as output:
+                    output.write(data)
+                written += 1
+                print(f"{name}: applied {gain:+.2f} dB")
+            except (OSError, EOFError, ValueError, wave.Error) as error:
+                failed += 1
+                print(f"{kana} ({source}): {error or type(error).__name__}", file=sys.stderr)
+        print(f"{written} written, {reused} reused, {failed} failed")
+        return 1 if failed else 0
     except (OSError, EOFError, ValueError, wave.Error) as error:
         print(error, file=sys.stderr)
         return 1

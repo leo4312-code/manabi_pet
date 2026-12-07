@@ -18,7 +18,10 @@ def verify(clips, raw, adjusted, threshold, peak_limit):
     rows, errors = [], []
     for kana, filename in clips:
         rates = {}
-        for group, directory in (("raw", raw), ("adjusted", adjusted)):
+        groups = [("raw", raw)]
+        if adjusted is not None:
+            groups.append(("adjusted", adjusted))
+        for group, directory in groups:
             prefix = f"{group}/{filename} ({kana})"
             try:
                 result = measure(directory / filename, threshold)
@@ -47,6 +50,10 @@ def main():
     parser.add_argument("--manifest", type=Path, default=CATALOG)
     parser.add_argument("--raw", type=Path, default=RAW)
     parser.add_argument("--adjusted", type=Path, default=ADJUSTED)
+    parser.add_argument("--raw-only", action="store_true",
+                        help="Verify source WAVs before adjustment.")
+    parser.add_argument("--clip", action="append", metavar="ID",
+                        help="Verify only the selected manifest ID; repeat for more clips.")
     parser.add_argument("--output", type=Path, help="Write the metrics to a CSV.")
     parser.add_argument("--threshold-dbfs", type=float, default=-45)
     parser.add_argument("--peak-dbfs", type=float, default=-1)
@@ -54,11 +61,16 @@ def main():
     if not (math.isfinite(args.threshold_dbfs) and -120 <= args.threshold_dbfs < 0
             and math.isfinite(args.peak_dbfs) and -120 <= args.peak_dbfs <= -.1):
         parser.error("Invalid threshold or peak limit.")
-    if args.raw.resolve() == args.adjusted.resolve():
+    if not args.raw_only and args.raw.resolve() == args.adjusted.resolve():
         parser.error("Specify separate raw and adjusted directories.")
     try:
         clips = read_kana(args.manifest, require_full=True)
-        rows, errors = verify(clips, args.raw, args.adjusted,
+        if args.clip:
+            selected = {f"{clip}.wav" for clip in args.clip}
+            if selected - {name for _, name in clips}:
+                parser.error("Unknown clip ID in --clip.")
+            clips = [(kana, name) for kana, name in clips if name in selected]
+        rows, errors = verify(clips, args.raw, None if args.raw_only else args.adjusted,
                               args.threshold_dbfs, args.peak_dbfs)
         if args.output:
             with args.output.open("w", encoding="utf-8-sig", newline="") as output:
@@ -71,7 +83,7 @@ def main():
     for error in errors:
         print(error, file=sys.stderr)
     if errors:
-        print(f"{len(rows)}/{2 * len(clips)} WAV files measured; "
+        print(f"{len(rows)}/{(1 if args.raw_only else 2) * len(clips)} WAV files measured; "
               f"{len(errors)} validation errors", file=sys.stderr)
         return 1
     print(f"{len(clips)}/{len(clips)} kana verified ({len(rows)} WAV files)")

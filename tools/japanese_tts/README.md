@@ -137,3 +137,52 @@ foreach ($file in 'shi','chi','tsu','fu','wo','n') {
 ```
 
 発音は聴取して最終判断します。両フォルダはFlutterの既存音声とは独立しています。
+
+## クリッピングした「た」を1件だけ再生成
+
+Windows PowerShellで、リポジトリ直下から実行します。元の46音は保持し、
+別の一時ディレクトリに「た」だけを −3 dB で生成します。
+
+```powershell
+$ttsPython = Join-Path $env:TEMP 'manabi-tts-venv\Scripts\python.exe'
+$catalog = 'tools/japanese_tts/catalog.json'
+$raw = 'assets/audio/japanese_tts_08_full'
+$trial = Join-Path $env:TEMP ('manabi-ta-minus3-' + [guid]::NewGuid())
+
+& $ttsPython tools/english_tts/generate.py --language ja-JP --manifest $catalog --clip ta --speaking-rate 0.8 --volume-gain-db -3 --output $trial --limit 1
+if ($LASTEXITCODE -ne 0) { throw 'た の再生成に失敗しました。' }
+
+& $ttsPython tools/japanese_tts/verify.py --manifest $catalog --clip ta --raw-only --raw $trial --output (Join-Path $trial 'ta-metrics.csv')
+if ($LASTEXITCODE -ne 0) { throw '再生成した た の品質検証に失敗しました。' }
+
+(New-Object System.Media.SoundPlayer (Resolve-Path (Join-Path $raw 'ta.wav')).Path).PlaySync()
+(New-Object System.Media.SoundPlayer (Join-Path $trial 'ta.wav')).PlaySync()
+```
+
+CSVで `clipped_samples` が0であることを確認し、原音と候補を聴いて
+「た」の発音と語尾が自然か判断します。候補が適切と確認できた場合だけ、
+以下を同じPowerShellで実行します。元の `ta.wav` は保持し、候補を採用した
+原音セットを新しいフォルダに作ります。
+
+```powershell
+$approved = Join-Path $env:TEMP ('manabi-kana-approved-' + [guid]::NewGuid())
+$adjusted = 'assets/audio/japanese_tts_08_full_adjusted'
+New-Item -ItemType Directory -Path $approved -ErrorAction Stop | Out-Null
+Get-ChildItem $raw -Filter '*.wav' -File | Where-Object Name -ne 'ta.wav' |
+  Copy-Item -Destination $approved -ErrorAction Stop
+Copy-Item (Join-Path $trial 'ta.wav') -Destination $approved -ErrorAction Stop
+
+& $ttsPython tools/japanese_tts/verify.py --manifest $catalog --raw-only --raw $approved
+if ($LASTEXITCODE -ne 0) { throw '原音46件の品質検証に失敗しました。' }
+
+& $ttsPython tools/japanese_tts/adjust.py --manifest $catalog --input $approved --output $adjusted --resume
+if ($LASTEXITCODE -ne 0) { throw '一部の調整に失敗しました。対象ファイルと理由を確認してください。' }
+
+& $ttsPython tools/japanese_tts/verify.py --manifest $catalog --raw $approved --adjusted $adjusted --output "$env:TEMP/manabi-kana46-repaired.csv"
+if ($LASTEXITCODE -ne 0) { throw '原音と調整済みWAVの最終検証に失敗しました。' }
+```
+
+調整中に失敗した場合も、正常なファイルは保存します。失敗したファイル名・
+文字・理由と件数を表示し、終了コードは失敗になります。`--resume` は現在の
+入力・設定から計算した結果とバイト単位で一致する既存ファイルのみを再利用します。
+既存ファイルの内容が異なる場合は、新しい出力フォルダを指定してください。
