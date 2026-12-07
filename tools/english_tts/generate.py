@@ -101,7 +101,7 @@ def validate_wav(data):
             raise ValueError("WAV contains a truncated data chunk.")
 
 
-def synthesize(session, item, language="en-US", speaking_rate=0.9):
+def synthesize(session, item, language="en-US", speaking_rate=0.9, volume_gain_db=None):
     text = item["text"]
     reading = (
         {"ssml": f'<speak><say-as interpret-as="characters">{escape(text)}</say-as></speak>'}
@@ -112,7 +112,10 @@ def synthesize(session, item, language="en-US", speaking_rate=0.9):
         "input": reading,
         "voice": {"languageCode": language,
                   "name": JAPANESE_VOICE if language == "ja-JP" else VOICE},
-        "audioConfig": {"audioEncoding": "LINEAR16", "speakingRate": speaking_rate},
+        "audioConfig": {
+            "audioEncoding": "LINEAR16", "speakingRate": speaking_rate,
+            **({"volumeGainDb": volume_gain_db} if volume_gain_db is not None else {}),
+        },
     }))
     data = base64.b64decode(response["audioContent"], validate=True)
     validate_wav(data)
@@ -138,6 +141,7 @@ def main():
     parser.add_argument("--manifest", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--speaking-rate", type=float, default=0.9)
+    parser.add_argument("--volume-gain-db", type=float)
     parser.add_argument("--limit", type=int, default=6,
                         help="Maximum new synthesis requests, with no automatic retries.")
     parser.add_argument("--clip", action="append", metavar="ID",
@@ -151,16 +155,24 @@ def main():
         parser.error("--limit must be nonnegative.")
     if not 0.25 <= args.speaking_rate <= 2.0:
         parser.error("--speaking-rate must be between 0.25 and 2.0.")
-    if args.speaking_rate != 0.9 and args.output is None and not (
+    if args.volume_gain_db is not None and not -96 <= args.volume_gain_db <= 16:
+        parser.error("--volume-gain-db must be between -96 and 16.")
+    custom_audio = args.speaking_rate != 0.9 or args.volume_gain_db is not None
+    if custom_audio and args.output is None and not (
             args.list or args.preflight_only):
-        parser.error("Specify a separate --output for a nondefault speaking rate.")
+        parser.error("Specify a separate --output for a changed speaking rate or gain.")
     japanese = args.language == "ja-JP"
     manifest = args.manifest or (JAPANESE_MANIFEST if japanese else ASSET_DIR / "samples.json")
     output_dir = args.output or (JAPANESE_ASSET_DIR if japanese else ASSET_DIR)
-    if args.speaking_rate != 0.9 and not (args.list or args.preflight_only):
+    if custom_audio and not (args.list or args.preflight_only):
         protected = (ASSET_DIR, JAPANESE_ASSET_DIR, ASSET_DIR.with_name("hiragana"))
+        if args.volume_gain_db is not None:
+            protected += tuple(ASSET_DIR.with_name(name) for name in (
+                "japanese_tts_08", "japanese_tts_08_adjusted",
+                "japanese_tts_08_full", "japanese_tts_08_full_adjusted",
+            ))
         if output_dir.resolve() in {path.resolve() for path in protected}:
-            parser.error("A different speaking rate requires a separate output directory.")
+            parser.error("Custom audio requires a separate output directory.")
     items = [] if args.preflight_only else read_manifest(manifest)
     if any((item["kind"] == "kana") != japanese for item in items):
         parser.error("The manifest clip kinds must match the selected language.")
@@ -188,7 +200,7 @@ def main():
         return
     with preflight(args.project) as session:
         for item, output in pending:
-            data = synthesize(session, item, args.language, args.speaking_rate)
+            data = synthesize(session, item, args.language, args.speaking_rate, args.volume_gain_db)
             output.parent.mkdir(parents=True, exist_ok=True)
             write_new(output, data)
             print(f"Generated {output}", flush=True)
