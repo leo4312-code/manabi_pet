@@ -27,6 +27,7 @@ flutter:
     - assets/toilet/
     - assets/care/
     - assets/audio/hiragana/
+    - assets/audio/japanese_tts_08_full_adjusted/
     - assets/audio/english/
     - tools/english_tts/catalog.json
     - assets/learning/english/

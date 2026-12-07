@@ -9,6 +9,7 @@ import 'package:audioplayers/audioplayers.dart';
 
 import '../services/kana_catalog.dart';
 import '../services/kana_progress.dart';
+import '../services/kana_voice_set.dart';
 import '../core/persistence/app_save_data.dart';
 
 /// Hiragana sound-identification practice using all 46 basic kana.
@@ -203,6 +204,9 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
   bool _playing = false;
   bool _heardQuestion = false;
   bool _voiceError = false;
+  KanaVoiceSet _voiceSet = KanaVoiceSet.legacy;
+  bool _loadingVoiceSet = KanaVoiceSet.adjustedRequested;
+  bool _startedVoiceSetLoad = false;
 
   late HiraganaQuestion _question;
   late final List<HiraganaQuestion> _questions;
@@ -223,6 +227,23 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
         rowIndex: widget.rowIndex, progress: widget.progress);
     _question = _questions.first;
     _factory.rememberPresented(_question.correct);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_loadingVoiceSet || _startedVoiceSetLoad) return;
+    _startedVoiceSetLoad = true;
+    unawaited(_loadVoiceSet(DefaultAssetBundle.of(context)));
+  }
+
+  Future<void> _loadVoiceSet(AssetBundle bundle) async {
+    final selected = await KanaVoiceSet.load(bundle);
+    if (!mounted) return;
+    setState(() {
+      _voiceSet = selected;
+      _loadingVoiceSet = false;
+    });
   }
 
   @override
@@ -251,7 +272,7 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
     _endVoice();
   }
 
-  Future<void> _startVoice(AudioPlayer player, String file, double volume) {
+  Future<void> _startVoice(AudioPlayer player, String asset, double volume) {
     final waiter = Completer<void>();
     _playWaiter = waiter;
     _playDeadline = Timer(const Duration(seconds: 4), () {
@@ -259,7 +280,7 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
         waiter.completeError(TimeoutException('Kana audio did not start'));
       }
     });
-    player.play(AssetSource('audio/hiragana/$file'), volume: volume).then((_) {
+    player.play(AssetSource(asset), volume: volume).then((_) {
       if (!waiter.isCompleted) waiter.complete();
     }, onError: (Object error, StackTrace stack) {
       if (!waiter.isCompleted) waiter.completeError(error, stack);
@@ -278,12 +299,11 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
   }
 
   Future<void> _playQuestion() async {
-    if (_finishing || _playing) {
+    if (_finishing || _playing || _loadingVoiceSet) {
       return;
     }
-    final kana = _question.audioKana;
-    final file = KanaCatalog.audioFiles[kana];
-    if (file == null) {
+    final voice = _voiceSet.forKana(_question.audioKana);
+    if (voice == null) {
       setState(() => _voiceError = true);
       return;
     }
@@ -306,7 +326,7 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
     try {
       // The playback begins only after the child taps the button.
       // A single sound file is used, never the browser's TTS engine.
-      await _startVoice(player, file, KanaCatalog.volumeFor(kana));
+      await _startVoice(player, voice.path, voice.volume);
       if (mounted && attempt == _voiceAttempt) {
         setState(() => _heardQuestion = true);
       }
@@ -429,7 +449,7 @@ class _HiraganaGameDialogState extends State<HiraganaGameDialog> {
               ),
               const SizedBox(height: 12),
               FilledButton.icon(
-                onPressed: _playing ? null : _playQuestion,
+                onPressed: _playing || _loadingVoiceSet ? null : _playQuestion,
                 icon: const Icon(Icons.volume_up),
                 label: Text(_playing
                     ? 'さいせいちゅう'
