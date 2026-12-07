@@ -1,0 +1,7 @@
+[
+  {"id": "a", "kind": "kana", "text": "あ"},
+  {"id": "i", "kind": "kana", "text": "い"},
+  {"id": "u", "kind": "kana", "text": "う"},
+  {"id": "e", "kind": "kana", "text": "え"},
+  {"id": "o", "kind": "kana", "text": "お"}
+]
