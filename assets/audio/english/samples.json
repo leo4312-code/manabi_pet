@@ -1,0 +1,8 @@
+[
+  {"id": "letter_a", "kind": "letter", "text": "A"},
+  {"id": "letter_b", "kind": "letter", "text": "B"},
+  {"id": "letter_c", "kind": "letter", "text": "C"},
+  {"id": "cat", "kind": "word", "text": "cat"},
+  {"id": "apple", "kind": "word", "text": "apple"},
+  {"id": "umbrella", "kind": "word", "text": "umbrella"}
+]

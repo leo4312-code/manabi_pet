@@ -1,0 +1,182 @@
+"""Generate reusable WAV clips using Google Cloud ADC."""
+import argparse
+import base64
+import io
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import tempfile
+import wave
+from xml.sax.saxutils import escape
+
+import google.auth
+from google.auth.exceptions import DefaultCredentialsError, RefreshError, TransportError
+from requests.exceptions import RequestException
+from google.auth.transport.requests import AuthorizedSession, Request
+
+PROJECT = "manabi-pet-tts-2026"
+VOICE = "en-US-Standard-C"
+SERVICE = "texttospeech.googleapis.com"
+SYNTHESIZE = f"https://{SERVICE}/v1/text:synthesize"
+ASSET_DIR = Path(__file__).resolve().parents[2] / "assets/audio/english"
+
+
+def read_manifest(path):
+    items = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(items, list) or not items:
+        raise ValueError("The manifest must be a nonempty JSON list.")
+    ids = set()
+    for item in items:
+        if not isinstance(item, dict):
+            raise ValueError("Each entry must be an object with id, kind and text.")
+        name, kind, text = (item.get(field) for field in ("id", "kind", "text"))
+        if not isinstance(name, str) or not re.fullmatch(r"[a-z0-9_]+", name):
+            raise ValueError(f"Invalid clip id: {name!r}")
+        if name in ids or kind not in ("letter", "word"):
+            raise ValueError(f"Duplicate id or unsupported clip kind: {name}")
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError(f"Missing text for {name}")
+        if kind == "letter" and not re.fullmatch("[A-Z]", text):
+            raise ValueError(f"Expected one uppercase A–Z letter for {name}")
+        ids.add(name)
+    return items
+
+
+def checked_json(response):
+    if not 200 <= response.status_code < 300:
+        try:
+            error = response.json().get("error", {})
+            status = error.get("status", "")
+            reasons = [
+                detail["reason"] for detail in error.get("details", [])
+                if isinstance(detail, dict) and "reason" in detail
+            ]
+        except (ValueError, AttributeError):
+            status, reasons = "", []
+        detail = " ".join([status, *reasons]).strip()
+        raise RuntimeError(
+            f"{response.request.method} {response.url}: HTTP "
+            f"{response.status_code} {detail}".rstrip()
+        )
+    return response.json()
+
+
+def preflight(project):
+    credentials, _ = google.auth.default(
+        scopes=["https://www.googleapis.com/auth/cloud-platform"],
+        quota_project_id=project,
+    )
+    credentials.refresh(Request())
+    print("ADC authentication succeeded.", flush=True)
+    session = AuthorizedSession(credentials, max_refresh_attempts=0)
+    try:
+        service_url = (
+            f"https://serviceusage.googleapis.com/v1/projects/{project}/services/{SERVICE}"
+        )
+        service = checked_json(session.get(service_url, timeout=15, allow_redirects=False))
+        if service.get("state") != "ENABLED":
+            raise RuntimeError(f"{SERVICE} is not enabled for {project}.")
+        print(f"{SERVICE} is enabled for {project}.", flush=True)
+        return session
+    except Exception:
+        session.close()
+        raise
+
+
+def validate_wav(data):
+    with wave.open(io.BytesIO(data), "rb") as audio:
+        frames = audio.getnframes()
+        if audio.getnchannels() != 1 or audio.getsampwidth() != 2 or frames == 0:
+            raise ValueError("Expected a nonempty mono, 16-bit PCM WAV.")
+        if len(audio.readframes(frames)) != frames * 2:
+            raise ValueError("WAV contains a truncated data chunk.")
+
+
+def synthesize(session, item):
+    text = item["text"]
+    reading = (
+        {"ssml": f'<speak><say-as interpret-as="characters">{escape(text)}</say-as></speak>'}
+        if item["kind"] == "letter"
+        else {"text": text}
+    )
+    response = checked_json(session.post(SYNTHESIZE, timeout=30, allow_redirects=False, json={
+        "input": reading,
+        "voice": {"languageCode": "en-US", "name": VOICE},
+        "audioConfig": {"audioEncoding": "LINEAR16", "speakingRate": 0.9},
+    }))
+    data = base64.b64decode(response["audioContent"], validate=True)
+    validate_wav(data)
+    return data
+
+
+def write_new(path, data):
+    # Publish a complete file without replacing a clip another run created.
+    with tempfile.TemporaryDirectory(dir=path.parent) as directory:
+        pending = Path(directory) / path.name
+        pending.write_bytes(data)
+        if os.name == "nt":
+            # Windows rename fails if the destination already exists.
+            pending.rename(path)
+        else:
+            os.link(pending, path)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--project", default=PROJECT)
+    parser.add_argument("--manifest", type=Path, default=ASSET_DIR / "samples.json")
+    parser.add_argument("--output", type=Path,
+                        default=ASSET_DIR)
+    parser.add_argument("--limit", type=int, default=6,
+                        help="Maximum new synthesis requests, with no automatic retries.")
+    parser.add_argument("--clip", action="append", metavar="ID",
+                        help="Generate only this manifest ID. Repeat for multiple clips.")
+    parser.add_argument("--preflight-only", action="store_true")
+    args = parser.parse_args()
+    if args.limit < 0:
+        parser.error("--limit must be nonnegative.")
+    items = [] if args.preflight_only else read_manifest(args.manifest)
+    if args.clip and not args.preflight_only:
+        selected = set(args.clip)
+        unknown = selected - {item["id"] for item in items}
+        if unknown:
+            parser.error(f"Unknown clip ID: {', '.join(sorted(unknown))}")
+        items = [item for item in items if item["id"] in selected]
+    pending = []
+    for item in items:
+        output = args.output / f"{item['id']}.wav"
+        if output.exists():
+            validate_wav(output.read_bytes())
+            print(f"Reusing {output}")
+        else:
+            pending.append((item, output))
+    if len(pending) > args.limit:
+        raise ValueError(f"{len(pending)} clips would exceed the request limit ({args.limit}).")
+    if not pending and not args.preflight_only:
+        return
+    with preflight(args.project) as session:
+        for item, output in pending:
+            data = synthesize(session, item)
+            output.parent.mkdir(parents=True, exist_ok=True)
+            write_new(output, data)
+            print(f"Generated {output}", flush=True)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except DefaultCredentialsError:
+        print("DefaultCredentialsError: No usable ADC. Check the configured "
+              "credential source or run gcloud auth application-default login.",
+              file=sys.stderr)
+        sys.exit(1)
+    except (RefreshError, TransportError, RequestException) as error:
+        print(f"{type(error).__name__}: Credential refresh or HTTPS request "
+              "failed. Check ADC and access to the Google API hosts.",
+              file=sys.stderr)
+        sys.exit(1)
+    except Exception as error:
+        print(f"{type(error).__name__}: {error}", file=sys.stderr)
+        sys.exit(1)
