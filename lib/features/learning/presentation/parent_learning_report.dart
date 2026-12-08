@@ -5,6 +5,7 @@ import '../../../core/model/app_state.dart';
 import '../../../core/model/learning_telemetry.dart';
 import '../../../games/hiragana_game.dart';
 import '../../../services/learning_report.dart';
+import '../../../services/learning_goals.dart';
 import '../../../widgets/activity_surface.dart';
 
 class ParentLearningReport extends StatelessWidget {
@@ -45,6 +46,7 @@ class ParentLearningReport extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               const _Heading('分野ごとの学習進捗'),
+              const Text('各分野の説明は、アプリで練習する内容です。能力の習得や学力向上を判定するものではありません。'),
               if (!fullAccess)
                 const Text('無料体験では各分野のLV1達成状況を確認できます。詳しいレポートは完全版で利用できます。'),
               if (!fullAccess)
@@ -52,6 +54,7 @@ class ParentLearningReport extends StatelessWidget {
                   ListTile(
                     contentPadding: EdgeInsets.zero,
                     title: Text(topic),
+                    subtitle: Text(LearningGoals.topic(topic)),
                     trailing: Text(data.clearedFor(topic).contains(1)
                         ? 'LV1 達成'
                         : 'LV1 未達成'),
@@ -141,6 +144,8 @@ class _Topic extends StatelessWidget {
                 style:
                     const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
             const SizedBox(height: 5),
+            Text('練習する内容：${LearningGoals.topic(topic)}'),
+            const SizedBox(height: 5),
             LinearProgressIndicator(
                 value: cleared.intersection({1, 2, 3}).length / 3),
             if ((data.sessionCompletions[topic] ?? 0) > 0)
@@ -153,7 +158,7 @@ class _Topic extends StatelessWidget {
               Text(
                   'クリア時の記録（旧版を含む） 誤答 ${data.v11Mistakes[topic] ?? 0}回 ・ ヒント ${data.v11Hints[topic] ?? 0}回'),
             for (var level = 1; level <= 3; level++)
-              _Level(level, cleared.contains(level),
+              _Level(topic, level, cleared.contains(level),
                   data.learningTelemetry.levels[(topic, level)]),
           ],
         ),
@@ -163,8 +168,9 @@ class _Topic extends StatelessWidget {
 }
 
 class _Level extends StatelessWidget {
-  const _Level(this.level, this.cleared, this.totals);
+  const _Level(this.topic, this.level, this.cleared, this.totals);
 
+  final String topic;
   final int level;
   final bool cleared;
   final AnswerTotals? totals;
@@ -182,6 +188,7 @@ class _Level extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('LV$level　${cleared ? '達成' : '未達成'}'),
+          Text('内容：${LearningGoals.level(topic, level)}'),
           if (answers == null)
             const Text('挑戦数・正答率：記録なし')
           else
