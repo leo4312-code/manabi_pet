@@ -60,7 +60,31 @@
 - LV2: cat, dog, apple, banana, car, bus, sun, moon, star, ball, book, fish, bird, egg, milk, water, cake, tree, house, shoe
 - LV3: umbrella, elephant, butterfly, rainbow, airplane, dinosaur, strawberry, pineapple, watermelon, rabbit, turtle, giraffe, monkey, penguin, bicycle, helicopter, flower, mountain, octopus, crocodile
 
-この40語をCambridge Englishの**2025年公式Pre A1 Starters A–Z一覧**と逐語的に比較し、米英表記・複数形・複合語・同義語の違いも確認すること。Pre A1に無い語がA1 Movers以降にある場合は区別すること。現時点では**40語の一致件数や「Cambridge準拠」の文句は掲載不可**。
+2025年の公式語彙表との個別照合を以下に追加した。S/M/Fの一致件数を示しても**「Cambridge準拠」「Cambridge認定」の文句は掲載不可**。
+
+## Cambridge English公式語彙資料との個別照合（2025年版）
+
+参照: [Cambridge English公式 Pre A1 Starters / A1 Movers / A2 Flyers Wordlists (2025)](https://www.cambridgeenglish.org/images/506166-starters-movers-flyers-word-list-2025.pdf)、特にテーマ別表のAnimals（p.38）、Food & drink（p.39）、The home（p.40）、Sports & leisure / Weather / Transport / World around us（p.42）、アルファベット順一覧（pp.23–30）。
+
+**表のS/M/Fは、その単語が初めて掲載されるリスト**（S＝Pre A1 Starters、M＝A1 Movers、F＝A2 Flyers）。これはまなびペット利用者のCEFR到達度を意味しない。照合は大文字小文字を区別しない**完全一致**を基本とする。
+
+| アプリLV | 公式リスト | 単語 |
+| --- | --- | --- |
+| LV2 | S（18語） | cat, dog, apple, banana, car, bus, sun, ball, book, fish, bird, egg, milk, water, cake, tree, house, shoe |
+| LV2 | M（2語） | moon, star |
+| LV3 | S（8語） | elephant, pineapple, watermelon, giraffe, monkey, helicopter, flower, crocodile |
+| LV3 | M（4語） | rainbow, rabbit, penguin, mountain |
+| LV3 | F（6語） | umbrella, butterfly, dinosaur, strawberry, bicycle, octopus |
+| LV3 | 完全一致なし（2語） | airplane, turtle |
+
+**集計：S 26語 / M 6語 / F 6語 / 完全一致なし 2語 = 40語。** LV2は20語中18語がS、LV3は20語中8語がS。したがってアプリ独自LV1〜3は、CambridgeのPre A1/A1/A2レベル区分とは対応しない。
+
+- `airplane`：公式資料に`plane`（S）があるが、`airplane`という見出し語では掲載されない。語義が近くても完全一致に含めない。
+- `turtle`：公式資料に`tortoise`（F）があるが、生物名として別語。完全一致に含めない。
+- 語彙表への収載は、その資格試験の内容と本アプリが一致することや、試験準備として適切なこと、Cambridgeの認定を意味しない。
+- 照合は公式語彙資料の掲載情報に基づく文書監査。公式PDFを機械読取りして継続的に照合する自動テストは未実装。
+
+**販売ページで使用可能な表現**：「英語は26文字のアルファベットと40語を音声付きで学習。40語中38語がCambridge Englishの2025年版の子ども向け語彙リスト（Pre A1〜A2）に掲載される見出し語と一致（26語はPre A1）。」ただし、数字が多く読みにくいため、スクリーンショットには「アルファベット26文字と英単語40語」の方を優先し、語彙の出典説明は説明文後段やウェブサイトで用いることを推奨。
 
 ## 小学校受験について表現可能な範囲
 
@@ -81,7 +105,7 @@
 ## 追加検証バックログ（未完了）
 
 1. `LearningQuestionFactory` / `ShapeQuestionFactory` の生成プールから**出題パターン1件単位**のID・出題文・正答・能力タグを自動エクスポートし、348件と照合する（現段階の表は**分野・レベル単位**）。
-2. 40英単語のCambridge公式語彙リストとの完全照合（合致、表記揺れ、未収録、対象レベル）。公式資料の版・確認日を記録。
+2. 英単語40語の2025年版公式語彙リストとの照合は完了。今後の単語追加・変更時に再照合し、語義・綴りの変種を記録する。
 3. 年齢別の問題難易度と誤答率をiPad実機で確認。3歳・4歳・5歳に一律の習熟保証をしない。
 4. 小学校受験について学校別・年度別の一次資料が入手できる場合のみ、出題形式の対応表を追加。
 5. 学習の継続率や成果を主張する場合は、利用データと検証方法を別途整備。
