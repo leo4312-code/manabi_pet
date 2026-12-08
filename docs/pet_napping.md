@@ -27,8 +27,8 @@
 
 ## 主要ファイル
 
-- `lib/services/nap_session.dart`: 3段階の状態遷移、完了の一度だけの受け取り、ランダムな起床セリフ。
-- `lib/widgets/nap_dialog.dart`: 子ども向けの大きな起床ボタン、眠るまでのタイマー、状態表示と終了操作。
+- `lib/features/care/napping/nap_session.dart`: 3段階の状態遷移、完了の一度だけの受け取り、ランダムな起床セリフ。
+- `lib/features/care/napping/nap_dialog.dart`: 子ども向けの大きな起床ボタン、眠るまでのタイマー、状態表示と終了操作。
 - `lib/widgets/fuwamaru.dart`: お昼寝中の遅い上下運動と「Zzz」、既存画像への寝顔描画の接続。
 - `lib/widgets/sleeping_face.dart`: 既存の724×724の通常画像に合わせて目を閉じた状態をCanvasで描画。
 - `lib/main.dart`: ホームメニュー、親密度の加算、既存の保存処理、お世話の優先制御。

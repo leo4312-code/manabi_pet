@@ -44,6 +44,13 @@ class LearningQuestionFactory {
         .shuffled(_random);
   }
 
+  /// Returns the canonical (unshuffled) catalog for educational content audits.
+  /// Not used for normal gameplay; any changes affect the catalog snapshot.
+  static List<LearningQuestion> auditPool(LearningTopic topic, int level) {
+    RangeError.checkValueInInterval(level, 1, 3);
+    return List<LearningQuestion>.unmodifiable(_pool(topic, level));
+  }
+
   static List<LearningQuestion> _pool(LearningTopic topic, int level) =>
       switch (topic) {
         LearningTopic.counting => _counting(level),
@@ -81,12 +88,16 @@ class LearningQuestionFactory {
         if (level == 3)
           for (var first = 1; first <= 5; first++) ...[
             for (var add = 1; add <= 3; add++)
-              _number('ふえると いくつ？', '$first ＋ $add ＝ ？', first + add,
-                  '$firstこ から $addこ ふやして かぞえよう！',
+              _number('ふえると いくつ？',
+                  '${_objects('🍎', first)}　＋　${_objects('🍎', add)}',
+                  first + add,
+                  'ひだりの りんごに、みぎの りんごを たして かぞえよう！',
                   low: 0, high: 8),
             for (var remove = 1; remove <= first; remove++)
-              _number('へると いくつ？', '$first − $remove ＝ ？', first - remove,
-                  '$firstこ から $removeこ とると のこりは？',
+              _number('へると いくつ？',
+                  '${_objects('🍎', first)}　−　${_objects('🍎', remove)}',
+                  first - remove,
+                  'ひだりの りんごから、みぎの かずだけ とって かぞえよう！',
                   low: 0, high: 8),
           ],
       ];
@@ -177,7 +188,7 @@ class LearningQuestionFactory {
         '${List.generate(length, (i) => cycle[i % cycle.length]).join(' ')}  ❓',
         cycle[length % cycle.length],
         flowers,
-        'おてほんの ならびを さいしょから くりかえそう！',
+        'おてほんの ${cycle.length}この おはなを ひとかたまりにして、くりかえしを さがそう！',
         example: cycle.join(' '));
   }
 }

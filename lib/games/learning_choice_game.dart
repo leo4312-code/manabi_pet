@@ -136,6 +136,40 @@ class _LearningChoiceGameDialogState extends State<LearningChoiceGameDialog> {
     );
   }
 
+  Widget _questionVisual() {
+    // Keep the canonical question text unchanged for learning records and
+    // auditing. A stable five-per-row layout avoids shrinking ten objects
+    // into one tiny horizontal line on compact screens.
+    if (widget.topic == LearningTopic.counting &&
+        widget.level == 2 &&
+        question.prompt == 'いくつ あるかな？') {
+      final objects = question.visual.split(' ');
+      return Column(
+        key: const Key('counting-five-per-row'),
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var start = 0; start < objects.length; start += 5)
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final object in objects.skip(start).take(5))
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: Text(object, style: const TextStyle(fontSize: 36)),
+                  ),
+              ],
+            ),
+        ],
+      );
+    }
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(question.visual,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 44)),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final success = selected == question.correct;
@@ -167,11 +201,7 @@ class _LearningChoiceGameDialogState extends State<LearningChoiceGameDialog> {
               decoration: BoxDecoration(
                   color: const Color(0xFFFFF5E4),
                   borderRadius: BorderRadius.circular(18)),
-              child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(question.visual,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 44))),
+              child: _questionVisual(),
             ),
             if (question.supportsAudio)
               EnglishAudioButton(

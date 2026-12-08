@@ -3,8 +3,8 @@ import 'package:manabi_pet/features/home/presentation/home_screen.dart'
     show HomeScreenState;
 import 'package:material_ui/material_ui.dart';
 import 'package:manabi_pet/main.dart';
-import 'package:manabi_pet/services/bathing_session.dart';
-import 'package:manabi_pet/widgets/bathing_dialog.dart';
+import 'package:manabi_pet/features/care/bathing/bathing_session.dart';
+import 'package:manabi_pet/features/care/bathing/bathing_dialog.dart';
 import 'package:manabi_pet/widgets/fuwamaru.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

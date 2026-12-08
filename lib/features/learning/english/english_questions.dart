@@ -64,7 +64,11 @@ class EnglishQuestions {
       target.text,
       target.label,
       choices.map((item) => item.label).toList(),
-      'さがすのは ${target.label} だよ',
+      level == 1
+          ? 'うえの もじと おなじ かたちを さがそう！'
+          : audio
+              ? 'もういちど おとを きいて、えを よく みよう！'
+              : 'えいごの もじと えを よく みよう！',
       audioAsset: audio ? target.asset : null,
       choiceIllustrations: {
         if (level > 1)

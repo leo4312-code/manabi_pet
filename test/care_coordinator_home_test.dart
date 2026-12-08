@@ -7,8 +7,8 @@ import 'package:manabi_pet/core/application/app_controller.dart';
 import 'package:manabi_pet/core/care/care_coordinator.dart';
 import 'package:manabi_pet/core/persistence/app_save_data.dart';
 import 'package:manabi_pet/features/home/presentation/home_screen.dart';
-import 'package:manabi_pet/widgets/bathing_dialog.dart';
-import 'package:manabi_pet/widgets/nap_dialog.dart';
+import 'package:manabi_pet/features/care/bathing/bathing_dialog.dart';
+import 'package:manabi_pet/features/care/napping/nap_dialog.dart';
 import 'support/bathing_gestures.dart';
 import 'support/fake_app_store.dart';
 

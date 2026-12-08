@@ -3,9 +3,9 @@ import 'package:manabi_pet/features/home/presentation/home_screen.dart'
     show HomeScreenState;
 import 'package:material_ui/material_ui.dart';
 import 'package:manabi_pet/main.dart';
-import 'package:manabi_pet/services/nap_session.dart';
+import 'package:manabi_pet/features/care/napping/nap_session.dart';
 import 'package:manabi_pet/widgets/fuwamaru.dart';
-import 'package:manabi_pet/widgets/nap_dialog.dart';
+import 'package:manabi_pet/features/care/napping/nap_dialog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/napping_actions.dart';

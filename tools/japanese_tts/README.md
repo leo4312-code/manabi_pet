@@ -186,3 +186,29 @@ if ($LASTEXITCODE -ne 0) { throw '原音と調整済みWAVの最終検証に失�
 文字・理由と件数を表示し、終了コードは失敗になります。`--resume` は現在の
 入力・設定から計算した結果とバイト単位で一致する既存ファイルのみを再利用します。
 既存ファイルの内容が異なる場合は、新しい出力フォルダを指定してください。
+
+## Flutterの試聴ビルド（既存音源と比較）
+
+検証済みの調整済みWAV46件を
+`assets/audio/japanese_tts_08_full_adjusted/` に置きます。
+原音やCSVはこのフォルダに入れません。
+旧音源 `assets/audio/hiragana/` と、旧音源専用の音量補正は保持します。
+
+```powershell
+$ttsPython = Join-Path $env:TEMP 'manabi-tts-venv\Scripts\python.exe'
+& $ttsPython tools/japanese_tts/verify.py --raw $approved --adjusted assets/audio/japanese_tts_08_full_adjusted
+if ($LASTEXITCODE -ne 0) { throw '46音がそろっているか確認してください。' }
+
+flutter build web --release --dart-define=MANABI_KANA_TTS=true
+```
+
+`$approved` は「た」の候補を採用した品質検証済みの原音セットです。
+新音源を使うのは、このフラグが有効で、46ファイルがすべて
+Flutterのアセットに含まれる場合です。欠けている場合は、全問で旧音源を使います。
+新音源は調整済みのWAVを等倍の再生ゲインで使います。切り戻す場合は
+フラグを外すか `--dart-define=MANABI_KANA_TTS=false` で再ビルドします。
+
+iPad Safariでは、LV1〜LV3で行を選び、問題の文字と音を照合します。
+特に「し・ち・つ・ふ・を・ん」の聞き分けと語尾、学習BGMと英語音声に
+切り替えたときの音量、連続再生・画面を閉じた際の停止を確認します。
+無料版は「あ行」を利用でき、全行の確認には完全版または家族テスト版を使います。

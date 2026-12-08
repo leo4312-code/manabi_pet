@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:manabi_pet/main.dart';
-import 'package:manabi_pet/services/petting_service.dart';
+import 'package:manabi_pet/features/care/petting/petting_service.dart';
 import 'package:manabi_pet/widgets/fuwamaru.dart';
-import 'package:manabi_pet/widgets/pet_interaction.dart';
+import 'package:manabi_pet/features/care/petting/pet_interaction.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

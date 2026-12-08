@@ -1,0 +1,120 @@
+name: Kana audio non-listening verification
+
+on:
+  push:
+    branches:
+      - ci/kana-audio-static-verification
+      - feature/kana-tts-integration
+  pull_request:
+    branches:
+      - feature/kana-tts-integration
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Analyze and test
+        run: |
+          flutter analyze
+          flutter test
+      - name: Export and audit 348 learning question templates
+        run: |
+          mkdir -p build/reports
+          dart run tools/education/export_question_inventory.dart > build/reports/education_questions_348.csv
+          python3 - <<'PY'
+          import csv
+          from collections import Counter
+          from pathlib import Path
+          path = Path('build/reports/education_questions_348.csv')
+          with path.open(encoding='utf-8', newline='') as f:
+              rows = list(csv.DictReader(f))
+          assert len(rows) == 348, f"Expected 348, found {len(rows)}"
+          ids = [row['id'] for row in rows]
+          assert len(set(ids)) == len(ids), "Duplicate audit IDs"
+          buckets = Counter((row['domain'], int(row['level'])) for row in rows)
+          expected = {
+              'counting': [15, 90, 30],
+              'shape': [18, 19, 18],
+              'sorting': [18, 18, 18],
+              'pattern': [24, 48, 32],
+          }
+          for domain, expected_counts in expected.items():
+              for level, count in enumerate(expected_counts, start=1):
+                  assert buckets[domain, level] == count, (domain, level, buckets[domain, level])
+          print('Verified 348 questions in 12 domain × level groups')
+          PY
+      - name: Upload educational question catalog
+        uses: actions/upload-artifact@v4
+        with:
+          name: education-questions-348
+          path: build/reports/education_questions_348.csv
+          if-no-files-found: error
+          retention-days: 30
+      - name: Verify committed WAV catalog and PCM headers
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import struct
+          import wave
+          from pathlib import Path
+
+          root = Path('assets/audio')
+          kana = json.loads(Path('tools/japanese_tts/catalog.json').read_text(encoding='utf-8'))
+          english = json.loads(Path('tools/english_tts/catalog.json').read_text(encoding='utf-8'))
+          assert len(kana) == 46 and len(english) == 66
+          expected = {
+              'japanese_tts_08_full_adjusted': {str(item['id']) + '.wav' for item in kana},
+              'hiragana': {str(item['id']) + '.wav' for item in kana},
+              'english': {str(item['id']) + '.wav' for item in english},
+          }
+          for folder, names in expected.items():
+              actual = {path.name for path in (root / folder).glob('*.wav')}
+              assert actual == names, f'{folder}: missing={sorted(names - actual)}, extra={sorted(actual - names)}'
+              for name in sorted(names):
+                  path = root / folder / name
+                  with wave.open(str(path), 'rb') as wav:
+                      assert wav.getnchannels() == 1 and wav.getsampwidth() == 2, path
+                      assert wav.getframerate() > 0 and wav.getnframes() > 0, path
+                      if folder == 'japanese_tts_08_full_adjusted':
+                          assert wav.getframerate() == 24000, path
+                          samples = wav.readframes(wav.getnframes())
+                          count = len(samples) // 2
+                          values = struct.unpack('<' + str(count) + 'h', samples)
+                          assert any(x != 0 for x in values), f'silent: {path}'
+                          assert all(x not in (-32768, 32767) for x in values), f'clipped: {path}'
+          print('Validated 46 adjusted kana, 46 legacy kana and 66 English WAVs')
+          PY
+      - name: Build trial Web application
+        run: flutter build web --release --dart-define=MANABI_KANA_TTS=true
+      - name: Check Web audio assets
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path('build/web/assets/assets/audio')
+          kana = json.loads(Path('tools/japanese_tts/catalog.json').read_text(encoding='utf-8'))
+          english = json.loads(Path('tools/english_tts/catalog.json').read_text(encoding='utf-8'))
+          for folder, rows in [('japanese_tts_08_full_adjusted', kana), ('hiragana', kana), ('english', english)]:
+              expected = {str(item['id']) + '.wav' for item in rows}
+              actual = {p.name for p in (root / folder).glob('*.wav')}
+              assert actual == expected, f'{folder}: expected {len(expected)}, got {len(actual)}; missing={sorted(expected - actual)}'
+              print(f'{folder}: {len(actual)}/{len(expected)} included in Web build')
+          PY
+      - name: Build default Web application (legacy voice selection)
+        run: flutter build web --release
