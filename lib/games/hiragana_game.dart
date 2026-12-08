@@ -137,7 +137,11 @@ class HiraganaQuestionFactory {
       visual: level == 1 ? correct : '🔊',
       options: options,
       correct: correct,
-      hint: '$correct を さがしてみよう！',
+      hint: level == 1
+          ? 'うえの もじの かたちを よく みよう！'
+          : level == 2
+              ? 'もういちど おとを きいてみよう！'
+              : 'にている もじの ちがいを くらべよう！',
       audioKana: correct,
     );
   }
