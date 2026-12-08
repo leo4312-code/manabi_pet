@@ -60,3 +60,27 @@ Start-Process .\assets\audio\english\cat.wav
 ```powershell
 & $ttsPython tools\english_tts\generate.py --limit 5
 ```
+
+## Windows PowerShellで全66件を生成・検証
+
+リポジトリ直下で実行します。生成済みの6音は、先に
+`assets/audio/english/` へ元のファイル名で配置してください。同じ名前の
+有効なWAVは再利用するため、6件がそろっていれば新規生成は60件です。
+
+```powershell
+$ttsPython = Join-Path $env:TEMP 'manabi-tts-venv\Scripts\python.exe'
+$catalog = 'tools/english_tts/catalog.json'
+
+& $ttsPython tools/english_tts/generate.py --manifest $catalog --limit 66
+if ($LASTEXITCODE -ne 0) { throw '英語音声の生成に失敗しました。' }
+
+& $ttsPython tools/english_tts/verify.py
+if ($LASTEXITCODE -ne 0) { throw '不足または不正な英語WAVがあります。' }
+```
+
+[全66件のマニフェスト](catalog.json) は A〜Z、基本単語20語、発展単語20語の順です。
+生成はAPIエラーで停止します。原因を解消してから同じコマンドを再実行すると、
+保存済みのWAVを使って途中から再開できます。
+
+検証スクリプトはローカルで不足・破損・形式を確認します。
+発音や実際の音声の内容は、Windows上で別途聴取してください。
