@@ -88,12 +88,16 @@ class LearningQuestionFactory {
         if (level == 3)
           for (var first = 1; first <= 5; first++) ...[
             for (var add = 1; add <= 3; add++)
-              _number('ふえると いくつ？', '$first ＋ $add ＝ ？', first + add,
-                  '$firstこ から $addこ ふやして かぞえよう！',
+              _number('ふえると いくつ？',
+                  '${_objects('🍎', first)}　＋　${_objects('🍎', add)}',
+                  first + add,
+                  'ひだりの りんごに、みぎの りんごを たして かぞえよう！',
                   low: 0, high: 8),
             for (var remove = 1; remove <= first; remove++)
-              _number('へると いくつ？', '$first − $remove ＝ ？', first - remove,
-                  '$firstこ から $removeこ とると のこりは？',
+              _number('へると いくつ？',
+                  '${_objects('🍎', first)}　−　${_objects('🍎', remove)}',
+                  first - remove,
+                  'ひだりの りんごから、みぎの かずだけ とって かぞえよう！',
                   low: 0, high: 8),
           ],
       ];
