@@ -24,7 +24,7 @@ def report():
     pubspec = (ROOT / "pubspec.yaml").read_text(encoding="utf-8")
 
     ids = re.findall(r"PRODUCT_BUNDLE_IDENTIFIER\s*=\s*([^;]+);", project)
-    app_ids = [name.strip().strip('"') for name in ids if not name.strip().endswith(".RunnerTests")]
+    app_ids = [name.strip().strip('"') for name in ids if not name.strip().strip('"').endswith(".RunnerTests")]
     add("本番Bundle ID", bool(app_ids) and len(set(app_ids)) == 1
         and all(not x.startswith(("com.example.", "org.example.")) for x in app_ids),
         ", ".join(sorted(set(app_ids))) or "未設定")
