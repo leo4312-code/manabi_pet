@@ -145,6 +145,7 @@ class _LearningChoiceGameDialogState extends State<LearningChoiceGameDialog> {
         question.prompt == 'いくつ あるかな？') {
       final objects = question.visual.split(' ');
       return Column(
+        key: const Key('counting-five-per-row'),
         mainAxisSize: MainAxisSize.min,
         children: [
           for (var start = 0; start < objects.length; start += 5)
