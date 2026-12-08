@@ -1,0 +1,87 @@
+name: Kana audio non-listening verification
+
+on:
+  push:
+    branches:
+      - ci/kana-audio-static-verification
+      - feature/kana-tts-integration
+  pull_request:
+    branches:
+      - feature/kana-tts-integration
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Analyze and test
+        run: |
+          flutter analyze
+          flutter test
+      - name: Verify committed WAV catalog and PCM headers
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          import struct
+          import wave
+          from pathlib import Path
+
+          root = Path('assets/audio')
+          kana = json.loads(Path('tools/japanese_tts/catalog.json').read_text(encoding='utf-8'))
+          english = json.loads(Path('tools/english_tts/catalog.json').read_text(encoding='utf-8'))
+          assert len(kana) == 46 and len(english) == 66
+          expected = {
+              'japanese_tts_08_full_adjusted': {str(item['id']) + '.wav' for item in kana},
+              'hiragana': {str(item['id']) + '.wav' for item in kana},
+              'english': {str(item['id']) + '.wav' for item in english},
+          }
+          for folder, names in expected.items():
+              actual = {path.name for path in (root / folder).glob('*.wav')}
+              assert actual == names, f'{folder}: missing={sorted(names - actual)}, extra={sorted(actual - names)}'
+              for name in sorted(names):
+                  path = root / folder / name
+                  with wave.open(str(path), 'rb') as wav:
+                      assert wav.getnchannels() == 1 and wav.getsampwidth() == 2, path
+                      assert wav.getframerate() > 0 and wav.getnframes() > 0, path
+                      if folder == 'japanese_tts_08_full_adjusted':
+                          assert wav.getframerate() == 24000, path
+                          samples = wav.readframes(wav.getnframes())
+                          count = len(samples) // 2
+                          values = struct.unpack('<' + str(count) + 'h', samples)
+                          assert any(x != 0 for x in values), f'silent: {path}'
+                          assert all(x not in (-32768, 32767) for x in values), f'clipped: {path}'
+          print('Validated 46 adjusted kana, 46 legacy kana and 66 English WAVs')
+          PY
+      - name: Build trial Web application
+        run: flutter build web --release --dart-define=MANABI_KANA_TTS=true
+      - name: Check Web audio assets
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path('build/web/assets/assets/audio')
+          kana = json.loads(Path('tools/japanese_tts/catalog.json').read_text(encoding='utf-8'))
+          english = json.loads(Path('tools/english_tts/catalog.json').read_text(encoding='utf-8'))
+          for folder, rows in [('japanese_tts_08_full_adjusted', kana), ('hiragana', kana), ('english', english)]:
+              expected = {str(item['id']) + '.wav' for item in rows}
+              actual = {p.name for p in (root / folder).glob('*.wav')}
+              assert actual == expected, f'{folder}: expected {len(expected)}, got {len(actual)}; missing={sorted(expected - actual)}'
+              print(f'{folder}: {len(actual)}/{len(expected)} included in Web build')
+          PY
+      - name: Build default Web application (legacy voice selection)
+        run: flutter build web --release
