@@ -209,7 +209,8 @@ void main() {
     await tester.ensureVisible(wrong);
     await tester.tap(wrong);
     await tester.pump();
-    expect(find.text('さがすのは ${target.label} だよ'), findsOneWidget);
+    expect(find.text('もういちど おとを きいて、えを よく みよう！'), findsOneWidget);
+    expect(find.text('さがすのは ${target.label} だよ'), findsNothing);
     await tester.ensureVisible(correct);
     await tester.tap(correct);
     await tester.pump();
