@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:manabi_pet/services/bathing_session.dart';
+import 'package:manabi_pet/features/care/bathing/bathing_session.dart';
 
 void main() {
   test('a bath needs washing, showering and drying in that order', () {

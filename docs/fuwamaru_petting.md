@@ -15,8 +15,8 @@
 ## 主要な変更
 
 - `lib/main.dart`: なでなで反応と既存の保存処理を接続。
-- `lib/services/petting_service.dart`: 距離判定、反応間隔、ランダムなセリフ・表情。
-- `lib/widgets/pet_interaction.dart`: タップとドラッグの区別、操作終了・キャンセル、お世話中の無効化。
+- `lib/features/care/petting/petting_service.dart`: 距離判定、反応間隔、ランダムなセリフ・表情。
+- `lib/features/care/petting/pet_interaction.dart`: タップとドラッグの区別、操作終了・キャンセル、お世話中の無効化。
 - `test/petting_service_test.dart`: 距離・連続操作・お世話優先・セリフのテスト。
 - `test/pet_interaction_test.dart`: タップ、水平・垂直ドラッグ、キャンセル、中断のウィジェットテスト。
 - `test/petting_home_test.dart`: 食事中の操作、親密度上限、旧保存データ・再起動時の互換性。

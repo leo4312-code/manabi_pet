@@ -6,7 +6,7 @@
 開始時点でなでなでPR #2はopen・未マージです。なでなでのコードはこのブランチに取り込んでいません。
 
 両機能の `lib/main.dart` を同じ改行形式でマージするシミュレーションでは、`widgets/fuwamaru.dart` の直後のimport追加部分1か所が競合しました。
-統合時は `widgets/bathing_dialog.dart` と `widgets/pet_interaction.dart` の両方を残してください。
+入浴とタップ・なでなでは、それぞれ `lib/features/care/bathing/` と `lib/features/care/petting/` にあります。
 両機能とも `PetAnimationGate` を利用するため、なでなで側の `pettingEnabled` と `reactToPetting()` の判定は、お風呂中のロックにも対応できます。統合後の再検証は必要です。
 
 ## 遊び方
@@ -23,8 +23,8 @@
 
 ## 状態と演出
 
-- `lib/services/bathing_session.dart`: 洗う・シャワー準備・シャワー・タオル・完了の状態、進捗、完了の一度だけの受け取り。
-- `lib/widgets/bathing_dialog.dart`: 大きな操作領域、既存のふわまる画像、Canvasの泡・水滴、指に追従するタオル、シャワーアニメーション。
+- `lib/features/care/bathing/bathing_session.dart`: 洗う・シャワー準備・シャワー・タオル・完了の状態、進捗、完了の一度だけの受け取り。
+- `lib/features/care/bathing/bathing_dialog.dart`: 大きな操作領域、既存のふわまる画像、Canvasの泡・水滴、指に追従するタオル、シャワーアニメーション。
 - `lib/main.dart`: メニュー、お風呂の開始・終了、親密度加算、既存の保存処理への接続。
 - 食事中は開始できません。お風呂中は既存のアニメーション優先制御をロックし、通常のタップ・おもちゃ・食事・反応演出を防ぎます。
 - 古い反応タイマーを開始時に無効化し、お風呂途中でロックが解除されないようにしています。キャンセルや画面終了時にもロックを解除します。

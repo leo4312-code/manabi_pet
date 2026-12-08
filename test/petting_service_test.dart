@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:manabi_pet/services/fuwamaru_expressions.dart';
-import 'package:manabi_pet/services/petting_service.dart';
+import 'package:manabi_pet/features/care/petting/petting_service.dart';
 
 void main() {
   test('small movements accumulate into one reaction per stroke', () {

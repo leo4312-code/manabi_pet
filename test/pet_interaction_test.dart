@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:manabi_pet/widgets/pet_interaction.dart';
+import 'package:manabi_pet/features/care/petting/pet_interaction.dart';
 
 void main() {
   Future<void> showPet(WidgetTester tester,
