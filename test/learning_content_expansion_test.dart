@@ -55,13 +55,21 @@ void main() {
                       ? options.reduce(max)
                       : options.reduce(min));
             } else {
-              final parts = q.visual.split(' ');
-              final left = int.parse(parts[0]);
-              final right = int.parse(parts[2]);
+              final addition = q.visual.contains('　＋　');
+              final parts = q.visual.split(addition ? '　＋　' : '　−　');
+              expect(parts, hasLength(2));
+              int apples(String value) {
+                final tokens = value.split(' ');
+                expect(tokens.every((token) => token == '🍎'), isTrue);
+                return tokens.length;
+              }
+              final left = apples(parts[0]);
+              final right = apples(parts[1]);
               expect(left, inInclusiveRange(1, 5));
               expect(right, greaterThan(0));
-              expect(answer, parts[1] == '＋' ? left + right : left - right);
+              expect(answer, addition ? left + right : left - right);
               expect(answer, inInclusiveRange(0, 8));
+              expect(q.hint, isNot(contains('$answerこ')));
             }
           }
         } else if (topic == LearningTopic.pattern) {
