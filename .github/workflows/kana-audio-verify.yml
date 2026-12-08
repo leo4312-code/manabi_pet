@@ -26,6 +26,8 @@ jobs:
           cache: true
       - name: Resolve locked dependencies
         run: flutter pub get --enforce-lockfile
+      - name: Report iOS release prerequisites (informational)
+        run: python3 tools/release/ios_preflight.py
       - name: Analyze and test
         run: |
           flutter analyze
