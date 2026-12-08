@@ -1,0 +1,13 @@
+case_id,build_sha,device,age_band,level,encountered,understood_prompt,first_answer,hint_used,independent_after_hint,adult_assistance,layout_issue,child_engagement,observations
+C01,,,,LV1,no,,,,,,,,
+C02,,,,LV2,no,,,,,,,,
+C03,,,,LV3,no,,,,,,,,
+C04,,,,LV3,no,,,,,,,,
+C05,,,,LV2,no,,,,,,,,
+C06,,,,LV3,no,,,,,,,,
+C07,,,,LV2,no,,,,,,,,
+C08,,,,LV3,no,,,,,,,,
+C09,,,,LV1,no,,,,,,,,
+C10,,,,LV3,no,,,,,,,,
+C11,,,,LV2,no,,,,,,,,
+C12,,,,LV2,no,,,,,,,,
