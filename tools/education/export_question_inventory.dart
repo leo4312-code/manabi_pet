@@ -1,10 +1,10 @@
-/// Export one canonical (unshuffled) record per learning question pattern.
-///
-/// Usage from the repository root:
-///   dart run tools/education/export_question_inventory.dart
-///
-/// Outputs CSV to stdout. Redirect to a file when a snapshot is needed.
-/// The competency label describes the task, not a demonstrated learning effect.
+// Export one canonical (unshuffled) record per learning question pattern.
+//
+// Usage from the repository root:
+//   dart run tools/education/export_question_inventory.dart
+//
+// Outputs CSV to stdout. Redirect to a file when a snapshot is needed.
+// The competency label describes the task, not a demonstrated learning effect.
 import 'dart:io';
 
 import 'package:manabi_pet/games/learning_questions.dart';
