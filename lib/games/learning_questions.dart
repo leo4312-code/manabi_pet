@@ -188,7 +188,7 @@ class LearningQuestionFactory {
         '${List.generate(length, (i) => cycle[i % cycle.length]).join(' ')}  ❓',
         cycle[length % cycle.length],
         flowers,
-        'おてほんの ならびを さいしょから くりかえそう！',
+        'おてほんの ${cycle.length}この おはなを ひとかたまりにして、くりかえしを さがそう！',
         example: cycle.join(' '));
   }
 }
