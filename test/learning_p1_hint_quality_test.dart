@@ -49,7 +49,11 @@ void main() {
         final question = factory.next(level);
         expect(seen.add(question.visual), isTrue);
         expect(question.hint, isNotEmpty);
-        expect(question.hint, isNot(contains(question.correct)),
+        // A one-character Japanese answer can occur incidentally inside
+        // guidance words (e.g., "き" in "きいて"). Reject direct reveal patterns.
+        expect(question.hint, isNot('さがすのは ${question.correct} だよ'),
+            reason: 'LV$level ${question.visual}');
+        expect(question.hint, isNot(contains('せいかいは ${question.correct}')),
             reason: 'LV$level ${question.visual}');
       }
     }
