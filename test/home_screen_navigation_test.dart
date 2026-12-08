@@ -4,10 +4,10 @@ import 'package:manabi_pet/app/app.dart';
 import 'package:manabi_pet/core/persistence/app_save_data.dart';
 import 'package:manabi_pet/features/home/presentation/home_screen.dart';
 import 'package:manabi_pet/main.dart' as legacy;
-import 'package:manabi_pet/widgets/bathing_dialog.dart';
+import 'package:manabi_pet/features/care/bathing/bathing_dialog.dart';
 import 'package:manabi_pet/widgets/fuwamaru.dart';
-import 'package:manabi_pet/widgets/nap_dialog.dart';
-import 'package:manabi_pet/widgets/pet_interaction.dart';
+import 'package:manabi_pet/features/care/napping/nap_dialog.dart';
+import 'package:manabi_pet/features/care/petting/pet_interaction.dart';
 
 import 'support/fake_app_store.dart';
 import 'support/napping_actions.dart';

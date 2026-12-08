@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:manabi_pet/services/fuwamaru_expressions.dart';
-import 'package:manabi_pet/services/nap_session.dart';
+import 'package:manabi_pet/features/care/napping/nap_session.dart';
 
 void main() {
   test('nap transitions from sleepy through tuck-in and sleep to awake', () {

@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart' show ValueKey;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:manabi_pet/services/nap_session.dart';
+import 'package:manabi_pet/features/care/napping/nap_session.dart';
 
 Future<void> startNapFromHome(WidgetTester tester) async {
   await tester.ensureVisible(find.text('おひるね'));

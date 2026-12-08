@@ -8,7 +8,7 @@
 - `test/` 自動テスト
 - `pubspec.yaml`, `analysis_options.yaml` パッケージ設定
 - `setup_windows.ps1` Windowsでの初期セットアップ
-- `docs/history/` 過去の更新説明
+- [過去の更新説明](history/)（配布時の `docs/history/`）
 
 ## 別のWindows PCで開始
 1. Flutter SDKとDart、VS Code、Flutter/Dart拡張機能をインストールして `flutter doctor` を確認します。

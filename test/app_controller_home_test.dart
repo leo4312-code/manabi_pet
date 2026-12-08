@@ -4,7 +4,7 @@ import 'package:manabi_pet/app/app.dart';
 import 'package:manabi_pet/core/application/app_controller.dart';
 import 'package:manabi_pet/core/persistence/app_save_data.dart';
 import 'package:manabi_pet/features/home/presentation/home_screen.dart';
-import 'package:manabi_pet/widgets/bathing_dialog.dart';
+import 'package:manabi_pet/features/care/bathing/bathing_dialog.dart';
 import 'support/fake_app_store.dart';
 
 void main() {

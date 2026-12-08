@@ -16,3 +16,8 @@
 
 - [Safariで音が出ない問題のTTS診断](README_P15_VOICE_DIAGNOSTIC.md)
 - [ひらがなテストの誤検出修正](README_TEST_FIX.md)
+
+## 旧配布版の更新履歴
+
+[旧配布版の履歴](history/)には、旧 `docs/history/` にあった更新記録を
+原文のまま保管しています。各ファイルのコマンドやパスは記録当時のものです。

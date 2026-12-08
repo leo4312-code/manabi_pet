@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:manabi_pet/services/bathing_session.dart';
-import 'package:manabi_pet/widgets/bathing_dialog.dart';
+import 'package:manabi_pet/features/care/bathing/bathing_session.dart';
+import 'package:manabi_pet/features/care/bathing/bathing_dialog.dart';
 import 'package:manabi_pet/widgets/fuwamaru.dart';
 
 import 'support/bathing_gestures.dart';

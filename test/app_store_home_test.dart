@@ -10,9 +10,9 @@ import 'package:manabi_pet/core/persistence/legacy_save_codec.dart';
 import 'package:manabi_pet/main.dart';
 import 'package:manabi_pet/games/hiragana_game.dart';
 import 'package:manabi_pet/games/shape_game.dart';
-import 'package:manabi_pet/widgets/bathing_dialog.dart';
+import 'package:manabi_pet/features/care/bathing/bathing_dialog.dart';
 import 'package:manabi_pet/widgets/fuwamaru.dart';
-import 'package:manabi_pet/widgets/nap_dialog.dart';
+import 'package:manabi_pet/features/care/napping/nap_dialog.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/bathing_gestures.dart';
