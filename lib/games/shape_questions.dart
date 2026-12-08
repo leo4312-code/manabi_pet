@@ -48,6 +48,13 @@ class ShapeQuestionFactory {
         .shuffled(_random);
   }
 
+  /// Returns the canonical (unshuffled) catalog for educational content audits.
+  /// Not used for normal gameplay.
+  static List<ShapeQuestion> auditPool(int level) {
+    RangeError.checkValueInInterval(level, 1, 3);
+    return List<ShapeQuestion>.unmodifiable(_pool(level));
+  }
+
   static ShapeChoice _choice(ShapeType shape, ShapeColor color,
           {ShapeSize size = ShapeSize.large,
           int turns = 0,

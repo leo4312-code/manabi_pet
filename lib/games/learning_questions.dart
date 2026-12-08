@@ -44,6 +44,13 @@ class LearningQuestionFactory {
         .shuffled(_random);
   }
 
+  /// Returns the canonical (unshuffled) catalog for educational content audits.
+  /// Not used for normal gameplay; any changes affect the catalog snapshot.
+  static List<LearningQuestion> auditPool(LearningTopic topic, int level) {
+    RangeError.checkValueInInterval(level, 1, 3);
+    return List<LearningQuestion>.unmodifiable(_pool(topic, level));
+  }
+
   static List<LearningQuestion> _pool(LearningTopic topic, int level) =>
       switch (topic) {
         LearningTopic.counting => _counting(level),
