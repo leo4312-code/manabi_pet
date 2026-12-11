@@ -21,7 +21,7 @@ class PetReaction {
 
   static String foodEffect(String food) => switch (food) {
         'strawberry' => '🍓',
-        'cake' => '🍰',
+        'cake' => '💖',
         _ => '🍎',
       };
 

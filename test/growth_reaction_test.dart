@@ -24,10 +24,16 @@ void main() {
     for (final entry in expected.entries) {
       expect(GrowthReaction.unlocked(entry.key),
           GrowthReaction.values.take(entry.value));
-      final tapCount = entry.value - 1;
+      final expectedTaps = [
+        GrowthReaction.tilt,
+        if (entry.value >= 5) ...[GrowthReaction.wave, GrowthReaction.jump],
+        if (entry.value >= 7) ...[GrowthReaction.roll, GrowthReaction.dance],
+        if (entry.value >= 9) ...[GrowthReaction.joy, GrowthReaction.stars],
+      ];
       expect(
-        List.generate(tapCount, (i) => GrowthReaction.forTap(entry.key, i)),
-        GrowthReaction.values.skip(1).take(tapCount),
+        List.generate(expectedTaps.length + 1,
+            (i) => GrowthReaction.forTap(entry.key, i)),
+        [...expectedTaps, expectedTaps.first],
       );
     }
   });
@@ -105,7 +111,7 @@ void main() {
     home.careFeatures.petting.tap();
     await tester.pump();
     final next = pet(tester).growthMotion!;
-    expect(next.$2, GrowthReaction.sit);
+    expect(next.$2, GrowthReaction.wave);
     expect(first.$1, isNot(next.$1));
     await tester.pump(const Duration(milliseconds: 1051));
     expect(pet(tester).growthMotion, next);
