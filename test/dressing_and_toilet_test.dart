@@ -119,8 +119,54 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
+  testWidgets('feeding keeps the outfit and cake shows a heart',
+      (tester) async {
+    const outfit = {
+      OutfitSlot.hat: Accessory.beret,
+      OutfitSlot.ribbon: Accessory.pinkRibbon,
+      OutfitSlot.pouch: Accessory.flowerPouch,
+    };
+    final store = FakeAppStore(
+        AppSaveData(apples: 1, strawberries: 1, cakes: 1, outfit: outfit));
+    await tester.pumpWidget(
+        ManabiPetApp(entitlements: fullEntitlements(), store: store));
+    await tester.pump();
+    final home = tester.state<HomeScreenState>(find.byType(HomeScreen));
+
+    for (final food in ['apple', 'strawberry', 'cake']) {
+      home.careFeatures.feeding.feed(food);
+      await frame(tester);
+      final pet = find.byType(Fuwamaru);
+      final body = find.descendant(
+        of: pet,
+        matching: find.byWidgetPredicate((widget) =>
+            widget is Image &&
+            (widget.image as AssetImage).assetName ==
+                'assets/characters/fuwamaru_eating_$food.png'),
+      );
+      expect(body, findsOneWidget);
+      for (final item in outfit.values) {
+        final layer = find.descendant(
+          of: pet,
+          matching: find.byWidgetPredicate(
+              (widget) => widget is AccessoryLayer && widget.item == item),
+        );
+        expect(tester.getRect(layer), tester.getRect(body));
+      }
+      if (food == 'cake') {
+        expect(find.descendant(of: pet, matching: find.text('💖')),
+            findsOneWidget);
+        expect(
+            find.descendant(of: pet, matching: find.text('🍰')), findsNothing);
+      }
+      await tester.pump(const Duration(seconds: 3));
+      expect(home.controller.state.outfit, outfit);
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets(
-      'narrow dressing preview switches, layers, hides and removes items',
+      'narrow dressing preview switches, removes and retains items during meals',
       (tester) async {
     await tester.binding.setSurfaceSize(const Size(390, 680));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -171,7 +217,7 @@ void main() {
         tester
             .widgetList<Image>(find.byType(Image))
             .map((image) => (image.image as AssetImage).assetName),
-        isNot(contains(accessoryAsset(Accessory.strawHat))));
+        contains(accessoryAsset(Accessory.strawHat)));
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });

@@ -9,7 +9,7 @@ void main() {
   test('food effects distinguish each food', () {
     expect(PetReaction.foodEffect('apple'), '🍎');
     expect(PetReaction.foodEffect('strawberry'), '🍓');
-    expect(PetReaction.foodEffect('cake'), '🍰');
+    expect(PetReaction.foodEffect('cake'), '💖');
   });
   test('toy effects distinguish each toy', () {
     expect(PetReaction.toyEffect('ball'), '⚽');

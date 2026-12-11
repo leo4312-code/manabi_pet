@@ -20,9 +20,10 @@ enum GrowthReaction {
   static Iterable<GrowthReaction> unlocked(int friendship) => values.where(
       (reaction) => reaction.level <= PetCatalog.friendshipLevel(friendship));
 
-  // A tap retains its existing expression, so the normal-face blink is idle only.
+  // Taps keep their expression and skip the idle sitting squash.
   static GrowthReaction forTap(int friendship, int tapIndex) {
-    final motions = unlocked(friendship).where((motion) => motion != blink);
+    final motions = unlocked(friendship)
+        .where((motion) => motion != blink && motion != sit);
     return motions.elementAt(tapIndex % motions.length);
   }
 }

@@ -69,8 +69,8 @@ class AccessoryLayer extends StatelessWidget {
   }
 }
 
-// Standing expressions share the same accessory canvas.
+// Standing expressions and food illustrations share the accessory canvas.
 bool supportsOutfit(String mood) => switch (mood) {
-      'normal' || 'happy' || 'shy' || 'surprised' || 'thinking' => true,
+      'normal' || 'happy' || 'shy' || 'surprised' || 'thinking' || 'eating' => true,
       _ => false,
     };
